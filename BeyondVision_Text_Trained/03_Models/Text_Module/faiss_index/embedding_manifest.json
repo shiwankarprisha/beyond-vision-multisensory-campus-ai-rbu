@@ -1,0 +1,7 @@
+{
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "dimension": 384,
+  "num_chunks": 201,
+  "normalized": true,
+  "chunks_sha256": "deb80c6fe2dd9d718ed1c3b1f44248683b28711911e7aadc7221b151b39ddb53"
+}

@@ -1,0 +1,220 @@
+{
+  "file_name": "Welcome Lec1.pdf",
+  "document_name": "MIT 6.0001 Lecture 1: What is Computation?",
+  "document_type": "academic_lecture",
+  "default_topic": "Computation, Python Basics, Objects, Variables, and Types",
+  "page_count": 35,
+  "total_words": 1628,
+  "pages": [
+    {
+      "page_number": 1,
+      "char_count": 58,
+      "word_count": 9,
+      "text": "WELCOME!\n(download slides and .py files and follow along!)"
+    },
+    {
+      "page_number": 2,
+      "char_count": 325,
+      "word_count": 56,
+      "text": "TODAY\n- course info\n- what is computation\n- python basics\n- mathematical operations\n- python variables and types\n- NOTE: slides and code files up before each lecture\n  - highly encourage you to download them before lecture\n  - take notes and run code files when I do\n  - bring computers to answer in-class practice exercises!"
+    },
+    {
+      "page_number": 3,
+      "char_count": 123,
+      "word_count": 23,
+      "text": "COURSE INFO\n- Grading\n- approx. 20% Quiz\n- approx. 40% Final\n- approx. 30% Problem Sets\n- approx. 10% MITx Finger Exercises"
+    },
+    {
+      "page_number": 4,
+      "char_count": 375,
+      "word_count": 67,
+      "text": "COURSE POLICIES\n- Collaboration\n- may collaborate with anyone\n- required to write code independently and write names of\nall collaborators on submission\n- we will be running a code similarity program on all psets\n- Extensions\n- no extensions\n- late days, see course website for details\n- drop and roll weight of max two psets in final exam grade\n- should be EMERGENCY use only"
+    },
+    {
+      "page_number": 5,
+      "char_count": 492,
+      "word_count": 85,
+      "text": "RECITATIONS\n- not mandatory\n- two flavors\n1) Lecture review: review lecture material\n  - if you missed lecture\n  - if you need a different take on the same concepts\n2) Problem solving: teach you how to solve programming\nproblems\n  - useful if you don't know how to set up pseudocode from pset words\n  - we show a couple of harder questions\n  - walk you through how to approach solving the problem\n  - brainstorm code solution along with the recitation instructor\n  - will post solutions after"
+    },
+    {
+      "page_number": 6,
+      "char_count": 370,
+      "word_count": 65,
+      "text": "FAST PACED COURSE\n- Position yourself to succeed!\n- read psets when they come out and come back to them later\n- use late days in emergency situations\n- New to programming? PRACTICE. PRACTICE? PRACTICE!\n- can't passively absorb programming as a skill\n- download code before lecture and follow along\n- do MITx finger exercises\n- don't be afraid to try out Python commands!"
+    },
+    {
+      "page_number": 7,
+      "char_count": 64,
+      "word_count": 8,
+      "text": "PRACTICE\nPROBLEM\nSOLVING\nPROGRAMMING\nSKILL\nKNOWLEDGE\nOF CONCEPTS"
+    },
+    {
+      "page_number": 8,
+      "char_count": 296,
+      "word_count": 43,
+      "text": "TOPICS\n- represent knowledge with data structures\n- iteration and recursion as computational metaphors\n- abstraction of procedures and data types\n- organize and modularize systems using object classes\nand methods\n- different classes of algorithms, searching and sorting\n- complexity of algorithms"
+    },
+    {
+      "page_number": 9,
+      "char_count": 288,
+      "word_count": 49,
+      "text": "WHAT DOES A COMPUTER DO\n- Fundamentally:\n- performs calculations\na billion calculations per second!\n- remembers results\n100s of gigabytes of storage!\n- What kinds of calculations?\n- built-in to the language\n- ones that you define as the programmer\n- computers only know what you tell them"
+    },
+    {
+      "page_number": 10,
+      "char_count": 342,
+      "word_count": 61,
+      "text": "TYPES OF KNOWLEDGE\n- declarative knowledge is statements of fact.\n- someone will win a Google\nCardboard before class ends\n- imperative knowledge is a recipe or \"how-to\".\n1) Students sign up for raffle\n2) Ana opens her IDE\n3) Ana chooses a random number between 1st and nth responder\n4) Ana finds the number in the responders sheet. Winner!\n10"
+    },
+    {
+      "page_number": 11,
+      "char_count": 574,
+      "word_count": 133,
+      "text": "A NUMERICAL EXAMPLE\n- square root of a number x is y such that y*y = x\n- recipe for deducing square root of a number x (16)\n1) Start with a guess, g\n2) If g*g is close enough to x, stop and say g is the\nanswer\n3) Otherwise make a new guess by averaging g and x/g\n4) Using the new guess, repeat process until close enough\n11\ng\ng*g\nx/g\n(g+x/g)/2\n3\n9\n16/3\n4.17\n4.17\n17.36\n3.837\n4.0035\n4.0035\n16.0277\n3.997\n4.000002\n\n[Table]\n| g | g*g | x/g | (g+x/g)/2 |\n| --- | --- | --- | --- |\n| 3 | 9 | 16/3 | 4.17 |\n| 4.17 | 17.36 | 3.837 | 4.0035 |\n| 4.0035 | 16.0277 | 3.997 | 4.000002 |"
+    },
+    {
+      "page_number": 12,
+      "char_count": 177,
+      "word_count": 34,
+      "text": "WHAT IS A RECIPE\n1)\nsequence of simple steps\n2)\nflow of control process that specifies when each\nstep is executed\n3)\na means of determining when to stop\n1+2+3 = an algorithm!\n12"
+    },
+    {
+      "page_number": 13,
+      "char_count": 182,
+      "word_count": 30,
+      "text": "COMPUTERS ARE MACHINES\n- how to capture a recipe in a mechanical process\n- fixed program computer\n- calculator\n- stored program computer\n- machine stores and executes instructions\n13"
+    },
+    {
+      "page_number": 14,
+      "char_count": 117,
+      "word_count": 17,
+      "text": "BASIC MACHINE ARCHITECTURE\n14\nMEMORY\nCONTROL\nUNIT\nARITHMETIC\nLOGIC UNIT\nINPUT\nOUTPUT\nprogram counter\ndo primitive ops"
+    },
+    {
+      "page_number": 15,
+      "char_count": 324,
+      "word_count": 52,
+      "text": "STORED PROGRAM COMPUTER\n- sequence of instructions stored inside computer\n- built from predefined set of primitive instructions\n1)\narithmetic and logic\n2)\nsimple tests\n3)\nmoving data\n- special program (interpreter) executes each\ninstruction in order\n- use tests to change flow of control through sequence\n- stop when done\n15"
+    },
+    {
+      "page_number": 16,
+      "char_count": 288,
+      "word_count": 45,
+      "text": "BASIC PRIMITIVES\n- Turing showed that you can compute anything using 6\nprimitives\n- modern programming languages have more\nconvenient set of primitives\n- can abstract methods to create new primitives\n- anything computable in one language is computable in\nany other programming language\n16"
+    },
+    {
+      "page_number": 17,
+      "char_count": 254,
+      "word_count": 38,
+      "text": "CREATING RECIPES\n- a programming language provides a set of primitive\noperations\n- expressions are complex but legal combinations of\nprimitives in a programming language\n- expressions and computations have values and\nmeanings in a programming language\n17"
+    },
+    {
+      "page_number": 18,
+      "char_count": 522,
+      "word_count": 68,
+      "text": "ASPECTS OF LANGUAGES\n- primitive constructs\n- English: words\n- programming language: numbers, strings, simple\noperators\n18\nA word cloud of common words in Python.\nWord Cloud copyright Michael Twardos, All Right Reserved. This content is excluded from our\nCreative Commons license. For more information, see https://ocw.mit.edu/help/faq-fair-use/.\nWord Cloud copyright unknown, All Right Reserved.\nThis content is excluded from our Creative\nCommons license. For more information, see\nhttps://ocw.mit.edu/help/faq-fair-use/."
+    },
+    {
+      "page_number": 19,
+      "char_count": 210,
+      "word_count": 33,
+      "text": "ASPECTS OF LANGUAGES\n- syntax\n- English: \"cat dog boy\" -> not syntactically valid\n\"cat hugs boy\"  -> syntactically valid\n- programming language: \"hi\"5 -> not syntactically valid\n3.2*5  -> syntactically valid\n19"
+    },
+    {
+      "page_number": 20,
+      "char_count": 254,
+      "word_count": 38,
+      "text": "ASPECTS OF LANGUAGES\n- static semantics is which syntactically valid strings\nhave meaning\n- English: \"I are hungry\" -> syntactically valid\nbut static semantic error\n- programming language: 3.2*5\n -> syntactically valid\n3+\"hi\"  -> static semantic error\n20"
+    },
+    {
+      "page_number": 21,
+      "char_count": 293,
+      "word_count": 47,
+      "text": "ASPECTS OF LANGUAGES\n- semantics is the meaning associated with a\nsyntactically correct string of symbols with no static\nsemantic errors\n- English: can have many meanings \"Flying planes\ncan be dangerous\"\n- programming languages: have only one meaning but may\nnot be what programmer intended\n21"
+    },
+    {
+      "page_number": 22,
+      "char_count": 369,
+      "word_count": 60,
+      "text": "WHERE THINGS GO WRONG\n- syntactic errors\n- common and easily caught\n- static semantic errors\n- some languages check for these before running program\n- can cause unpredictable behavior\n- no semantic errors but different meaning than what\nprogrammer intended\n- program crashes, stops running\n- program runs forever\n- program gives an answer but different than expected\n22"
+    },
+    {
+      "page_number": 23,
+      "char_count": 363,
+      "word_count": 65,
+      "text": "PYTHON PROGRAMS\n- a program is a sequence of definitions and commands\n- definitions evaluated\n- commands executed by Python interpreter in a shell\n- commands (statements) instruct interpreter to do\nsomething\n- can be typed directly in a shell or stored in a file that\nis read into the shell and evaluated\n- Problem Set 0 will introduce you to these in Anaconda\n23"
+    },
+    {
+      "page_number": 24,
+      "char_count": 343,
+      "word_count": 63,
+      "text": "OBJECTS\n- programs manipulate data objects\n- objects have a type that defines the kinds of things\nprograms can do to them\n- Ana is a human so she can walk, speak English, etc.\n- Chewbacca is a wookie so he can walk, \"mwaaarhrhh\", etc.\n- objects are\n- scalar (cannot be subdivided)\n- non-scalar (have internal structure that can be accessed)\n24"
+    },
+    {
+      "page_number": 25,
+      "char_count": 270,
+      "word_count": 53,
+      "text": "SCALAR OBJECTS\n- int - represent integers, ex. 5\n- float - represent real numbers, ex. 3.27\n- bool - represent Boolean values True and False\n- NoneType - special and has one value, None\n- can use type() to see the type of an object\n>>> type(5)\nint\n>>> type(3.0)\nfloat\n25"
+    },
+    {
+      "page_number": 26,
+      "char_count": 157,
+      "word_count": 29,
+      "text": "TYPE CONVERSIONS (CAST)\n- can convert object of one type to another\n- float(3) converts integer 3 to float 3.0\n- int(3.9) truncates float 3.9 to integer 3\n26"
+    },
+    {
+      "page_number": 27,
+      "char_count": 122,
+      "word_count": 24,
+      "text": "PRINTING TO CONSOLE\n- to show output from code to a user, use print\ncommand\nIn [11]: 3+2\nOut[11]: 5\nIn [12]: print(3+2)\n27"
+    },
+    {
+      "page_number": 28,
+      "char_count": 174,
+      "word_count": 29,
+      "text": "EXPRESSIONS\n- combine objects and operators to form expressions\n- an expression has a value, which has a type\n- syntax for a simple expression\n<object> <operator> <object>\n28"
+    },
+    {
+      "page_number": 29,
+      "char_count": 286,
+      "word_count": 64,
+      "text": "OPERATORS ON ints and floats\n- i+j\n -> the sum\n- i-j\n -> the difference\n- i*j\n -> the product\n- i/j\n -> division\n- i%j\n -> the remainder when i is divided by j\n- i**j -> i to the power of j\n29\nif both are ints, result is int\nif either or both are floats, result is float\nresult is float"
+    },
+    {
+      "page_number": 30,
+      "char_count": 196,
+      "word_count": 37,
+      "text": "SIMPLE OPERATIONS\n- parentheses used to tell Python to do these\noperations first\n- operator precedence without parentheses\n- **\n- *\n- /\n- + and - executed left to right, as appear in expression\n30"
+    },
+    {
+      "page_number": 31,
+      "char_count": 276,
+      "word_count": 52,
+      "text": "BINDING VARIABLES AND\nVALUES\n- equal sign is an assignment of a value to a variable\nname\npi = 3.14159\npi_approx = 22/7\n- value stored in computer memory\n- an assignment binds name to value\n- retrieve value associated with name or variable by\ninvoking the name, by typing pi\n31"
+    },
+    {
+      "page_number": 32,
+      "char_count": 182,
+      "word_count": 33,
+      "text": "ABSTRACTING EXPRESSIONS\n- why give names to values of expressions?\n- to reuse names instead of values\n- easier to change code later\npi = 3.14159\nradius = 2.2\narea = pi*(radius**2)\n32"
+    },
+    {
+      "page_number": 33,
+      "char_count": 148,
+      "word_count": 29,
+      "text": "PROGRAMMING vs MATH\n- in programming, you do not \"solve for x\"\npi = 3.14159\nradius = 2.2\n# area of circle\narea = pi*(radius**2)\nradius = radius+1\n33"
+    },
+    {
+      "page_number": 34,
+      "char_count": 340,
+      "word_count": 62,
+      "text": "CHANGING BINDINGS\n- can re-bind variable names using new assignment\nstatements\n- previous value may still stored in memory but lost the\nhandle for it\n- value for area does not change until you tell the\ncomputer to do the calculation again\n34\npi\nradius\narea\n3.14\n2.2\n15.1976\n3.2\npi = 3.14\nradius = 2.2\narea = pi*(radius**2)\nradius = radius+1"
+    },
+    {
+      "page_number": 35,
+      "char_count": 215,
+      "word_count": 27,
+      "text": "MIT OpenCourseWare\nhttps://ocw.mit.edu\n6.0001 Introduction to Computer Science and Programming in Python\nFall  2016\nFor information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms."
+    }
+  ]
+}

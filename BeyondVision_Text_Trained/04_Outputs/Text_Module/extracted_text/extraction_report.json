@@ -1,0 +1,67 @@
+[
+  {
+    "file_name": "Branching, Iteration Lec2.pdf",
+    "document_name": "MIT 6.0001 Lecture 2: Branching and Iteration",
+    "document_type": "academic_lecture",
+    "page_count": 24,
+    "total_chars": 7014,
+    "total_words": 1199,
+    "empty_pages": [],
+    "sparse_pages": [],
+    "ocr_review_pages": [],
+    "is_scanned_document": false
+  },
+  {
+    "file_name": "Sting Manipulation Lec3.pdf",
+    "document_name": "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection",
+    "document_type": "academic_lecture",
+    "page_count": 21,
+    "total_chars": 5547,
+    "total_words": 950,
+    "empty_pages": [],
+    "sparse_pages": [],
+    "ocr_review_pages": [],
+    "is_scanned_document": false
+  },
+  {
+    "file_name": "Welcome Lec1.pdf",
+    "document_name": "MIT 6.0001 Lecture 1: What is Computation?",
+    "document_type": "academic_lecture",
+    "page_count": 35,
+    "total_chars": 9687,
+    "total_words": 1550,
+    "empty_pages": [],
+    "sparse_pages": [],
+    "ocr_review_pages": [],
+    "is_scanned_document": false
+  },
+  {
+    "file_name": "OSHA3404LABORATORY-SAFETY-GUIDANCE.pdf",
+    "document_name": "OSHA 3404 Laboratory Safety Guidance",
+    "document_type": "lab_safety",
+    "page_count": 52,
+    "total_chars": 168369,
+    "total_words": 23389,
+    "empty_pages": [],
+    "sparse_pages": [
+      1,
+      51
+    ],
+    "ocr_review_pages": [
+      1
+    ],
+    "is_scanned_document": false
+  },
+  {
+    "file_name": "cdc_130003_DS1.pdf",
+    "document_name": "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches",
+    "document_type": "sports_safety",
+    "page_count": 4,
+    "total_chars": 11535,
+    "total_words": 1866,
+    "empty_pages": [],
+    "sparse_pages": [],
+    "ocr_review_pages": [],
+    "is_scanned_document": false
+  }
+]

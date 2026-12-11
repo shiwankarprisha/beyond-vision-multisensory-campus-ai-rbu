@@ -1,0 +1,465 @@
+{
+  "summary_metrics": {
+    "llm_model": "google/flan-t5-small",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "total_chunks_indexed": 201,
+    "qa_factual_count": 10,
+    "qa_precision_at_5": 0.36,
+    "qa_recall_at_5": 1.0,
+    "qa_answer_correctness": 0.833,
+    "qa_faithfulness": 1.0,
+    "qa_citation_accuracy": 1.0,
+    "qa_avg_latency_sec": 8.136,
+    "negative_control_refusal_rate": 1.0,
+    "summarization_count": 5,
+    "summarization_concept_coverage": 0.933,
+    "summarization_faithfulness": 0.914,
+    "summarization_citation_accuracy": 1.0,
+    "summarization_avg_latency_sec": 41.916,
+    "cross_doc_count": 5,
+    "cross_doc_multi_source_recall": 1.0,
+    "cross_doc_concept_coverage": 0.6,
+    "cross_doc_faithfulness": 0.753,
+    "cross_doc_citation_accuracy": 1.0,
+    "cross_doc_avg_latency_sec": 19.175
+  },
+  "qa_results": [
+    {
+      "id": "QA_01",
+      "question": "How many basic primitives did Turing show are needed to compute anything?",
+      "expected_document": "MIT 6.0001 Lecture 1",
+      "expected_pages": [
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 8.598,
+      "top_retrieved": [
+        "MIT 6.0001 Lecture 1: What is Computation? (p.16-21, score=0.7598)",
+        "MIT 6.0001 Lecture 1: What is Computation? (p.11-16, score=0.7624)",
+        "MIT 6.0001 Lecture 1: What is Computation? (p.7-11, score=0.6866)"
+      ],
+      "answer_preview": "6 primitives in a programming language a program provides a set of primitive built from predefined set\n\nKey Grounded Evidence:\n- Turing showed that you can compute anything using 6 (MIT 6.0001 Lecture 1: What is Computation?, p. 16-21)\n- primitives in a programming language (MIT 6.0001 Lecture 1: What is Computation?, "
+    },
+    {
+      "id": "QA_02",
+      "question": "In Python, what is the difference between syntactic errors and static semantic errors?",
+      "expected_document": "MIT 6.0001 Lecture 1",
+      "expected_pages": [
+        21,
+        22,
+        23
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 5.662,
+      "top_retrieved": [
+        "MIT 6.0001 Lecture 1: What is Computation? (p.21-26, score=0.7969)",
+        "MIT 6.0001 Lecture 1: What is Computation? (p.16-21, score=0.7191)",
+        "MIT 6.0001 Lecture 2: Branching and Iteration (p.1-7, score=0.6887)"
+      ],
+      "answer_preview": "\"hi\" -> static semantic error meanings in a programming language syntactically correct string of symbols with no static programming language:\n\nKey Grounded Evidence:\n- static semantics is which syntactically valid strings (MIT 6.0001 Lecture 1: What is Computation?, p. 16-21)\n- no semantic errors but different meaning "
+    },
+    {
+      "id": "QA_03",
+      "question": "In Python, what is the difference between = and ==?",
+      "expected_document": "MIT 6.0001 Lecture 2",
+      "expected_pages": [
+        12,
+        13,
+        14
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 8.818,
+      "top_retrieved": [
+        "MIT 6.0001 Lecture 2: Branching and Iteration (p.1-7, score=0.7664)",
+        "MIT 6.0001 Lecture 1: What is Computation? (p.26-33, score=0.7199)",
+        "MIT 6.0001 Lecture 2: Branching and Iteration (p.11-13, score=0.7515)"
+      ],
+      "answer_preview": "if i is the same as j \" + \"x = \" + x_str) print(\"x and y are equal\") if both are ints, result is int do some operations on a string as defined in Python docs i != j -> inequality test, True if not i equal sign is an assignment of a value to a variable\n\nKey Grounded Evidence:\n- parentheses used to tell Python to do thes"
+    },
+    {
+      "id": "QA_04",
+      "question": "What does the break statement do inside a loop in Python?",
+      "expected_document": "MIT 6.0001 Lecture 2",
+      "expected_pages": [
+        21,
+        22
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "answer_correctness": 0.667,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 3.12,
+      "top_retrieved": [
+        "MIT 6.0001 Lecture 2: Branching and Iteration (p.22-23, score=0.8124)",
+        "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection (p.7-12, score=0.736)",
+        "MIT 6.0001 Lecture 2: Branching and Iteration (p.16-22, score=0.6911)"
+      ],
+      "answer_preview": "iterates over a set of these two code snippets do the same thing range\n\nKey Grounded Evidence:\n- > expressions inside loop executed (MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection, p. 7-12)\n- for loops have a loop variable that iterates over a set of (MIT 6.0001 Lecture 3: String "
+    },
+    {
+      "id": "QA_05",
+      "question": "How do you slice a Python string and what does step or stride do?",
+      "expected_document": "MIT 6.0001 Lecture 3",
+      "expected_pages": [
+        5,
+        6,
+        7
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 11.194,
+      "top_retrieved": [
+        "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection (p.7-12, score=0.7429)",
+        "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection (p.1-7, score=0.718)",
+        "MIT 6.0001 Lecture 2: Branching and Iteration (p.1-7, score=0.7118)"
+      ],
+      "answer_preview": "[start:stop:step] do some operations on a string as defined in Python docs if give two numbers, [start=stop], step=1 by default square brackets used to perform indexing into a String these two code snippets do the same thing bottom one is more \"pythonic\" \" + \"x = \" + x_str) range is a way to iterate over numbers, but a"
+    },
+    {
+      "id": "QA_06",
+      "question": "What happens in bisection search for cube root if x is less than 1?",
+      "expected_document": "MIT 6.0001 Lecture 3",
+      "expected_pages": [
+        18,
+        19,
+        20
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 8.613,
+      "top_retrieved": [
+        "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection (p.18-20, score=0.868)",
+        "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection (p.12-18, score=0.7679)",
+        "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection (p.1-7, score=0.6903)"
+      ],
+      "answer_preview": "if x  1 search space is 0 to x but cube root is greater bisection search works when value of function varies print guess\n\nKey Grounded Evidence:\n- if x < 1, search space is 0 to x but cube root is greater (MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection, p. 18-20)\n- bisection searc"
+    },
+    {
+      "id": "QA_07",
+      "question": "What is the OSHA hierarchy of controls framework used for in laboratories?",
+      "expected_document": "OSHA 3404 Laboratory Safety Guidance",
+      "expected_pages": [
+        9,
+        10
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "answer_correctness": 0.667,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 15.551,
+      "top_retrieved": [
+        "OSHA 3404 Laboratory Safety Guidance (p.10, score=0.818)",
+        "OSHA 3404 Laboratory Safety Guidance (p.9-10, score=0.7675)",
+        "OSHA 3404 Laboratory Safety Guidance (p.11-12, score=0.7188)"
+      ],
+      "answer_preview": "to select ways of dealing with workplace hazards. The purpose of the Laboratory standard is to ensure that workers in non-production laboratories are informed about the hazards of chemicals in their workplace and are protected from chemical exposures exceeding allowable levels [i.e., OSHA permissible exposure limits (P"
+    },
+    {
+      "id": "QA_08",
+      "question": "How long should contaminated skin and eyes be washed or irrigated after exposure?",
+      "expected_document": "OSHA 3404 Laboratory Safety Guidance",
+      "expected_pages": [
+        23
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 5.419,
+      "top_retrieved": [
+        "OSHA 3404 Laboratory Safety Guidance (p.23, score=0.6362)",
+        "OSHA 3404 Laboratory Safety Guidance (p.17, score=0.6775)",
+        "OSHA 3404 Laboratory Safety Guidance (p.16, score=0.6725)"
+      ],
+      "answer_preview": "15 minutes using normal saline or water. n Contaminated skin and wounds should be washed thoroughly with soap and water for 15 minutes. nasal, eye, or sinus irritation\n\nKey Grounded Evidence:\n- n Contaminated eyes and mucous membranes should be irrigated for 15 minutes using normal saline or water. (OSHA 3404 Laborator"
+    },
+    {
+      "id": "QA_09",
+      "question": "What should a coach do immediately if they think an athlete may have a concussion?",
+      "expected_document": "CDC HEADS UP",
+      "expected_pages": [
+        3
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "answer_correctness": 0.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 9.225,
+      "top_retrieved": [
+        "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches (p.2-3, score=0.8596)",
+        "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches (p.1, score=0.8293)",
+        "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches (p.2, score=0.7957)"
+      ],
+      "answer_preview": "Know what to do if you think an athlete has a concussion\n\nKey Grounded Evidence:\n- As a coach, if you think an athlete may have a concussion, you should: (CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches, p. 2-3)\n- Know what to do if you think an athlete has a concussion. (CDC HEADS UP: Concussion Safety "
+    },
+    {
+      "id": "QA_10",
+      "question": "How should an athlete's return to school and sports after a concussion be managed?",
+      "expected_document": "CDC HEADS UP",
+      "expected_pages": [
+        4
+      ],
+      "is_negative_control": false,
+      "precision_at_k": 0.6,
+      "recall_at_k": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 5.161,
+      "top_retrieved": [
+        "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches (p.4, score=0.8598)",
+        "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches (p.4, score=0.8397)",
+        "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches (p.3-4, score=0.8215)"
+      ],
+      "answer_preview": "a gradual process that is approved and carefully managed and monitored by a healthcare provider\n\nKey Grounded Evidence:\n- Activities: Normal training activities Step 6: Return to regular sports activity Remember: It is important for you and the athlete's parent(s) to watch for concussion symptoms after each day's activ"
+    },
+    {
+      "id": "QA_NEG_01",
+      "question": "What is the Wi-Fi password and cafeteria closing time on campus?",
+      "is_negative_control": true,
+      "precision_at_k": null,
+      "recall_at_k": null,
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 0.07,
+      "answer_preview": "The provided documents do not contain enough relevant information to answer this question."
+    },
+    {
+      "id": "QA_NEG_02",
+      "question": "What is the maximum CO2 ppm threshold configured for campus IoT room sensors?",
+      "is_negative_control": true,
+      "precision_at_k": null,
+      "recall_at_k": null,
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 0.07,
+      "answer_preview": "The provided documents do not contain enough relevant information to answer this question."
+    }
+  ],
+  "summarization_results": [
+    {
+      "id": "SUM_01",
+      "document_query": "Lecture 1",
+      "section_query": null,
+      "mode": "study_notes",
+      "resolved_document": "MIT 6.0001 Lecture 1: What is Computation?",
+      "batches_summarized": 4,
+      "pages_covered": [
+        "1-7",
+        "7-11",
+        "16-21",
+        "26-33"
+      ],
+      "answer_correctness": 0.667,
+      "faithfulness": 0.714,
+      "citation_accuracy": 1.0,
+      "latency_sec": 56.742,
+      "summary_preview": "i+j -> the sum - i-j - the difference - (i*j) -> product - [i%j] - int(int(str(input()))) for _ in range(0, 3)]\n\nSection Breakdown (Hierarchical Map-Reduce):\n- [p.1-7..1-7 | WELCOME! | TODAY | COURSE INFO (+4 more)] MITx Finger Exercises - Download slides and .py files and follow along! TODAY - course info - what is computation - python basics - mathematical"
+    },
+    {
+      "id": "SUM_02",
+      "document_query": "Lecture 2",
+      "section_query": null,
+      "mode": "summary",
+      "resolved_document": "MIT 6.0001 Lecture 2: Branching and Iteration",
+      "batches_summarized": 4,
+      "pages_covered": [
+        "1-7",
+        "7-11",
+        "13-16",
+        "16-22"
+      ],
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 46.955,
+      "summary_preview": "docs - a scalar object - simple operations - expressions, variables and values TODAY - string object type - branching and conditionals - indentation - iteration and loops STRINGS - letters, special characters, spaces, digits LOGIC OPERATORS ON bools --- a and b are variable names (with Boolean values) not A -> False if (a is True a or b -> True if either or "
+    },
+    {
+      "id": "SUM_03",
+      "document_query": "Lecture 3",
+      "section_query": null,
+      "mode": "key_points",
+      "resolved_document": "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection",
+      "batches_summarized": 4,
+      "pages_covered": [
+        "1-7",
+        "7-12",
+        "12-18",
+        "18-20"
+      ],
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 58.536,
+      "summary_preview": "s[0] = 'abc' - s.str(input())\n\nSection Breakdown (Hierarchical Map-Reduce):\n- [p.1-7..1-7 | STRING MANIPULATION, | LAST TIME | TODAY (+1 more)] s[0] = 'abc' - s.str(input())\n- [p.7-12..7-12 | STRINGS | for LOOPS RECAP | STRINGS AND LOOPS (+3 more)] s[0] = 'y' -> for loops have a loop variable that iterates over a set of values for var in range(4): -> var ite"
+    },
+    {
+      "id": "SUM_04",
+      "document_query": "OSHA 3404",
+      "section_query": "Hierarchy of Controls",
+      "mode": "key_points",
+      "resolved_document": "OSHA 3404 Laboratory Safety Guidance",
+      "batches_summarized": 4,
+      "pages_covered": [
+        "3-5",
+        "5",
+        "9-10",
+        "10"
+      ],
+      "answer_correctness": 1.0,
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "latency_sec": 25.355,
+      "summary_preview": "Occupational Safety and Health Act (OSHA) is a state plan for workplace safety and health, including OSHA standards.\n\nSection Breakdown (Hierarchical Map-Reduce):\n- [p.3-5..3-5 | Guidance > Health Administration] OSHA-approved state plan for workplace safety and health, including Occupational Safety and Health Act (OSHA).\n- [p.5..5 | Table of Contents] Intro"
+    },
+    {
+      "id": "SUM_05",
+      "document_query": "CDC HEADS UP",
+      "section_query": null,
+      "mode": "summary",
+      "resolved_document": "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches",
+      "batches_summarized": 4,
+      "pages_covered": [
+        "1",
+        "1-2",
+        "2",
+        "4"
+      ],
+      "answer_correctness": 1.0,
+      "faithfulness": 0.857,
+      "citation_accuracy": 1.0,
+      "latency_sec": 21.991,
+      "summary_preview": "Concussion is a type of traumatic brain injury caused by a bump, blow, or jolt to the head. Learn how to respond to concuss.\n\nSection Breakdown (Hierarchical Map-Reduce):\n- [p.1..1 | Overview > What is a concussion?] A concussion is a type of traumatic brain injury caused by a bump, blow, or jolt to the head.\n- [p.1-2..1-2 | Coach's to-do list > How can I sp"
+    }
+  ],
+  "cross_doc_results": [
+    {
+      "id": "CDR_01",
+      "question": "Compare laboratory safety precautions in OSHA guidance with sports concussion safety precautions in the CDC guide.",
+      "expected_documents": [
+        "OSHA 3404 Laboratory Safety Guidance",
+        "CDC HEADS UP"
+      ],
+      "supporting_documents": [
+        "OSHA 3404 Laboratory Safety Guidance",
+        "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches"
+      ],
+      "multi_doc_recall": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness": 0.562,
+      "citation_accuracy": 1.0,
+      "latency_sec": 27.679,
+      "answer_preview": "Sports concussion safety precautions in the CDC guide. Source summaries: OSHA 3404 Laboratory Safety Guidance: OSA guidelines and OSHA guidance are available to employers in the U.S. and Canada.\n\nPer-Document Supporting Evidence:\n- OSHA 3404 Laboratory Safety Guidance (p. 6-7): OSHA guidelines and OSHA guidance are available to employers in the U.S. and Cana"
+    },
+    {
+      "id": "CDR_02",
+      "question": "What common preventive principles appear across laboratory hazard controls and youth sports safety practices?",
+      "expected_documents": [
+        "OSHA 3404 Laboratory Safety Guidance",
+        "CDC HEADS UP"
+      ],
+      "supporting_documents": [
+        "OSHA 3404 Laboratory Safety Guidance",
+        "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches"
+      ],
+      "multi_doc_recall": 1.0,
+      "answer_correctness": 0.333,
+      "faithfulness": 0.958,
+      "citation_accuracy": 1.0,
+      "latency_sec": 14.31,
+      "answer_preview": "Laboratory Safety Guidance: Occupational safety and health professionals use a framework called the \"hierarchy of controls\" to select ways of dealing with workplace hazards. Engineering controls are those that involve making changes to the work environment to reduce work-related hazards.\n\nPer-Document Supporting Evidence:\n- OSHA 3404 Laboratory Safety Guidan"
+    },
+    {
+      "id": "CDR_03",
+      "question": "How do Python loops in Lecture 2 connect to string iteration and guess-and-check algorithms in Lecture 3?",
+      "expected_documents": [
+        "MIT 6.0001 Lecture 2",
+        "MIT 6.0001 Lecture 3"
+      ],
+      "supporting_documents": [
+        "MIT 6.0001 Lecture 2: Branching and Iteration",
+        "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection"
+      ],
+      "multi_doc_recall": 1.0,
+      "answer_correctness": 0.667,
+      "faithfulness": 0.571,
+      "citation_accuracy": 1.0,
+      "latency_sec": 8.532,
+      "answer_preview": "Compare or connect the main points across these sources in 2-3 sentences: Python loops in Lecture 2 connect to string iteration and guess-and-check algorithms in Lecture 3\n\nPer-Document Supporting Evidence:\n- MIT 6.0001 Lecture 2: Branching and Iteration (p. 1-7, 11-13): Python loops in Lecture 2 connect to string iteration and guess-and-check algorithms in "
+    },
+    {
+      "id": "CDR_04",
+      "question": "Compare how Lecture 1 introduces recipes and square root approximations with how Lecture 3 formalizes approximate solutions and bisection search.",
+      "expected_documents": [
+        "MIT 6.0001 Lecture 1",
+        "MIT 6.0001 Lecture 3"
+      ],
+      "supporting_documents": [
+        "MIT 6.0001 Lecture 1: What is Computation?",
+        "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection"
+      ],
+      "multi_doc_recall": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness": 0.773,
+      "citation_accuracy": 1.0,
+      "latency_sec": 18.06,
+      "answer_preview": "MIT 6.0001 Lecture 3: String Manipulation, Guess-and-Check, Approximations, Bisection: if x 1, search space is 0 to x but cube root is greater print guess, 'is close to the cube roots of', cube bisection search works when value of function varies.\n\nPer-Document Supporting Evidence:\n- MIT 6.0001 Lecture 1: What is Computation? (p. 11-16, 1-7): Lecture 1 intro"
+    },
+    {
+      "id": "CDR_05",
+      "question": "Contrast emergency response actions in OSHA laboratory exposures with coach action steps for suspected sports concussions.",
+      "expected_documents": [
+        "OSHA 3404 Laboratory Safety Guidance",
+        "CDC HEADS UP"
+      ],
+      "supporting_documents": [
+        "OSHA 3404 Laboratory Safety Guidance",
+        "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches"
+      ],
+      "multi_doc_recall": 1.0,
+      "answer_correctness": 0.0,
+      "faithfulness": 0.9,
+      "citation_accuracy": 1.0,
+      "latency_sec": 27.295,
+      "answer_preview": "OSHA 3404 Laboratory Safety Guidance: eTool n Emergency Preparedness and Response: A Guide to a Workplace First-Aid Program. etool n Evacuation Plans and Procedures: Fundamentals of a Working Place First Aid Program.\n\nPer-Document Supporting Evidence:\n- OSHA 3404 Laboratory Safety Guidance (p. 39-40, 13): eTool n Emergency Preparedness and Response: A Guide "
+    }
+  ]
+}

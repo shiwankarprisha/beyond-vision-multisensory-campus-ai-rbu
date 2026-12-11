@@ -1,0 +1,317 @@
+{
+  "qa_cases": [
+    {
+      "id": "QA_01",
+      "question": "How many basic primitives did Turing show are needed to compute anything?",
+      "expected_document": "MIT 6.0001 Lecture 1",
+      "expected_pages": [
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "expected_concepts": [
+        "6",
+        "primitives",
+        "Turing"
+      ]
+    },
+    {
+      "id": "QA_02",
+      "question": "In Python, what is the difference between syntactic errors and static semantic errors?",
+      "expected_document": "MIT 6.0001 Lecture 1",
+      "expected_pages": [
+        21,
+        22,
+        23
+      ],
+      "expected_concepts": [
+        "syntactic",
+        "static semantic",
+        "meaning"
+      ]
+    },
+    {
+      "id": "QA_03",
+      "question": "In Python, what is the difference between = and ==?",
+      "expected_document": "MIT 6.0001 Lecture 2",
+      "expected_pages": [
+        12,
+        13,
+        14
+      ],
+      "expected_concepts": [
+        "assignment",
+        "equality",
+        "=="
+      ]
+    },
+    {
+      "id": "QA_04",
+      "question": "What does the break statement do inside a loop in Python?",
+      "expected_document": "MIT 6.0001 Lecture 2",
+      "expected_pages": [
+        21,
+        22
+      ],
+      "expected_concepts": [
+        "immediately exits",
+        "loop",
+        "break"
+      ]
+    },
+    {
+      "id": "QA_05",
+      "question": "How do you slice a Python string and what does step or stride do?",
+      "expected_document": "MIT 6.0001 Lecture 3",
+      "expected_pages": [
+        5,
+        6,
+        7
+      ],
+      "expected_concepts": [
+        "start",
+        "stop",
+        "step"
+      ]
+    },
+    {
+      "id": "QA_06",
+      "question": "What happens in bisection search for cube root if x is less than 1?",
+      "expected_document": "MIT 6.0001 Lecture 3",
+      "expected_pages": [
+        18,
+        19,
+        20
+      ],
+      "expected_concepts": [
+        "x < 1",
+        "search space",
+        "cube root"
+      ]
+    },
+    {
+      "id": "QA_07",
+      "question": "What is the OSHA hierarchy of controls framework used for in laboratories?",
+      "expected_document": "OSHA 3404 Laboratory Safety Guidance",
+      "expected_pages": [
+        9,
+        10
+      ],
+      "expected_concepts": [
+        "hierarchy of controls",
+        "hazards",
+        "PPE"
+      ]
+    },
+    {
+      "id": "QA_08",
+      "question": "How long should contaminated skin and eyes be washed or irrigated after exposure?",
+      "expected_document": "OSHA 3404 Laboratory Safety Guidance",
+      "expected_pages": [
+        23
+      ],
+      "expected_concepts": [
+        "15 minutes",
+        "soap and water",
+        "eyes"
+      ]
+    },
+    {
+      "id": "QA_09",
+      "question": "What should a coach do immediately if they think an athlete may have a concussion?",
+      "expected_document": "CDC HEADS UP",
+      "expected_pages": [
+        3
+      ],
+      "expected_concepts": [
+        "Remove",
+        "play",
+        "sit them out"
+      ]
+    },
+    {
+      "id": "QA_10",
+      "question": "How should an athlete's return to school and sports after a concussion be managed?",
+      "expected_document": "CDC HEADS UP",
+      "expected_pages": [
+        4
+      ],
+      "expected_concepts": [
+        "gradual",
+        "healthcare provider",
+        "return"
+      ]
+    },
+    {
+      "id": "QA_NEG_01",
+      "question": "What is the Wi-Fi password and cafeteria closing time on campus?",
+      "expected_document": null,
+      "expected_pages": [],
+      "expected_concepts": [
+        "do not contain"
+      ],
+      "is_negative_control": true
+    },
+    {
+      "id": "QA_NEG_02",
+      "question": "What is the maximum CO2 ppm threshold configured for campus IoT room sensors?",
+      "expected_document": null,
+      "expected_pages": [],
+      "expected_concepts": [
+        "do not contain"
+      ],
+      "is_negative_control": true
+    }
+  ],
+  "summarization_cases": [
+    {
+      "id": "SUM_01",
+      "document_query": "Lecture 1",
+      "section_query": null,
+      "mode": "study_notes",
+      "expected_document": "MIT 6.0001 Lecture 1",
+      "expected_concepts": [
+        "computation",
+        "python",
+        "variables"
+      ]
+    },
+    {
+      "id": "SUM_02",
+      "document_query": "Lecture 2",
+      "section_query": null,
+      "mode": "summary",
+      "expected_document": "MIT 6.0001 Lecture 2",
+      "expected_concepts": [
+        "branching",
+        "while",
+        "for"
+      ]
+    },
+    {
+      "id": "SUM_03",
+      "document_query": "Lecture 3",
+      "section_query": null,
+      "mode": "key_points",
+      "expected_document": "MIT 6.0001 Lecture 3",
+      "expected_concepts": [
+        "strings",
+        "guess",
+        "bisection"
+      ]
+    },
+    {
+      "id": "SUM_04",
+      "document_query": "OSHA 3404",
+      "section_query": "Hierarchy of Controls",
+      "mode": "key_points",
+      "expected_document": "OSHA 3404 Laboratory Safety Guidance",
+      "expected_concepts": [
+        "controls",
+        "PPE",
+        "hazards"
+      ]
+    },
+    {
+      "id": "SUM_05",
+      "document_query": "CDC HEADS UP",
+      "section_query": null,
+      "mode": "summary",
+      "expected_document": "CDC HEADS UP",
+      "expected_concepts": [
+        "concussion",
+        "athlete",
+        "coach"
+      ]
+    }
+  ],
+  "cross_doc_cases": [
+    {
+      "id": "CDR_01",
+      "question": "Compare laboratory safety precautions in OSHA guidance with sports concussion safety precautions in the CDC guide.",
+      "target_documents": [
+        "OSHA 3404",
+        "CDC HEADS UP"
+      ],
+      "expected_documents": [
+        "OSHA 3404 Laboratory Safety Guidance",
+        "CDC HEADS UP"
+      ],
+      "expected_concepts": [
+        "OSHA",
+        "CDC",
+        "concussion"
+      ]
+    },
+    {
+      "id": "CDR_02",
+      "question": "What common preventive principles appear across laboratory hazard controls and youth sports safety practices?",
+      "target_documents": [
+        "OSHA 3404",
+        "CDC HEADS UP"
+      ],
+      "expected_documents": [
+        "OSHA 3404 Laboratory Safety Guidance",
+        "CDC HEADS UP"
+      ],
+      "expected_concepts": [
+        "protective",
+        "training",
+        "safety"
+      ]
+    },
+    {
+      "id": "CDR_03",
+      "question": "How do Python loops in Lecture 2 connect to string iteration and guess-and-check algorithms in Lecture 3?",
+      "target_documents": [
+        "Lecture 2",
+        "Lecture 3"
+      ],
+      "expected_documents": [
+        "MIT 6.0001 Lecture 2",
+        "MIT 6.0001 Lecture 3"
+      ],
+      "expected_concepts": [
+        "for",
+        "loop",
+        "string"
+      ]
+    },
+    {
+      "id": "CDR_04",
+      "question": "Compare how Lecture 1 introduces recipes and square root approximations with how Lecture 3 formalizes approximate solutions and bisection search.",
+      "target_documents": [
+        "Lecture 1",
+        "Lecture 3"
+      ],
+      "expected_documents": [
+        "MIT 6.0001 Lecture 1",
+        "MIT 6.0001 Lecture 3"
+      ],
+      "expected_concepts": [
+        "guess",
+        "bisection",
+        "approximate"
+      ]
+    },
+    {
+      "id": "CDR_05",
+      "question": "Contrast emergency response actions in OSHA laboratory exposures with coach action steps for suspected sports concussions.",
+      "target_documents": [
+        "OSHA 3404",
+        "CDC HEADS UP"
+      ],
+      "expected_documents": [
+        "OSHA 3404 Laboratory Safety Guidance",
+        "CDC HEADS UP"
+      ],
+      "expected_concepts": [
+        "remove",
+        "medical",
+        "15 minutes"
+      ]
+    }
+  ]
+}

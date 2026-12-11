@@ -1,0 +1,154 @@
+{
+  "file_name": "Branching, Iteration Lec2.pdf",
+  "document_name": "MIT 6.0001 Lecture 2: Branching and Iteration",
+  "document_type": "academic_lecture",
+  "default_topic": "Strings, Input/Output, Branching (if/elif/else), and Loops (while/for)",
+  "page_count": 24,
+  "total_words": 1233,
+  "pages": [
+    {
+      "page_number": 1,
+      "char_count": 70,
+      "word_count": 10,
+      "text": "BRANCHING,\nITERATION\n(download slides and .py files and follow along!)"
+    },
+    {
+      "page_number": 2,
+      "char_count": 105,
+      "word_count": 17,
+      "text": "LAST TIME\n- syntax and semantics\n- scalar objects\n- simple operations\n- expressions, variables and values"
+    },
+    {
+      "page_number": 3,
+      "char_count": 91,
+      "word_count": 15,
+      "text": "TODAY\n- string object type\n- branching and conditionals\n- indentation\n- iteration and loops"
+    },
+    {
+      "page_number": 4,
+      "char_count": 285,
+      "word_count": 60,
+      "text": "STRINGS\n- letters, special characters, spaces, digits\n- enclose in quotation marks or single quotes\nhi = \"hello there\"\n- concatenate strings\nname = \"ana\"\ngreet = hi + name\ngreeting = hi + \" \" + name\n- do some operations on a string as defined in Python docs\nsilly = hi + \" \" + name * 3"
+    },
+    {
+      "page_number": 5,
+      "char_count": 199,
+      "word_count": 45,
+      "text": "INPUT/OUTPUT: print\n- used to output stuff to console\n- keyword is print\nx = 1\nprint(x)\nx_str = str(x)\nprint(\"my fav num is\", x, \".\", \"x =\", x)\nprint(\"my fav num is \" + x_str + \". \" + \"x = \" + x_str)"
+    },
+    {
+      "page_number": 6,
+      "char_count": 295,
+      "word_count": 50,
+      "text": "INPUT/OUTPUT: input(\"\")\n- prints whatever is in the quotes\n- user types in something and hits enter\n- binds that value to a variable\ntext = input(\"Type anything... \")\nprint(5*text)\n- input gives you a string so must cast if working\nwith numbers\nnum = int(input(\"Type a number... \"))\nprint(5*num)"
+    },
+    {
+      "page_number": 7,
+      "char_count": 248,
+      "word_count": 60,
+      "text": "COMPARISON OPERATORS ON\nint, float, string\n- i and j are variable names\n- comparisons below evaluate to a Boolean\ni > j\ni >= j\ni < j\ni <= j\ni == j  -> equality test, True if i is the same as j\ni != j  -> inequality test, True if i not the same as j"
+    },
+    {
+      "page_number": 8,
+      "char_count": 499,
+      "word_count": 130,
+      "text": "LOGIC OPERATORS ON bools\n- a and b are variable names (with Boolean values)\nnot a\n -> True if a is False\nFalse if a is True\na and b  -> True if both are True\na or b\n -> True if either or both are True\nA\nB\nA and B\nA or B\nTrue\nTrue\nTrue\nTrue\nTrue\nFalse\nFalse\nTrue\nFalse\nTrue\nFalse\nTrue\nFalse\nFalse\nFalse\nFalse\n\n[Table]\n| A | B | A and B | A or B |\n| --- | --- | --- | --- |\n| True | True | True | True |\n| True | False | False | True |\n| False | True | False | True |\n| False | False | False | False |"
+    },
+    {
+      "page_number": 9,
+      "char_count": 142,
+      "word_count": 23,
+      "text": "COMPARISON EXAMPLE\npset_time = 15\nsleep_time = 8\nprint(sleep_time > pset_time)\nderive = True\ndrink = False\nboth = drink and derive\nprint(both)"
+    },
+    {
+      "page_number": 10,
+      "char_count": 132,
+      "word_count": 26,
+      "text": "If right clear,\ngo right\nIf right blocked,\ngo forward\nIf right and\nfront blocked,\ngo left\nIf right , front,\nleft blocked,\ngo back\n10"
+    },
+    {
+      "page_number": 11,
+      "char_count": 385,
+      "word_count": 51,
+      "text": "CONTROL FLOW - BRANCHING\nif <condition>:\n<expression>\n<expression>\n...\nif <condition>:\n<expression>\n<expression>\n...\nelse:\n<expression>\n<expression>\n...\nif <condition>:\n<expression>\n<expression>\n...\nelif <condition>:\n<expression>\n<expression>\n...\nelse:\n<expression>\n<expression>\n...\n- <condition> has a value True or False\n- evaluate expressions in that block if <condition> is True\n11"
+    },
+    {
+      "page_number": 12,
+      "char_count": 430,
+      "word_count": 81,
+      "text": "INDENTATION\n- matters in Python\n- how you denote blocks of code\nx = float(input(\"Enter a number for x: \"))\ny = float(input(\"Enter a number for y: \"))\nif x == y:\nprint(\"x and y are equal\")\nif y != 0:\nprint(\"therefore, x / y is\", x/y)\nelif x < y:\nprint(\"x is smaller\")\nelse:\nprint(\"y is smaller\")\nprint(\"thanks!\")\nprint(\"x and y are equal\")\nif y != 0:\nprint(\"therefore, x / y is\", x/y)\nprint(\"x is smaller\")\nprint(\"y is smaller\")\n12"
+    },
+    {
+      "page_number": 13,
+      "char_count": 258,
+      "word_count": 51,
+      "text": "= vs ==\nx = float(input(\"Enter a number for x: \"))\ny = float(input(\"Enter a number for y: \"))\nif x == y:\nprint(\"x and y are equal\")\nif y != 0:\nprint(\"therefore, x / y is\", x/y)\nelif x < y:\nprint(\"x is smaller\")\nelse:\nprint(\"y is smaller\")\nprint(\"thanks!\")\n13"
+    },
+    {
+      "page_number": 14,
+      "char_count": 969,
+      "word_count": 142,
+      "text": "- Legend of Zelda -\nLost Woods\n- keep going right,\ntakes you back to this\nsame screen, stuck in\na loop\nif <exit right>:\n<set background to woods_background>\nif <exit right>:\n<set background to woods_background>\nif <exit right>:\n<set background to woods_background>\nand so on and on and on...\nelse:\n<set background to exit_background>\nelse:\n<set background to exit_background>\nelse:\n<set background to exit_background>\nA screenshot from a video game of a figure in green moving through a forest of trees.\n<set background to woods_background>\nif <exit right>:\nelse:\n<set background to exit_background>\n<set background to woods_background>\nif <exit right>:\nelse:\n<set background to exit_background>\n<set background to woods_background>\nand so on and on and on...\n<set background to exit_background>\n14\nImage Courtesy Nintendo, All Rights Reserved. This content is excluded from our Creative\nCommons license. For more information, see http://ocw.mit.edu/help/faq-fair-use/."
+    },
+    {
+      "page_number": 15,
+      "char_count": 496,
+      "word_count": 76,
+      "text": "while <exit right>:\n<set background to woods_background>\n<set background to exit_background>\nA screenshot from a video game of a figure in green moving through a forest of trees.\n- Legend of Zelda -\nLost Woods\n- keep going right,\ntakes you back to this\nsame screen, stuck in\na loop\n15\n<set background to woods_background>\nWord Cloud copyright unknown, All Right Reserved. This content is excluded from our Creative\nCommons license. For more information, see http://ocw.mit.edu/help/faq-fair-use/."
+    },
+    {
+      "page_number": 16,
+      "char_count": 247,
+      "word_count": 40,
+      "text": "CONTROL FLOW:\nwhile LOOPS\nwhile <condition>:\n<expression>\n<expression>\n...\n- <condition> evaluates to a Boolean\n- if <condition> is True, do all the steps inside the\nwhile code block\n- check <condition> again\n- repeat until <condition> is False\n16"
+    },
+    {
+      "page_number": 17,
+      "char_count": 308,
+      "word_count": 54,
+      "text": "while LOOP EXAMPLE\nYou are in the Lost Forest.\n************\n************\n\n************\n************\nGo left or right?\nPROGRAM:\nn = input(\"You're in the Lost Forest. Go left or right? \")\nwhile n == \"right\":\nn = input(\"You're in the Lost Forest. Go left or right? \")\nprint(\"You got out of the Lost Forest!\")\n17"
+    },
+    {
+      "page_number": 18,
+      "char_count": 200,
+      "word_count": 41,
+      "text": "CONTROL FLOW:\nwhile and for LOOPS\n- iterate through numbers in a sequence\n# more complicated with while loop\nn = 0\nwhile n < 5:\nprint(n)\nn = n+1\n# shortcut with for loop\nfor n in range(5):\nprint(n)\n18"
+    },
+    {
+      "page_number": 19,
+      "char_count": 257,
+      "word_count": 43,
+      "text": "CONTROL FLOW: for LOOPS\nfor <variable> in range(<some_num>):\n<expression>\n<expression>\n...\n- each time through the loop, <variable> takes a value\n- first time, <variable> starts at the smallest value\n- next time, <variable> gets the prev value + 1\n- etc.\n19"
+    },
+    {
+      "page_number": 20,
+      "char_count": 230,
+      "word_count": 48,
+      "text": "range(start,stop,step)\n- default values are start = 0 and step = 1 and optional\n- loop until value is stop - 1\nmysum = 0\nfor i in range(7, 10):\nmysum += i\nprint(mysum)\nmysum = 0\nfor i in range(5, 11, 2):\nmysum += i\nprint(mysum)\n20"
+    },
+    {
+      "page_number": 21,
+      "char_count": 227,
+      "word_count": 31,
+      "text": "break STATEMENT\n- immediately exits whatever loop it is in\n- skips remaining expressions in code block\n- exits only innermost loop!\nwhile <condition_1>:\nwhile <condition_2>:\n<expression_a>\nbreak\n<expression_b>\n<expression_c>\n21"
+    },
+    {
+      "page_number": 22,
+      "char_count": 174,
+      "word_count": 38,
+      "text": "break STATEMENT\nmysum = 0\nfor i in range(5, 11, 2):\nmysum += i\nif mysum == 5:\nbreak\nmysum += 1\nprint(mysum)\n- what happens in this program?\nmysum += i\nif mysum == 5:\nbreak\n22"
+    },
+    {
+      "page_number": 23,
+      "char_count": 357,
+      "word_count": 74,
+      "text": "for\nVS while LOOPS\nfor loops\n- know number of\niterations\n- can end early via\nbreak\n- uses a counter\n- can rewrite a for loop\nusing a while loop\nwhile loops\n- unbounded number of\niterations\n- can end early via break\n- can use a counter but\nmust initialize before loop\nand increment it inside loop\n- may not be able to\nrewrite a while loop using\na for loop\n23"
+    },
+    {
+      "page_number": 24,
+      "char_count": 215,
+      "word_count": 27,
+      "text": "MIT OpenCourseWare\nhttps://ocw.mit.edu\n6.0001 Introduction to Computer Science and Programming in Python\nFall  2016\nFor information about citing these materials or our Terms of Use, visit: https://ocw.mit.edu/terms."
+    }
+  ]
+}
