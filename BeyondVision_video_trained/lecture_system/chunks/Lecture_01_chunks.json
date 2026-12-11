@@ -1,0 +1,436 @@
+[
+    {
+        "id": "Lecture_01_0000",
+        "lecture": "Lecture_01",
+        "start": 0.0,
+        "end": 63.0,
+        "text": "The following content is provided under a Creative Commons license. Your support will help MIT OpenCourseWare continue to offer high-quality educational resources for free. To make a donation or view additional materials from hundreds of MIT courses, visit MIT OpenCourseWare at ocw.mit.edu. Alright, let's begin. So as I mentioned before, this lecture will be recorded for ocw. So again, in future lectures, if you don't want to have the back of your head show up, just don't sit in this front area here. So first of all, why would I crowd you guys? We're finally in 2610, 6.1, made it big, huh? So, good afternoon and welcome to the very first class of 6.1 and also 600 this semester. So my name is Anna Bell, first name Anna, last name Bell."
+    },
+    {
+        "id": "Lecture_01_0001",
+        "lecture": "Lecture_01",
+        "start": 58.0,
+        "end": 96.0,
+        "text": "So my name is Anna Bell, first name Anna, last name Bell. I'm a lecturer in the EECS department. And I'll be giving some of the lectures for today, along with later on in the term professor at Crimson, who's sitting right down there. We'll be giving some of the lectures as well. Okay, so today we're going to go over some just basic administrative, a little bit of course information. And then we're going to talk a little bit about what is computation. So we'll discuss that at a very high level what computers do, just to make sure we're all on the same page. And then we're going to dive right into Python basics. We're going to talk a little bit about mathematical operations."
+    },
+    {
+        "id": "Lecture_01_0002",
+        "lecture": "Lecture_01",
+        "start": 94.0,
+        "end": 137.0,
+        "text": "We're going to talk a little bit about mathematical operations. You can do with Python. And then we're going to talk about Python variables and types. So as I mentioned in my introductory email, all the slides and code that I'll talk about during lectures will be up before lecture. So I highly encourage you to download them. And to have them open, we're going to go through some in class exercises, which we'll be available on the slides. And it's fun to do. And it's also great if you could take notes on the code just so you just refuse your reference. It's true. This is a really fast-paced course. And we ramp up really quickly. So we do want to position you to succeed in this course."
+    },
+    {
+        "id": "Lecture_01_0003",
+        "lecture": "Lecture_01",
+        "start": 134.0,
+        "end": 167.0,
+        "text": "So we do want to position you to succeed in this course. So as I was writing this, I was trying to think about when I was first starting a program, you know, what helped me get through my first very first programming course. And this is really like a good list. So the first thing was I just read the piece that as soon as they came out, made sure that the terminology kind of just sunk in. And then during lectures, you know, if the lecture was talking about something that, you know, suddenly I remembered, oh, I saw that word in the piece that I didn't know what it was. Well, hey, now I know what it is, right?"
+    },
+    {
+        "id": "Lecture_01_0004",
+        "lecture": "Lecture_01",
+        "start": 165.0,
+        "end": 206.0,
+        "text": "Well, hey, now I know what it is, right? So just give it a read. You don't need to start it. Um, if you're new to programming, I think the keyword is practice. So it's like math, you know, or reading the more you practice, the better you get at it. You're not going to absorb programming, but I'm watching me write programs because I already know how to program, right? You guys need to practice. So download the code before lecture, follow along, whatever I type. You guys can type. And I think also one of the big things is if you're new to programming, you're kind of afraid that you're going to break your computer, right? And you can't really do that just by running an account and typing in some commands."
+    },
+    {
+        "id": "Lecture_01_0005",
+        "lecture": "Lecture_01",
+        "start": 199.0,
+        "end": 242.0,
+        "text": "And you can't really do that just by running an account and typing in some commands. So don't be afraid to just type some stuff in and see what it does. Worst case, you just restart the computer, right? So yeah. Um, yeah. So that's probably the big thing, right there. I should probably highlight it, but don't be afraid. Great. So this is pretty much a roadmap of all of six triple one or six hundred. As I've just explained it. So there's three big things we want you to get out of this course. Okay. The first thing is the knowledge of concepts, which is pretty much true of any class that you'll take, right? Class will teach you something through lectures, exams will test how much you know."
+    },
+    {
+        "id": "Lecture_01_0006",
+        "lecture": "Lecture_01",
+        "start": 237.0,
+        "end": 278.0,
+        "text": "Class will teach you something through lectures, exams will test how much you know. This is a class in programming, right? The other thing we need you to get out of it is programming skills. And the last thing, and I think this is what makes this class really great, is we teach you how to solve problems. And we do that through the p-sets. So that's really how I feel the roadmap of this course looks like. And underlying all of these is just practice. So you have to just type some stuff away and code a lot. And you'll succeed in this course, I think. Okay. So what are the things we're going to learn in this class?"
+    },
+    {
+        "id": "Lecture_01_0007",
+        "lecture": "Lecture_01",
+        "start": 275.0,
+        "end": 317.0,
+        "text": "So what are the things we're going to learn in this class? I feel like the things we're going to learn in this class can be divided into basically three different sections. So the first one is related to these first two items here. So it's really about learning how to program. So learning how to program is part of it is figuring out what objects to create. You'll learn about these later. How do you represent knowledge with data structures? That's sort of the broad term for that. And then as you're writing programs, you need to programs aren't just linear. Sometimes programs jump around. They make decisions. There's some control flow to programs. So that's what the second line is going to be about."
+    },
+    {
+        "id": "Lecture_01_0008",
+        "lecture": "Lecture_01",
+        "start": 313.0,
+        "end": 358.0,
+        "text": "So that's what the second line is going to be about. The second big part of this course is a little bit more abstract. And it deals with how do you write good code? Good style. Code that's readable. So when you write code, you want to write it such that. You're in big company. Other people will read it. Other people will use it. So it has to be readable and understandable by others. So to that end, you need to write code that's well organized, modular, easy to understand. And not only that, not only will your code be read by other people, but next year. Maybe you'll take another course and you'll want to look back at some of the problems that's you wrote in this class."
+    },
+    {
+        "id": "Lecture_01_0009",
+        "lecture": "Lecture_01",
+        "start": 353.0,
+        "end": 395.0,
+        "text": "Maybe you'll take another course and you'll want to look back at some of the problems that's you wrote in this class. You kind of want to be able to reread your code, right? If it's a big mess, you might not be able to understand or re-understand what you were doing. So reading readable code and organizing code is also a big part. And the last section is going to deal with. So the first two are actually part of the programming in introduction to programming in computer science and Python. And the last one deals mostly with the computer science part in introduction to programming in computer science and computer science. So we're going to talk about once you've learned how to write programs in Python, how do you compare programs in Python?"
+    },
+    {
+        "id": "Lecture_01_0010",
+        "lecture": "Lecture_01",
+        "start": 387.0,
+        "end": 429.0,
+        "text": "So we're going to talk about once you've learned how to write programs in Python, how do you compare programs in Python? How do you know that one program is better than the other? How do you know that one program is more efficient than the other? How do you know that one algorithm is better than the other? So that's what we're going to talk about in the last part of the course. Okay, so that's all for the sort of administrative part of the course. So let's start by talking at a high level what does a computer do? So fundamentally, it does two things. One performs calculation. And it performs a lot of calculations. So I computers these days are really, really fast."
+    },
+    {
+        "id": "Lecture_01_0011",
+        "lecture": "Lecture_01",
+        "start": 427.0,
+        "end": 477.0,
+        "text": "So I computers these days are really, really fast. A billion calculations per second is probably not far off. It performs these calculations and it has to store them somewhere, right? Stores them in computer memory. So a computer also has to remember results. And these days it's not uncommon to find computers with hundreds of gigabytes of storage. Okay. So the kinds of calculations that computers do there are two kinds. So one are calculations that are built into the language. So these are the very low level types of calculations. Things like addition, subtraction, multiplication and so on. And once you have a language that has these sort of primitive calculation types, you as a programmer can put these types together and then define your own calculations."
+    },
+    {
+        "id": "Lecture_01_0012",
+        "lecture": "Lecture_01",
+        "start": 472.0,
+        "end": 522.0,
+        "text": "you as a programmer can put these types together and then define your own calculations. Okay, and create new types of calculations. And the computer will be able to perform those as well. Okay. And I think one thing I want to stress and we're going to come back to this again during this entire lecture actually is computers only know what you tell them. Okay. Computers only do what you tell them to do. They're not magical. They don't have a mind. They just know how to perform calculations really, really quickly. But you have to tell them what calculations to do. Okay. Okay. Computers don't know anything. All right. We've come to that. So let's go into the types of knowledge."
+    },
+    {
+        "id": "Lecture_01_0013",
+        "lecture": "Lecture_01",
+        "start": 516.0,
+        "end": 566.0,
+        "text": "So let's go into the types of knowledge. Okay. The first type of knowledge is declarative knowledge. And those are things like statements of fact. Okay. And this is where my email came into play. If you read it all the way to the bottom, you would have entered a raffle. Okay. So statement of fact for today's lecture is someone will win a prize before classes. And the prize was a Google cardboard. Right. Google state of the art. Virtual reality glasses and they have the right here. Okay. Yay. Okay. I delivered on my promise. Okay. So that's a statement of fact. But if you support 10 times a machine. Okay. I don't know anything except what you tell me."
+    },
+    {
+        "id": "Lecture_01_0014",
+        "lecture": "Lecture_01",
+        "start": 563.0,
+        "end": 608.0,
+        "text": "I don't know anything except what you tell me. So I don't know. I know that you tell me the statement. And I'm like, okay. But how is someone going to win a Google cardboard before classes? Right. That's where imperative knowledge comes in. So imperative knowledge is the recipe or the how to or the sequence of steps. Okay. Sorry. That's just my funny for that one. So the sequence of steps is the imperative knowledge. So if I'm a machine. You need to tell me how that someone will win a Google cardboard before class. Right. So if I follow these steps then technically I should I should reach a conclusion. Okay. So step one. I think we've already done that."
+    },
+    {
+        "id": "Lecture_01_0015",
+        "lecture": "Lecture_01",
+        "start": 607.0,
+        "end": 646.0,
+        "text": "I think we've already done that. Whoever wanted to sign up had signed up. So now I'm going to open my IDE. So I'm just basically being a machine and following the steps that you've told me. So the IDE that we're using in this class is called anaconda. I'm just going to scroll down to the bottom. Okay. Hopefully you've installed it in problem set zero. So I've opened my IDE. I'm going to follow the next set of instructions. I'm going to choose a random number between the first and the end responder. Okay. Now I'm going to actually use Python to do this. And this is also an example of how just like a really simple task in your life."
+    },
+    {
+        "id": "Lecture_01_0016",
+        "lecture": "Lecture_01",
+        "start": 642.0,
+        "end": 681.0,
+        "text": "And this is also an example of how just like a really simple task in your life. You can use computers or programming to do that. Because if I choose a random number it might be bias because for example I might like the number eight. So to choose a random number I'm going to go and say, okay, where's the list of responders? It starts at 15. Actually it starts at 16 because that's me. Okay. So we're going to choose a random number between 16 and the end person to 66. Oh, we just got, oh, okay. Okay. Okay. I'm going to cut it off right here. Okay. Okay. 16 and 271. Perfect. Okay. So I'm going to choose a random number."
+    },
+    {
+        "id": "Lecture_01_0017",
+        "lecture": "Lecture_01",
+        "start": 680.0,
+        "end": 721.0,
+        "text": "So I'm going to choose a random number. So I'm going to go to my IDE and you don't need to know how to do this yet. But by the end of this class you will. So I'm just going to use Python. I'm just going to get the random number package. That's going to get me a random number. So I'm going to say random dot random dot random. And I'm going to choose a random number between 16 and 272. Okay. 75. Okay. Great. So I chose a random number and I'm going to find the number in the responders' sheet. What was the number again? Sorry. 75. Okay. Up we go. There we go. Lauren. ZOV. Yeah."
+    },
+    {
+        "id": "Lecture_01_0018",
+        "lecture": "Lecture_01",
+        "start": 720.0,
+        "end": 776.0,
+        "text": "Yeah. Nice. You're here. Awesome. All right. So that's an example of me being a machine. And also at the same time using Python in just my everyday life, just lecturing just to find a random number. So just try to use Python wherever you can and that just gives you practice. Okay. So that was fun. But we're at a my T. We're at my T students, right. And we love numbers here at MIT. Right. So here's a numerical example for that shows the difference between declarative and imperative knowledge. So I want to find the square of, so an example of declarative knowledge is the square of a number X is Y, such that Y times Y is equal to X."
+    },
+    {
+        "id": "Lecture_01_0019",
+        "lecture": "Lecture_01",
+        "start": 773.0,
+        "end": 819.0,
+        "text": "such that Y times Y is equal to X. Okay. That's just a statement of fact. It's true. So we're going to have to find the square of a number X. Let's say X is originally 16. So if a computer follows this algorithm, it's going to start with the guess G. Let's say three. Right. We're trying to find the square of 16. We're going to have a different example of the same thing. So we're going to have a different example of the same thing. So we're going to have a different example of the same thing. Right. We're trying to find the square of 16. We're going to calculate G times G is nine. Right. And we're going to ask, is if G times G is close enough to X, then stop and say G is the answer."
+    },
+    {
+        "id": "Lecture_01_0020",
+        "lecture": "Lecture_01",
+        "start": 814.0,
+        "end": 853.0,
+        "text": "Right. And we're going to ask, is if G times G is close enough to X, then stop and say G is the answer. I'm not really happy with nine being really close to 16. Right. So I'm going to say, I'm not stopping here. I'm going to keep going. Okay. So if it's not close enough, then I'm going to make a new guess by averaging G and X over G. So that's X over G here, and that's the average over there. Okay. And the new average is going to be my new guess. Okay. And that's what it says. And then the last step is using the new guess, repeat the process. So then we go back to the beginning and repeat the whole process over and over again."
+    },
+    {
+        "id": "Lecture_01_0021",
+        "lecture": "Lecture_01",
+        "start": 848.0,
+        "end": 892.0,
+        "text": "So then we go back to the beginning and repeat the whole process over and over again. Okay. And that's what the rest of the rows does. And you keep doing this until you decide that you're close enough. Okay. So then, so what we saw for the imperative knowledge in the previous numerical example was the recipe, right, for how to find the spirit of X. So what were the three parts to the recipe? One was a simple sequence of steps, right? There were four steps pretty much. The other was a flow of control. So there were parts where we made decisions, right? Are we close enough? There were parts where we repeated some steps. So at the end, we said repeat steps 1, 2, 3."
+    },
+    {
+        "id": "Lecture_01_0022",
+        "lecture": "Lecture_01",
+        "start": 889.0,
+        "end": 928.0,
+        "text": "So at the end, we said repeat steps 1, 2, 3. So that's the flow of control. And the last part of the recipe was a way to stop. You don't want a program that keeps going and going. Or for a recipe, you don't want to keep baking bread forever, right? You want to stop at some point. Like 10 bread's enough, right? Okay. So you have to have a way of stopping. Okay. And in the previous example, the way of stopping was that we decided we were close enough. Close enough was maybe being within 0.01, 0.001, whatever you pick. So this recipe is therefore an algorithm, right? If you're assigned a speak, it's going to be an algorithm."
+    },
+    {
+        "id": "Lecture_01_0023",
+        "lecture": "Lecture_01",
+        "start": 926.0,
+        "end": 980.0,
+        "text": "If you're assigned a speak, it's going to be an algorithm. Okay. And that's what we're going to learn about in this class. Okay. So we're dealing with computers and we actually want to capture a recipe inside a computer, a computer being a mechanical process. And historically there were two ways of, sorry, there were two different types of computers. Okay. So originally there were these things called six program computers. And I'm old enough to have used something like this where there's just numbers and plus minus multiplication, divide and equal. But calculators, these days are real lot more complicated. But way back then, an example of a fixed program computer is this calculator. It only knows how to do addition multiplication, subtraction division."
+    },
+    {
+        "id": "Lecture_01_0024",
+        "lecture": "Lecture_01",
+        "start": 976.0,
+        "end": 1019.0,
+        "text": "It only knows how to do addition multiplication, subtraction division. If you want to plot something, you can't, if you want to go on the internet, check, you know, set email with it, you can't. It could only do this one thing. Okay. And if you wanted to create a machine that did another thing, then you'd have to create another fixed program computer. That did a completely separate task. Okay. So that's not very great. So that's when stored program computers came into play. And these were machines that could store a sequence of instructions. And these machines could execute the sequence of instructions. And you could change the sequence of instructions and execute a different sequence of instructions."
+    },
+    {
+        "id": "Lecture_01_0025",
+        "lecture": "Lecture_01",
+        "start": 1014.0,
+        "end": 1066.0,
+        "text": "And you could change the sequence of instructions and execute a different sequence of instructions. So you could do different tasks in the same machine. And that's the computer as we know at these days. So the central processing unit is where all of these decisions get made. And these are all the peripherals. So the basic machine architecture, so at the heart of every computer, there's just this basic architecture in it contains, I guess, four main parts. So the first is the memory. And put an output is the other one. The ALU is where all of the operations are done. And the operations that the ALU can do are these really primitive operations, subtractions and so on."
+    },
+    {
+        "id": "Lecture_01_0026",
+        "lecture": "Lecture_01",
+        "start": 1064.0,
+        "end": 1117.0,
+        "text": "subtractions and so on. So what the memory contains is a bunch of data. And your sequence of instructions. Okay. So interacting with the arithmetic logic unit is the control unit. And the control unit contains one program counter. So when you load a sequence of instructions, the program counter starts at the first sequence. It gets what the first starts at the sequence at the first instruction. It gets what the instruction is and it sends it to the ALU. The ALU asks, what are we doing operations on here? What's happening? So it might get some data. If you're adding two numbers, it might get two numbers from memory. It might do some operations and it might store data back into memory."
+    },
+    {
+        "id": "Lecture_01_0027",
+        "lecture": "Lecture_01",
+        "start": 1113.0,
+        "end": 1160.0,
+        "text": "It might do some operations and it might store data back into memory. Okay. And after it's done, the ALU is going to go back. And the program counter is going to increase by one, which means that we're going to go to the next sequence in the instruction set. Okay. And it just goes linearly in instruction by instruction. There might be one in one particular instruction that does some sort of test. It's going to say, is this particular value greater or equal to the same as this other particular value? So that's a test, an example of a test. And the test is going to be either return, something either return true or false. And depending on the result of that test,"
+    },
+    {
+        "id": "Lecture_01_0028",
+        "lecture": "Lecture_01",
+        "start": 1157.0,
+        "end": 1209.0,
+        "text": "And depending on the result of that test, you might either go to the next instruction, or you might set the program counter to go all the way back to the beginning and so on. So you're not just sort of linearly stepping through all the instructions. There might be some control flow involved, where you might skip an instruction or start from the beginning or so on. And after you're done, when you finished executing the last instruction, then you might output something. So that's really the basic way that a computer works. So just to recap, you have the stored program computer that contains these sequences of instructions. The primitive operations that it can do are addition subtraction logic operations, tests, which are something equal to something else,"
+    },
+    {
+        "id": "Lecture_01_0029",
+        "lecture": "Lecture_01",
+        "start": 1203.0,
+        "end": 1263.0,
+        "text": "subtraction logic operations, tests, which are something equal to something else, something less than and so on, and moving data, storing data, moving data around and things like that. And the interpreter goes through every instructions, every instruction and decides whether you're going to go to the next instruction. Skip instructions or repeat instructions and so on. Okay, so we've talked about primitives. And in fact, the Alan Turing was a really great computer scientist. He showed that you can compute anything using the six primitives. And the six primitives were our move left, move right, read right, scan, and do nothing. So using those six instructions and the piece of tape, he showed that you can compute anything. And using those six instructions programming languages came about that created a more"
+    },
+    {
+        "id": "Lecture_01_0030",
+        "lecture": "Lecture_01",
+        "start": 1256.0,
+        "end": 1311.0,
+        "text": "And using those six instructions programming languages came about that created a more convenient set of primitives. So you don't have to program only these six commands. And one interesting thing, or one really important thing that came about from this from these six primitives is that if you can compute something in Python, let's say, if you write a program that computes something in Python, then theory you can write a program that computes the exact same thing in any other language. Okay, and that's a really powerful statement. Okay. Think about that today when you review your slides. Think about that again, and that's really powerful. So once you set up your set of primitives, you can set of primitives for particular language."
+    },
+    {
+        "id": "Lecture_01_0031",
+        "lecture": "Lecture_01",
+        "start": 1304.0,
+        "end": 1354.0,
+        "text": "So once you set up your set of primitives, you can set of primitives for particular language. Okay. You can start creating expressions. And these expressions are going to be combinations of the primitives in the programming language. And the expressions are going to have some value, and they're going to have some meaning in the programming language. So let's do a little bit of a parallel with English, just so you see what I mean. So in English, the primitive constructs are going to be words. There's a lot of words in the English language. Python, there are primitives, but there aren't as many of them. So there are floats, booleans. These are numbers, strings, and simple operators like addition, subtraction, and so on."
+    },
+    {
+        "id": "Lecture_01_0032",
+        "lecture": "Lecture_01",
+        "start": 1348.0,
+        "end": 1407.0,
+        "text": "These are numbers, strings, and simple operators like addition, subtraction, and so on. Okay. So we have primitive constructs. Using these primitive constructs, we can start creating in English phrases, right? Sentences. And the same in programming languages. So in English, we can say something like cat dog boy. Okay. That, we say, is not syntactically valid. So that's bad syntax, right? That's down, down, down. That doesn't make sense. What does have good syntax in English is noun verb. Now, so cat hugs boy is syntactically valid. Similarly, in a programming language, something like this, and in Python, in this case, a word, and then number five doesn't really make sense. It's not syntactically valid. But something like operator, operand, operator is okay."
+    },
+    {
+        "id": "Lecture_01_0033",
+        "lecture": "Lecture_01",
+        "start": 1402.0,
+        "end": 1462.0,
+        "text": "But something like operator, operand, operator is okay. So once you've created these phrases, or these expressions that are syntactically valid, you have to think about the static semantics of your phrase. Okay, of your expression. So for example in English, IR hungry is good syntax, okay? But it's kind of weird to say, right? We have a pronoun of verb and magic to answer. Which doesn't really make sense, right? I am hungry as, is better. So this is statically similar. This does not have good static semantics. Similarly in programming languages, and you'll get the hang of this, the more you do it. Something like this, 3.2 times 5 is okay. But what does it mean, right? What's the meaning to have a word added to the number, to a number?"
+    },
+    {
+        "id": "Lecture_01_0034",
+        "lecture": "Lecture_01",
+        "start": 1457.0,
+        "end": 1508.0,
+        "text": "What's the meaning to have a word added to the number, to a number? There's no meaning behind that, right? It's syntax is okay, because you have operator operand operator, but it doesn't really make sense to add a number to a word, for example. So once you have created these expressions that are syntactically correct and statically correct, in English, for example, you think about the semantics. So that's the meaning of the phrase. And in English, you can actually have more than one meaning to an entire phrase. Okay? So in this case, flying planes are dangerous. Or flying planes can be dangerous. Can have two meanings is the act of flying a plane is dangerous, or the plane that is in the air is dangerous."
+    },
+    {
+        "id": "Lecture_01_0035",
+        "lecture": "Lecture_01",
+        "start": 1501.0,
+        "end": 1539.0,
+        "text": "Can have two meanings is the act of flying a plane is dangerous, or the plane that is in the air is dangerous. Right? And this might be a cuter example. This reading lamp hasn't uttered a word since I bought it. What's going on? Right? So that's two meanings, right? So that's not the word reading lamp. In programming, so that's an English, in English, you can have a sentence that has more than one meaning. That's syntactically correct, then statically correct. But in programming languages, the program that you write, set of instructions that you write, only has one meaning. So remember, we're coming back to the fact that the computer only does what you tell it to do."
+    },
+    {
+        "id": "Lecture_01_0036",
+        "lecture": "Lecture_01",
+        "start": 1534.0,
+        "end": 1588.0,
+        "text": "So remember, we're coming back to the fact that the computer only does what you tell it to do. Okay? It's not going to suddenly decide to add another variable for some reason. It's just going to execute whatever statements you put up. Okay? So in programming languages, there's only one meaning, but the problem come, the problem that comes into play in programming languages is it's not the meaning that you might have intended as the programmer. Okay? So that's where things can go wrong. And there's going to be a lecture on debugging a little bit later in the course. But this is here just to tell you that if you see an error pop up in your program, it's just some text that says error notes some, for example, if we do something like this."
+    },
+    {
+        "id": "Lecture_01_0037",
+        "lecture": "Lecture_01",
+        "start": 1570.0,
+        "end": 1619.0,
+        "text": "But this is here just to tell you that if you see an error pop up in your program, it's just some text that says error notes some, for example, if we do something like this. This is syntactically correct. In correct syntactically incorrect, see? There's some angry text right here, right? What is going on? The more you program, the more you'll get the hang of reading these errors, but this is basically telling me this, this, the line that I wrote is syntactically incorrect. Okay? And it's pointing me to the exact line and says this is wrong. So I can go back and fix it as a programmer. Okay? So syntact's errors are actually really easily caught by Python."
+    },
+    {
+        "id": "Lecture_01_0038",
+        "lecture": "Lecture_01",
+        "start": 1614.0,
+        "end": 1658.0,
+        "text": "So syntact's errors are actually really easily caught by Python. Static semantic errors, so that was an example of syntax error. Static semantic errors can also be caught by Python as long as if your program has some decisions to make, as long as you've gone down the branch where the, where the static semantic error happens. And this is probably going to be the most frustrating one, especially as you're starting out. The program might do something different than what you expected it to do, right? And that's not because the program suddenly, you know, for example, you expected the program to give you an output of zero for a certain test case and the output that you got was 10, right?"
+    },
+    {
+        "id": "Lecture_01_0039",
+        "lecture": "Lecture_01",
+        "start": 1647.0,
+        "end": 1692.0,
+        "text": "And that's not because the program suddenly, you know, for example, you expected the program to give you an output of zero for a certain test case and the output that you got was 10, right? Well, the program didn't suddenly decide to change its answer to 10. It just did executed the program that you wrote, right? So that's the case where the program gave you a difference or the expected. The program's like crash, which means they stop running. That's okay. Just go back to your code and figure out what was wrong. And another example of different meaning than what you intended was maybe the program will stop. It's also okay. There are ways to stop it besides restarting the computer."
+    },
+    {
+        "id": "Lecture_01_0040",
+        "lecture": "Lecture_01",
+        "start": 1687.0,
+        "end": 1739.0,
+        "text": "It's also okay. There are ways to stop it besides restarting the computer. Okay. So then Python programs are going to be sequences of definitions and commands. We're going to have expressions that are going to be evaluated. Okay. And commands that tell the interpreter to do something. So if you've done promised that zero, you'll see that you can type commands directly in the shell here, which is the part on the right, where I did some really simple things, two plus four. Or you can type commands up and here on the left hand side and then run your program. Notice that, well, we'll talk about this. I won't talk about this now, but these are on the right hand side."
+    },
+    {
+        "id": "Lecture_01_0041",
+        "lecture": "Lecture_01",
+        "start": 1732.0,
+        "end": 1786.0,
+        "text": "Notice that, well, we'll talk about this. I won't talk about this now, but these are on the right hand side. Typically, you write very simple commands just if you're testing something out. And on the left hand side here in the editor, you write more lines and more complicated programs. Okay. So now we're going to start talking about Python. And in Python, we're going to come back to this. Everything is an object. And Python programs manipulate these data objects. All objects and Python are going to have a type. And the type is going to tell Python the kinds of operations that you can do on these objects. So if an object is the number five, for example, you can add the number to another number, subtract the number, take it to the power of something and so on."
+    },
+    {
+        "id": "Lecture_01_0042",
+        "lecture": "Lecture_01",
+        "start": 1776.0,
+        "end": 1824.0,
+        "text": "So if an object is the number five, for example, you can add the number to another number, subtract the number, take it to the power of something and so on. More as a more general example, for example, I am a human, so that's my type. And I can walk speaking, listen, etc. Chubaka is going to be a type woiki, right? So you can walk, do that sound that I can't do, right? So we can do that, but I can't. I'm not even going to try and so on. Okay. So once you have these Python objects, everything is an object and Python. There are actually two types of objects. One are scalar objects. So that means these are very basic objects and Python from which everything can be made."
+    },
+    {
+        "id": "Lecture_01_0043",
+        "lecture": "Lecture_01",
+        "start": 1818.0,
+        "end": 1871.0,
+        "text": "So that means these are very basic objects and Python from which everything can be made. Okay. So these are scalar objects. They can't be subdivided. The other type of object is a non-scaler object. And these are objects that have some internal structure. So for example, the number five is a scalar object because it can't be subdivided. But a list of numbers, for example, 5678 is going to be a non-scaler object because you can subdivid it. You can find parts parts to it. It's made up of a sequence of numbers, right? So here's the list of all of the scalar objects in Python. We have integers. For example, all of the whole numbers floats, which are all of the decimal number, anything with a decimal."
+    },
+    {
+        "id": "Lecture_01_0044",
+        "lecture": "Lecture_01",
+        "start": 1863.0,
+        "end": 1912.0,
+        "text": "For example, all of the whole numbers floats, which are all of the decimal number, anything with a decimal. Booles are Boolands. There's only two values to the Boolands. That's true and false. Note the capitalization, capital T and capital F. And this other thing called non-type and special. It has only one value called none. It represents the absence of a type. And it sometimes comes in handy for some programs. If you want to find the type of an object, you can use this special command called type. And then in the parentheses, you put down what you want to find the type of. Okay. So you can write into the shell type of 5. And the shell will tell you that's an integer."
+    },
+    {
+        "id": "Lecture_01_0045",
+        "lecture": "Lecture_01",
+        "start": 1904.0,
+        "end": 1956.0,
+        "text": "Okay. So you can write into the shell type of 5. And the shell will tell you that's an integer. If you happen to want to convert between two different types, Python allows you to do that. And to do that, you use this. You put the type that you want to convert to right before the object that you want to convert to. So float three will convert the integer three to the float three point zero. And similarly, you can convert any float into an integer and converting to an integer just trunk gates. So it just takes away the decimal and whatever's after it, it does not round and keeps just the integer part. Okay. So for this slide, I'm going to talk about it. But if you'd like, go to if you have this slide up, go to this exercise."
+    },
+    {
+        "id": "Lecture_01_0046",
+        "lecture": "Lecture_01",
+        "start": 1948.0,
+        "end": 1999.0,
+        "text": "Okay. So for this slide, I'm going to talk about it. But if you'd like, go to if you have this slide up, go to this exercise. And after I'm done talking about this slide, we'll see what people think for that exercise. Okay. So one of the most important things that you can do in programming in basically any programming in Python is also to print things out. So printing out is how you interact with the user. Okay. So to print things out, you use the print command. So if you're in the shell, if you simply type three plus two, you do see a value here five, right? But that's not actually printing something out. And that becomes apparent when you actually type things into the editor."
+    },
+    {
+        "id": "Lecture_01_0047",
+        "lecture": "Lecture_01",
+        "start": 1991.0,
+        "end": 2037.0,
+        "text": "But that's not actually printing something out. And that becomes apparent when you actually type things into the editor. So if you just do three plus two and you run the program, that's this lagoon button here. You see on the right hand side here, it ran my program, but it didn't actually print anything. If you type this into the console, it does show you this value, but that's just sort of like, peaking into the value for you as just for you as a programmer. Okay. It's not actually printing it out to anyone. If you want to print something out, you have to use the print statement like that. So in this case, this is actually going to print this number five to the console."
+    },
+    {
+        "id": "Lecture_01_0048",
+        "lecture": "Lecture_01",
+        "start": 2027.0,
+        "end": 2078.0,
+        "text": "So in this case, this is actually going to print this number five to the console. So that's basically what I says. So out just tells you it's an interaction within the shell only. It's not interacting with anyone else. And if you don't have any of that, that means it got printed out to the console. All right. So we talked a little bit about objects. Once you have objects, you can combine objects and operators to form these expressions. And each expression is going to have value. So an expression evaluates to a value. Okay. And the syntax one expression is going to be object operator object like that. And these are some operators you can do on instant floats. So there's the typical ones, addition, subtraction, multiplication, and division."
+    },
+    {
+        "id": "Lecture_01_0049",
+        "lecture": "Lecture_01",
+        "start": 2070.0,
+        "end": 2119.0,
+        "text": "And these are some operators you can do on instant floats. So there's the typical ones, addition, subtraction, multiplication, and division. If for the first three you have the answer that you get, the type of the answer that you get is going to depend on the type of your variables. So if both of the variables of the operands are integers, then the result you're going to get is of type integer. But if at least one of them is a float, then the result you're going to get is a float. Divisions a little bit special in that no matter what the operands are, the result is always going to be a float. Okay. The other operations you can do on these are also useful is are the remainder. So the percent sign."
+    },
+    {
+        "id": "Lecture_01_0050",
+        "lecture": "Lecture_01",
+        "start": 2107.0,
+        "end": 2173.0,
+        "text": "Okay. The other operations you can do on these are also useful is are the remainder. So the percent sign. If you use the percent sign between two operands, that's going to give you the remainder when you divide i by j. And raising something to the power of something else is using the star star operator. And i star star star j is going to take i to the power of j. Okay. So these operations have the typical precedents that you might expect in math, for example. And if you'd like to put precedents towards some other operations, you can use parentheses to do that. Okay. All right. Okay. So we have ways of creating expressions and we have operations we can do on on on objects."
+    },
+    {
+        "id": "Lecture_01_0051",
+        "lecture": "Lecture_01",
+        "start": 2164.0,
+        "end": 2219.0,
+        "text": "Okay. So we have ways of creating expressions and we have operations we can do on on on objects. But what's going to be useful is to be able to save values to some name. And the name is going to be something that you can you pick. And it should be a descriptive name. And when you save the value to a name, you're going to be able to access that value later on in your program. Okay. And that's very useful. So to save a value to a variable name, use the equal sign. And the equal sign is the assignment. So it assigns the right hand side, which is a value to the left hand side, which is going to be a variable name."
+    },
+    {
+        "id": "Lecture_01_0052",
+        "lecture": "Lecture_01",
+        "start": 2209.0,
+        "end": 2255.0,
+        "text": "And the equal sign is the assignment. So it assigns the right hand side, which is a value to the left hand side, which is going to be a variable name. So in this case, I signed the float 3.1459 to the variable pi. And in the second line, I'm going to take this expression 22 divided by 7. So I'm going to evaluate it. It's going to come up with some decimal number. And I'm going to save it into the variable pi underscore of props. Okay. Values are stored in memory. And this assignment in Python, we save the assignment binds the name to the value. So when you use that name later on in your program, you're going to be referring to the value in memory."
+    },
+    {
+        "id": "Lecture_01_0053",
+        "lecture": "Lecture_01",
+        "start": 2246.0,
+        "end": 2297.0,
+        "text": "So when you use that name later on in your program, you're going to be referring to the value in memory. And if you ever want to refer to the value later on in your code, you just simply type the name of the variable that you've assigned it to. So why do we want to give names to the expressions? Well, you want to reuse the names, right instead of the values. And it makes your code look a lot nicer. So this is a piece of code that calculates the area of a circle. And notice I've assigned a variable pi to 3.149159. I've assigned another variable called radius to be 2.2. And then later on in my code, I have another line that says area. This is another variable is equal to this is an assignment to this expression."
+    },
+    {
+        "id": "Lecture_01_0054",
+        "lecture": "Lecture_01",
+        "start": 2287.0,
+        "end": 2337.0,
+        "text": "And then later on in my code, I have another line that says area. This is another variable is equal to this is an assignment to this expression. And this expression is just going to is referring to these variable names pi and radius. And it's going to look up their values in memory and it's going to replace these variable names with those values and it's going to do the calculation for me. And in the end, this whole expression is going to be replaced by one number and that's going to be the float. Okay. Here's another exercise while I'm talking about the slide. I do want to make a note about programming versus math. So in math, you're often presented with sort of a problem that's a software x."
+    },
+    {
+        "id": "Lecture_01_0055",
+        "lecture": "Lecture_01",
+        "start": 2325.0,
+        "end": 2372.0,
+        "text": "I do want to make a note about programming versus math. So in math, you're often presented with sort of a problem that's a software x. x plus y is equal to something something, software x for example. That's coming back to the fact that computers can't, don't know what to do with that. Computers need to be told what to do. So in programming, if you want to solve for x, you need to tell the computer exactly how to solve for x. You need to figure out what formula you need to give the computer in order to be able to solve for x. Okay. So that means always in programming, the right hand side is going to be an expression."
+    },
+    {
+        "id": "Lecture_01_0056",
+        "lecture": "Lecture_01",
+        "start": 2364.0,
+        "end": 2401.0,
+        "text": "Okay. So that means always in programming, the right hand side is going to be an expression. It's something that's going to be evaluated to a value. And the left hand side is always a variable. So it's going to be an assignment. So the equal sign is not, is not like in math, right, where you can have a lot of things to the left and a lot of things to the right of the equal sign. There's only one thing to the left of the equal sign and that's going to be a variable. And the equal sign stands for an assignment. So we've created expressions and we have these assignments. You can re-bind variable names using new assignment statements."
+    },
+    {
+        "id": "Lecture_01_0057",
+        "lecture": "Lecture_01",
+        "start": 2394.0,
+        "end": 2450.0,
+        "text": "So we've created expressions and we have these assignments. You can re-bind variable names using new assignment statements. Okay. So let's look at an example for that. Let's say this is our memory. Okay. Let's look at, let's type back in the example with finding the radius. Okay. So let's say pi is equal to 3.14. So in memory we're going to create this value 3.14. We're going to bind it to the variable name pi. Okay. Next line. Radius is equal to 2.2. In memory we're creating this variable, this value 2.2, and we're going to bind it to the variable name pi radius. Okay. Then we have this expression here. It's going to substitute the values for pi from memory and the value for radius from memory."
+    },
+    {
+        "id": "Lecture_01_0058",
+        "lecture": "Lecture_01",
+        "start": 2444.0,
+        "end": 2497.0,
+        "text": "It's going to substitute the values for pi from memory and the value for radius from memory. It's going to calculate this value that this expression evaluates to. It's going to pop that into the memory and it's going to assign, because we're using the equal sign. It's going to assign that value to that variable area. Okay. So now let's say we rebind the that we rebind radius to be something else. So radius is already in is being is bound to the value 2.2. But when we do this line radius is equal to radius plus one, we're going to take away the binding to 2.2. We're going to make do this calculation. The new values 3.2, and we're going to bind that, that value to that same variable."
+    },
+    {
+        "id": "Lecture_01_0059",
+        "lecture": "Lecture_01",
+        "start": 2490.0,
+        "end": 2539.0,
+        "text": "The new values 3.2, and we're going to bind that, that value to that same variable. So in memory notice we're still going to have this value 2.2 floating around. But we've lost sort of the handle for it. Okay. There's no way to get it back. So it's kind of just in memory sitting there. At some point it might get collected by what they call the garbage collector in Python and retrieve. These sort of lost values and it'll reuse them for new values and things like that. But radius now points to the new value. Okay. So we can never get back to point 2. And that's it. Okay. The value of area, notice this is very important."
+    },
+    {
+        "id": "Lecture_01_0060",
+        "lecture": "Lecture_01",
+        "start": 2536.0,
+        "end": 2575.0,
+        "text": "The value of area, notice this is very important. The value of area did not change. Okay. And it did not change because these are all the instructions we told the computer to do. Okay. We told, we just told it to change radius to be radius plus one. We never told it to recalculate the value of area. If I copied that line down here, then the value of area would change. But we never told it to do that. Right. So the computer only does what we tell it to do. That's the last thing. Next lecture we're going to talk about adding control flow to our programs. So how do you tell the computer to do one thing or another?"
+    },
+    {
+        "id": "Lecture_01_0061",
+        "lecture": "Lecture_01",
+        "start": 2572.0,
+        "end": 2576.0,
+        "text": "So how do you tell the computer to do one thing or another? All right."
+    }
+]

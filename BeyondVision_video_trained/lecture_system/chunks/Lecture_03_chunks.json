@@ -1,0 +1,443 @@
+[
+    {
+        "id": "Lecture_03_0000",
+        "lecture": "Lecture_03",
+        "start": 0.0,
+        "end": 63.0,
+        "text": "The following content is provided under a Creative Commons license. Your support will help MIT OpenCourseWare continue to offer high-quality educational resources for free. To make a donation or view additional materials from hundreds of MIT courses, visit MIT OpenCourseWare at ocw.mit.edu. Alright, everyone, let's get started. Good afternoon. This is the third lecture of 6.01 and 600. As always, please download slides and code to follow along. So quick recap of what we did last time last time we talked about strings as a new object type, as sequences of characters, and then we introduced two new concepts that allowed us to write slightly more complicated programs. So we introduced branching with these keywords if L if L is."
+    },
+    {
+        "id": "Lecture_03_0001",
+        "lecture": "Lecture_03",
+        "start": 59.0,
+        "end": 101.0,
+        "text": "So we introduced branching with these keywords if L if L is. And branching allowed us to write programs that us as programmers could introduce decisions into our programs. And then we introduced two different kinds of loops, while loops and four loops. And those also added a little bit of complexity to our programs. Today we're going to talk a little bit more about strings. So we're going to see a couple more operations that you can do on strings and string objects. And then we're going to talk about three different algorithms. I guess, and check algorithm and approximate solution algorithm and a bisection method algorithm. Okay, so let's dive right in. We'll talk a little bit about strings first."
+    },
+    {
+        "id": "Lecture_03_0002",
+        "lecture": "Lecture_03",
+        "start": 99.0,
+        "end": 144.0,
+        "text": "We'll talk a little bit about strings first. So strings we thought of them as sequences of characters, right, case sensitive as we saw in programs we wrote last lecture. And strings are objects and we can do all of these operations on string objects. Like test if they're equal, less than greater than and so on. Turns out we can do more than just concatenate two strings together or do these little tests on them. So we're going to start introducing the idea of a function or a procedure. And we're going to see more about functions and how you can write your own functions next lecture. But for today, you can think of a function as sort of a procedure that does something for you."
+    },
+    {
+        "id": "Lecture_03_0003",
+        "lecture": "Lecture_03",
+        "start": 138.0,
+        "end": 186.0,
+        "text": "But for today, you can think of a function as sort of a procedure that does something for you. Okay, someone already wrote this. So the first one we're going to look at is a pretty popular function. And when applied on a string, this function called Lenn, we'll tell you the length of a string. So that's going to tell you how many characters are in the string. And characters are going to be letters, digits, special characters, spaces, and so on. So it's just going to count how many letters, how many characters are in their string. So if I have the string S is equal to ABC, remember a string is in quotation marks. Then if I do this, if I write this expression Lenn S here, since it's an expression, it has a value."
+    },
+    {
+        "id": "Lecture_03_0004",
+        "lecture": "Lecture_03",
+        "start": 176.0,
+        "end": 231.0,
+        "text": "Then if I do this, if I write this expression Lenn S here, since it's an expression, it has a value. So it evaluates to a certain value. And by definition, it's going to tell me what the length of the string is, which is three characters long. Okay. Another thing that we can do on strings is since there are sequence of characters, I might want to get what character is at a certain position. So we do this using this fancy word called indexing. But pretty much what indexing into a string means is you're going to tell Python, I want to know the character at this certain position, or at this certain index inside my string. Okay. So once again, let's use this string S is equal to ABC, and let's index into it."
+    },
+    {
+        "id": "Lecture_03_0005",
+        "lecture": "Lecture_03",
+        "start": 225.0,
+        "end": 275.0,
+        "text": "Okay. So once again, let's use this string S is equal to ABC, and let's index into it. So in computer science, we start from zero, counting by convention. Notice we had a problem set zero on this class. Python's no different, so Python, in Python, you start indexing at position zero. Or you start indexing at zero. So the first character in your string, we say is at position zero, so right, or at index zero. The next character in the string is at index one, and the next character in the string is at index two. In Python, it turns out you can also use negative numbers to index. And if you use, if you index into the string with negative one, for example, that means that you want the last character in the string."
+    },
+    {
+        "id": "Lecture_03_0006",
+        "lecture": "Lecture_03",
+        "start": 268.0,
+        "end": 308.0,
+        "text": "And if you use, if you index into the string with negative one, for example, that means that you want the last character in the string. So the last character in your string is always going to be at position negative one. Second, the last character is at negative two, third, the last character is at negative three, and so on and so on. So the way you index into a string is with these square brackets here, and this is the notation. So if I want the character at position zero, or at index zero, I say S, which is the string I want to index into, and then inside the square brackets, I say what index I want."
+    },
+    {
+        "id": "Lecture_03_0007",
+        "lecture": "Lecture_03",
+        "start": 304.0,
+        "end": 347.0,
+        "text": "and then inside the square brackets, I say what index I want. So S at index zero is going to be the value A, S at index one is going to be the value B, and so on and so on. And we can also do negative indexing as well. If you do try, I added this in here, if you do try to index into a string beyond the limits of the string, we can even try this out just to show you that it's not the end of the world. If we have S is equal to ABC, and we have S at position 20, for example, obviously my string is only like three, so what's at position 20?"
+    },
+    {
+        "id": "Lecture_03_0008",
+        "lecture": "Lecture_03",
+        "start": 335.0,
+        "end": 389.0,
+        "text": "If we have S is equal to ABC, and we have S at position 20, for example, obviously my string is only like three, so what's at position 20? I get an error, right? I call this angry text here and Python, but really the most relevant thing to note is these last couple of lines here. This tells you what line is problematic, so S at position 20 has an issue, and this last line here tells me what actual error I have. So it's an index error, which means I'm trying to index too far into the string, because it only has three characters. Okay, so it's nice to be able to get a single character out of my string, but sometimes I might want to get a sub string."
+    },
+    {
+        "id": "Lecture_03_0009",
+        "lecture": "Lecture_03",
+        "start": 380.0,
+        "end": 429.0,
+        "text": "Okay, so it's nice to be able to get a single character out of my string, but sometimes I might want to get a sub string. So I want to start at the first character and go halfway into the string, or I want to take a few characters in between, or I want to skip every other letter or something like that in my string. So if I want to do this slightly more complicated interaction with strings, we call that slicing into a string. Okay, and this notation here should seem a little bit familiar, because we saw it last lecture when we did it with range. Okay, we had to start to stop and to step. The notation was a little bit different, because in range we had open closed parentheses and commas in between."
+    },
+    {
+        "id": "Lecture_03_0010",
+        "lecture": "Lecture_03",
+        "start": 422.0,
+        "end": 474.0,
+        "text": "The notation was a little bit different, because in range we had open closed parentheses and commas in between. But except for that, this sort of works the same. The start is the index, starting from zero, from where you want to slice into the string. The stop is the stop index, so you're going to go up until stop minus one and take that index. And then the step is every how many letters you wish to take. So this is the full notation here, but sometimes you can not give it a third, a third sort of number in here. So if you only give it two numbers, then that to Python that represents just the start and the stop and by default step is going to be one."
+    },
+    {
+        "id": "Lecture_03_0011",
+        "lecture": "Lecture_03",
+        "start": 464.0,
+        "end": 516.0,
+        "text": "So if you only give it two numbers, then that to Python that represents just the start and the stop and by default step is going to be one. There's a lot of other things you can do with strings, you can just, you can omit numbers and just leave colons and Python just by the way that by by definition, the way that whoever wrote slicing had decided. If you omit numbers, then it's going to be equivalent to these things here. So we slice using square brackets, just like indexing, except now that we can now we can give it two numbers, okay. So with this string S, if we slice into the, if we slice into the string S, we start from index three and go up until index six."
+    },
+    {
+        "id": "Lecture_03_0012",
+        "lecture": "Lecture_03",
+        "start": 501.0,
+        "end": 557.0,
+        "text": "So with this string S, if we slice into the, if we slice into the string S, we start from index three and go up until index six. So if we have a, b, c, d, e, f, g, h, right, this is position zero, one, two, three, four, five, six, seven. And you just, you just count. So S, starting from three and going until six is going to start here, three, right. So it's going to come up with, sorry, d, and then we're going to take e, and then we're going to take f. And since we're going until stop minus one, we're not going to take g, right, because this is position six and we're going until six minus one."
+    },
+    {
+        "id": "Lecture_03_0013",
+        "lecture": "Lecture_03",
+        "start": 548.0,
+        "end": 601.0,
+        "text": "And since we're going until stop minus one, we're not going to take g, right, because this is position six and we're going until six minus one. Okay. The next one here, three, six, two is going every other one, right. So we start at three and then we skip every other one. So we go d, but not e, and then f, and then stop. So if you do S, and then nothing, nothing inside accept colon's notice that you're going to have S, and then nothing, and then colon, nothing, colon, nothing. So nothing for starting, nothing for stop, nothing for step, and that's just going to evaluate to the string itself. It's the same as zero to the length S going every step."
+    },
+    {
+        "id": "Lecture_03_0014",
+        "lecture": "Lecture_03",
+        "start": 596.0,
+        "end": 644.0,
+        "text": "It's the same as zero to the length S going every step. This one might actually be useful. It reverses the string automatically for you. So with this one little line here, you can get the inverse of your string. And that's equivalent to that. So the minus one represents starting from the end and going back every letter. And then this one's a little bit more complicated, but also not too bad. Okay. So as we're doing with the, as we're doing these string slices, again, if you're unsure what something does, just type it into spider, and you might be surprised. You might not be, but it's a good way to check yourself, make sure you know you're understanding what's happening."
+    },
+    {
+        "id": "Lecture_03_0015",
+        "lecture": "Lecture_03",
+        "start": 639.0,
+        "end": 681.0,
+        "text": "You might not be, but it's a good way to check yourself, make sure you know you're understanding what's happening. Okay. One thing I want to mention, and it's good to keep this in the back of your mind. We're going to come back to this as we start talking about slightly more complicated object types, but strings are immutable. So just keep this word in the back of your mind as we go through this class. And what I mean by this is that an actual string object once it's created cannot be modified. Okay. This might not mean anything right now, but let me just draw a little something. Let's say I have this string S is equal to hello. Remember in the first lecture, we drew a diagram sort of like this."
+    },
+    {
+        "id": "Lecture_03_0016",
+        "lecture": "Lecture_03",
+        "start": 674.0,
+        "end": 718.0,
+        "text": "Let's say I have this string S is equal to hello. Remember in the first lecture, we drew a diagram sort of like this. This is my memory. I have this object hello. And this object hello is bound to this variable S, right? So now I can access the object hello using this variable S. Now you might think, well, since I could index into a string, I might be able to, you know, just say something like S, and zero is equal to y, right? And that will just change the little h into a y, and I'll have a new object. Well, strings are immutable, which means in Python, you're not actually allowed to do this, and it gives you an error if you do try to do that."
+    },
+    {
+        "id": "Lecture_03_0017",
+        "lecture": "Lecture_03",
+        "start": 710.0,
+        "end": 767.0,
+        "text": "Well, strings are immutable, which means in Python, you're not actually allowed to do this, and it gives you an error if you do try to do that. If you want the variable S to point to the string y e ll, oh, you could just say S is equal to y e ll, or you could do string operations like this, and this takes the y, and it concatenates it to the string S, all of the elements starting from position one, which is e ll, oh, so this makes y e ll. Now, internally, what happens when I write this line is Python says, okay, I'm going to break my bond with this original object hello. I'm going to bind my string variable S to the new object yellow, and this other old object still is in memory somewhere, but it's an entirely different object that I've created here."
+    },
+    {
+        "id": "Lecture_03_0018",
+        "lecture": "Lecture_03",
+        "start": 752.0,
+        "end": 804.0,
+        "text": "I'm going to bind my string variable S to the new object yellow, and this other old object still is in memory somewhere, but it's an entirely different object that I've created here. Again, might not mean anything right now, but just keep this in the back of your mind. Strings are immutable. Okay. All right. So, the next thing I want to talk about is a little bit of recap of on four loops, and we're going to see how we can apply four loops very easily to write very nice readable code when dealing with strings. Okay, so remember that four loops had a loop variable, right, my loop variable being this bar here in this particular case, it could be anything you want."
+    },
+    {
+        "id": "Lecture_03_0019",
+        "lecture": "Lecture_03",
+        "start": 794.0,
+        "end": 844.0,
+        "text": "Okay, so remember that four loops had a loop variable, right, my loop variable being this bar here in this particular case, it could be anything you want. And it's variable in this particular case iterates, iterates over this sequence of numbers, zero one, two, three, four. So, the very first time through the loop, var has a value of zero, it does the expressions in the loop. So, as they're done, var takes the value one, it does all the expressions in the loop, and then var takes the value two, and it does that all the way up until zero one two, and the last time it goes around is with var is equal to three. And remember we said that we can customize our range in order to start from a custom value to end at a different value and to skip certain numbers."
+    },
+    {
+        "id": "Lecture_03_0020",
+        "lecture": "Lecture_03",
+        "start": 833.0,
+        "end": 894.0,
+        "text": "And remember we said that we can customize our range in order to start from a custom value to end at a different value and to skip certain numbers. So, so far we've only been using four loops over a sequence of numbers, but actually four loops are a lot more powerful than that. You can use them to iterate over any sequence of values, not just numbers, but also strings. So, here are two pieces of code, this one and this one here. These two pieces of code both do the exact same thing. To me, possibly to you, this one looks a lot more readable than this one, right? Just set a first glance. If I were to read this one, just using the keywords and variables here, it sounds like broken English, right?"
+    },
+    {
+        "id": "Lecture_03_0021",
+        "lecture": "Lecture_03",
+        "start": 883.0,
+        "end": 931.0,
+        "text": "If I were to read this one, just using the keywords and variables here, it sounds like broken English, right? But you could decipher what I'm trying to say. For a chart in a string S, if the chart is equal to I or a chart is equal to you, print there is an I or you. Okay, sounds weird, but you could probably tell what I was trying to do here. Whereas up here, it's a little more complicated to tell what I'm doing, right? You have to sort of think about it a little bit. For some index in this range of numbers zero through the length of the string S, if S, position index is an I or S, position index is a U, print there is an I or U."
+    },
+    {
+        "id": "Lecture_03_0022",
+        "lecture": "Lecture_03",
+        "start": 917.0,
+        "end": 970.0,
+        "text": "For some index in this range of numbers zero through the length of the string S, if S, position index is an I or S, position index is a U, print there is an I or U. Both of these codes just go through the string S, and if it encounters a letter that's an I or U, it's just going to print out the string here. But this bottom one is a lot more pithonic. It's an actual word created by the Python community. And it just looks pretty, right? Like you can tell what this code's supposed to do. Whereas this one is a little bit harder to decipher. So that's sort of an illustration of a for loop over a sequence of characters, right? So chart is going to be a loop variable still."
+    },
+    {
+        "id": "Lecture_03_0023",
+        "lecture": "Lecture_03",
+        "start": 961.0,
+        "end": 1012.0,
+        "text": "So that's sort of an illustration of a for loop over a sequence of characters, right? So chart is going to be a loop variable still. And the loop variable instead of getting, instead of iterating over a set of numbers, it's going to iterate over every character in S directly. And chart is going to be a specific character, right? It's going to be a letter. Okay, so here's a more complicated example. I wrote this code a couple years ago, and it was my attempt at creating robot cheerleaders because I needed some motivation. And, and then I googled last night robot cheerleaders and was not disappointed created this jiff looks pretty cool. And it looks like they kind of sold my idea, but that's fine."
+    },
+    {
+        "id": "Lecture_03_0024",
+        "lecture": "Lecture_03",
+        "start": 1008.0,
+        "end": 1061.0,
+        "text": "And it looks like they kind of sold my idea, but that's fine. So let's look at what this code's supposed to do. I'm going to run it. I'm going to run it and then we'll go through it. Okay. So, all right, it prints out. I will cheer for you and to reward you know what? I like robots. So I'll put in robots. How enthusiastic am I about robots? Let's say six. Okay, so what this is going to print is, it's a cheerleader, right? Give me an R, R, give me an O, oh, give me a BB, and so on, and so on. What is that spell? Robots, and it's going to print at six times because I'm six out of ten enthusiastic about robots."
+    },
+    {
+        "id": "Lecture_03_0025",
+        "lecture": "Lecture_03",
+        "start": 1053.0,
+        "end": 1105.0,
+        "text": "What is that spell? Robots, and it's going to print at six times because I'm six out of ten enthusiastic about robots. Okay, so that's pretty much what that code's supposed to do, and you can write it using what we've learned so far. Now let's go through it a little bit, and I'm going to show you just how easy it is to convert this code using a for loop over characters, right? Right now what it does is it asks the user for input, so a word and a number, and then it does this thing here, right? First, it uses a while loop, and second, it uses indexing, okay? And the tip here that what tips you off that it's using indexing is, right, it's using the square bracket here into the word."
+    },
+    {
+        "id": "Lecture_03_0026",
+        "lecture": "Lecture_03",
+        "start": 1096.0,
+        "end": 1140.0,
+        "text": "And the tip here that what tips you off that it's using indexing is, right, it's using the square bracket here into the word. And obviously it's using a while loop, and it has to first create a counter, initialize it, and then down here it's going to increment it inside the while loop. If you remember, that's sort of what we need to do for while loops. So it's going to start at zero, and it's just basically going to go through index i is equal to zero, one, two, three, four, which is going to go all the way to the end of the word, whatever the user typed in in this case robots. It's going to get the character at that position, right?"
+    },
+    {
+        "id": "Lecture_03_0027",
+        "lecture": "Lecture_03",
+        "start": 1136.0,
+        "end": 1186.0,
+        "text": "It's going to get the character at that position, right? Word at position i is going to be a character. This line here is just sort of for pretty for the cheerleading to make sense. It's just to take care of letters that makes sense to use un, right? So give me a, b, give me un, b, so give me un, b does not make sense, right? So that's just taking care of that, and I'm using this in keyword to check whether the character, so the character r, for example, in robots, is inside, unletters. And unletters I have to find up here, which is these are all the letters that makes sense to put an un, before, low letter."
+    },
+    {
+        "id": "Lecture_03_0028",
+        "lecture": "Lecture_03",
+        "start": 1179.0,
+        "end": 1242.0,
+        "text": "And unletters I have to find up here, which is these are all the letters that makes sense to put an un, before, low letter. Okay? So give me un, r, for example, here on the right. And so if it makes sense to use un, before the letter use that, and otherwise use just an a. And after I'm done, I say what is that spell, and then it's just a for loop that goes times many times and prints out the word and the exclamation mark. So, um, okay. So this code might have been a little bit more intuitive if I rewrote it or if I originally wrote a written it with a for loop. Okay? So this part here, right? The while loop and indexing and creating my original counter, we can get rid of that."
+    },
+    {
+        "id": "Lecture_03_0029",
+        "lecture": "Lecture_03",
+        "start": 1234.0,
+        "end": 1283.0,
+        "text": "So this part here, right? The while loop and indexing and creating my original counter, we can get rid of that. And we can replace it with this for char in word. Okay? I'm originally using char so I can use char as my loop variable again. And simply I'm just going to iterate over the word itself. So now, instead of having this mess here, I have one liner that says for every character in my word, do all this stuff here, so that remains the same. And then I don't even need to increment a counter variable because I'm not using while loops anymore. I'm just using a for loop. Okay? So the code becomes delete that for char in word and then delete that."
+    },
+    {
+        "id": "Lecture_03_0030",
+        "lecture": "Lecture_03",
+        "start": 1273.0,
+        "end": 1322.0,
+        "text": "Okay? So the code becomes delete that for char in word and then delete that. And that does the exact same thing. Okay? And it's a lot more readable, right? All right, so this was our toolbox at the beginning of this course. We are two and a half, I guess, lectures in. These are the things we've added to it. We know integer float, float's bullions. We know a bit of string manipulation, math operations. We added recently these conditionals in branching, right, to write slightly more interesting programs. And now we have loops for and while loops to add interesting and more complicated programs. So with these, the second part of this lecture is going to be looking at three different algorithms."
+    },
+    {
+        "id": "Lecture_03_0031",
+        "lecture": "Lecture_03",
+        "start": 1317.0,
+        "end": 1364.0,
+        "text": "So with these, the second part of this lecture is going to be looking at three different algorithms. That's the sort of computer science part of this class, interaction to computer science and programming using Python. Don't let the word algorithms scare you, right? They're not that complicated. You just have to sort of think a little bit about them and you'll be able to get them. Okay, so we're going to look at three algorithms, all in the context of solving one problem, which is finding the cube root. First algorithm is guess and check, then we're going to look at an approximation algorithm and then a bisection search. So the first is the guess and check method. You might have done this in math in high school."
+    },
+    {
+        "id": "Lecture_03_0032",
+        "lecture": "Lecture_03",
+        "start": 1359.0,
+        "end": 1405.0,
+        "text": "You might have done this in math in high school. The guess and check method is also sometimes called exhaustive enumeration and you'll see why. So given a problem, let's say find the cube root of a number. Let's say you can guess a starting value for a solution. The guess and check method works if you're able to check if your solution is correct. So if your guess is originally zero, you can say is zero cubed equal to the cube of whatever I'm trying to find the cube root of. So if I'm trying to find the cube root of eight is zero cubed equal to eight. No, right? So the solution is not correct. If it's not correct, guess another value, do it systematically."
+    },
+    {
+        "id": "Lecture_03_0033",
+        "lecture": "Lecture_03",
+        "start": 1401.0,
+        "end": 1444.0,
+        "text": "If it's not correct, guess another value, do it systematically. Until you find the solution or you've guessed all of the values, all of the possible values. You've exhausted all of your search space. So here's very simple guess and check code that finds the cube root of a number. So I'm trying to find the cube root of eight, so my cube is eight. I'm going to have a four loop that says I'm going to start from zero. And I'm going to go all the way up to, so I'm going to start from zero and go all the way up to eight. For every one of these numbers, I'm going to say is my guess to the power of three equal to the cube eight."
+    },
+    {
+        "id": "Lecture_03_0034",
+        "lecture": "Lecture_03",
+        "start": 1439.0,
+        "end": 1484.0,
+        "text": "For every one of these numbers, I'm going to say is my guess to the power of three equal to the cube eight. And if it is, I'm going to print out this message. Okay? Pretty simple. However, this code is not very user friendly, right? If the user wants to find the cube root of nine, they're not going to get any output. Okay? Because we never print anything in the case of the guess not being a perfect cube. Or the cube not being a perfect cube. Okay? So we can modify the code a little bit to add two extra features. Okay? The first is we're going to be able to deal with negative cubes, just kind of cool."
+    },
+    {
+        "id": "Lecture_03_0035",
+        "lecture": "Lecture_03",
+        "start": 1477.0,
+        "end": 1525.0,
+        "text": "Okay? The first is we're going to be able to deal with negative cubes, just kind of cool. And the second is we're going to tell the user if the cube is not a perfect cube. Hey, this cube is not a perfect cube. So we're not going to silently just fail. Because then the user has some sort of feedback on there on their input. So let's step through this code. We have first of all a four loop, just like before. And we're going to go through zero to eight in this case. We're using the absolute value because we might want to find the cube root of negative numbers. First thing we're doing is doing this check here."
+    },
+    {
+        "id": "Lecture_03_0036",
+        "lecture": "Lecture_03",
+        "start": 1520.0,
+        "end": 1570.0,
+        "text": "First thing we're doing is doing this check here. Instead of guessing if the guess to the power of three is equal to the cube, we're going to check if it's greater equal to. And we're going to do that for the following reason. So if we're trying to find the cube root of eight, for example, versus a cube root of nine, this is eight and this is nine. Okay? What does this code going to do? It's going to first guess zero. Zero cube does not greater equal to eight. One cube does not greater equal to eight. Two cube is greater equal to eight. So here, once we've guessed two, we're going to break because we found a number that works."
+    },
+    {
+        "id": "Lecture_03_0037",
+        "lecture": "Lecture_03",
+        "start": 1562.0,
+        "end": 1612.0,
+        "text": "So here, once we've guessed two, we're going to break because we found a number that works. And there's no need to keep looking, right? Once we found the perfect, the cube root of this number eight, there's no need to keep searching, right? The remainder three, four, five, six, seven, eight. Sort of the same idea. When we're trying to find the cube root of nine, we're going to start with zero. Zero to power of three is less than nine. One to the power of three is less than nine. Two to the power of three is less than nine. When we get to three to the power of three, that's going to be greater than nine. So this code tells us once we've picked a number that's beyond the logical sort of cubes of,"
+    },
+    {
+        "id": "Lecture_03_0038",
+        "lecture": "Lecture_03",
+        "start": 1602.0,
+        "end": 1652.0,
+        "text": "So this code tells us once we've picked a number that's beyond the logical sort of cubes of, what's, sorry, once we've picked a number that's beyond the reasonable number of our cube root of our cube, the cube root of our cube, then we should stop because again, it doesn't make sense to keep searching. Because if three to the power of three is already greater than nine, four to the power of three is also going to be greater than nine and so on. Okay. So once we break here, we either have guess being two or guess being three depending on what cube we're trying to find. And if the guess of the power of three is not equal to the cube, then obviously the cube was not a perfect cube."
+    },
+    {
+        "id": "Lecture_03_0039",
+        "lecture": "Lecture_03",
+        "start": 1645.0,
+        "end": 1693.0,
+        "text": "And if the guess of the power of three is not equal to the cube, then obviously the cube was not a perfect cube. So that's this case here, if we were looking at three at the cube root of nine. And otherwise this part here just looks at whether we should make it a positive or a negative cube. Okay. So if our original cube was less than zero, then obviously the cube root of a negative number is going to be a negative number and otherwise it's just our guess. Okay. So that's the guess in check method, slightly more feature rich program for guessing the cube root. But that only tells us the cube root of perfect cubes and doesn't really give us anything else, any more information."
+    },
+    {
+        "id": "Lecture_03_0040",
+        "lecture": "Lecture_03",
+        "start": 1685.0,
+        "end": 1740.0,
+        "text": "But that only tells us the cube root of perfect cubes and doesn't really give us anything else, any more information. So sometimes you might want to say, well, I don't care that nine is not a perfect cube, just give me a close enough answer. Okay. So that's where approximate solutions come in. So this is where we're good, we're okay with having a good enough solution. Okay. So in order to do that, we're going to start with a guess and then increment that guess by some small value. Okay. So from zero and start incrementing by 0.001 and just go upwards from there and at some point you might find a good enough solution. In this program we're going to keep guessing as long as we're not close enough and close enough is going to be given by this epsilon value in the program."
+    },
+    {
+        "id": "Lecture_03_0041",
+        "lecture": "Lecture_03",
+        "start": 1728.0,
+        "end": 1772.0,
+        "text": "In this program we're going to keep guessing as long as we're not close enough and close enough is going to be given by this epsilon value in the program. Okay. So as long as the guess cubed minus the cube so how far away are we from the actual answer is greater than some epsilon, keep guessing, right, because the solution's not good enough. But once this is less than epsilon then we've reached a good enough solution. So two things to note with approximate solutions, right. So you can get more accurate answers if your step size is really really small. If you're recommending by 0.00001 you're going to get a really good approximate solution but your program will be a lot slower."
+    },
+    {
+        "id": "Lecture_03_0042",
+        "lecture": "Lecture_03",
+        "start": 1766.0,
+        "end": 1817.0,
+        "text": "If you're recommending by 0.00001 you're going to get a really good approximate solution but your program will be a lot slower. Okay. Same sort of idea with epsilon you can change epsilon. If you change epsilon to be a bigger epsilon, right, you're sacrificing accuracy but you're going to reach a solution a lot faster. So here's the code for the approximate solution of a cube root. You might look intimidating but look almost half this code is just initializing variables. Okay. So we're initializing this is the cube we want to find the cube root of. We pick an epsilon of this. We start with a guess of zero. We start with an increment of 0.001 and just for fun let's keep track of the number of guesses that it takes us to get to the answer."
+    },
+    {
+        "id": "Lecture_03_0043",
+        "lecture": "Lecture_03",
+        "start": 1807.0,
+        "end": 1857.0,
+        "text": "We start with an increment of 0.001 and just for fun let's keep track of the number of guesses that it takes us to get to the answer. This is similar to the guess and check from before. If or it's not this part is similar to the guess and check from before. So if so we're going to take the guess to the power of 3 minus the cube right so that's how far away are we from the actual answer. And we're going to say if that's not good enough so if we're still greater than or equal to the epsilon then keep guessing. So we're going to be stuck in this loop where we keep guessing values until we've reached a guess that's good enough so until we're small we're less than epsilon."
+    },
+    {
+        "id": "Lecture_03_0044",
+        "lecture": "Lecture_03",
+        "start": 1846.0,
+        "end": 1901.0,
+        "text": "So we're going to be stuck in this loop where we keep guessing values until we've reached a guess that's good enough so until we're small we're less than epsilon. And the way we keep guessing is just with this line right here which says increment by guess by increment by guess by increment by increment and increment being this really small value. That makes sense. So I'm going to keep incrementing my guess by that small value. Before I go on I'm going to run the code and we're going to discover a small issue with it. Okay. So with 27 we're going to run it perfect it took me 300 guesses but 2.999 is close to the cube root of 27."
+    },
+    {
+        "id": "Lecture_03_0045",
+        "lecture": "Lecture_03",
+        "start": 1892.0,
+        "end": 1949.0,
+        "text": "So with 27 we're going to run it perfect it took me 300 guesses but 2.999 is close to the cube root of 27. Okay. We can find the cube root of this guy here. And it took me 20,000 guesses but I figured out that 200.999 so 201 is close to the cube root of that large number. And then I should have done this. This is going to be a giveaway guys. Sorry. Then we're going to have let's say I want to try cube of 10,000 so 10,000 is not a perfect cube so we can run the code. And with 8, 1, 2, 0, 6, 0, 1 I had already gotten an answer but with 10,000 I'm not getting an answer yet right."
+    },
+    {
+        "id": "Lecture_03_0046",
+        "lecture": "Lecture_03",
+        "start": 1940.0,
+        "end": 1996.0,
+        "text": "And with 8, 1, 2, 0, 6, 0, 1 I had already gotten an answer but with 10,000 I'm not getting an answer yet right. So I'm thinking that there might be something wrong so I'm going to stop my code so I just hit control C because I feel like I've entered an infinite loop and in fact I have. So what ended up happening is this problem here so I'm going to draw something. According to the code, I'm going to start from zero and I'm going to increment right my guesses like that. With every little increment I'm going to make a new guess I'm going to take that guess to the power of three. I'm going to subtract the cube and I'm going to figure out if I'm less than epsilon okay this is the epsilon that I want to be in."
+    },
+    {
+        "id": "Lecture_03_0047",
+        "lecture": "Lecture_03",
+        "start": 1988.0,
+        "end": 2036.0,
+        "text": "I'm going to subtract the cube and I'm going to figure out if I'm less than epsilon okay this is the epsilon that I want to be in. Okay this little bit here. So with every new guess I might be maybe. So this is where I want to be right within this little boundary here with every new guess I might be here with the next guess over here I might be here. When I make another guess I might be here so I'm getting close to being with an epsilon but maybe with my next guess I'm going to hop over my epsilon and have made too big of a guess. Okay so just because of the way the numbers right the numbers were chosen in this example just to illustrate this."
+    },
+    {
+        "id": "Lecture_03_0048",
+        "lecture": "Lecture_03",
+        "start": 2028.0,
+        "end": 2073.0,
+        "text": "Okay so just because of the way the numbers right the numbers were chosen in this example just to illustrate this. Using an increment of 0.01 with finding the cube of 10,000 and epsilon of 0.01 it turns out that as I'm doing all these calculations I'm going to skip over this perfect bound this perfect sort of epsilon. So first I'm going to be too small and then I'm going to be too large and once I've become too large or too far away from epsilon the guess is I continue to make are just going to be even even farther away from epsilon. And I'm not going to get to my answer and that's why I've reached an infinite loop in this code."
+    },
+    {
+        "id": "Lecture_03_0049",
+        "lecture": "Lecture_03",
+        "start": 2067.0,
+        "end": 2135.0,
+        "text": "And I'm not going to get to my answer and that's why I've reached an infinite loop in this code. All I'm doing in this code is guessing whether it is checking whether my guess cube minus cube is less epsilon. The only thing I need to do here is sort of add this little clause here that says oh by the way. Also check that I'm less than cube. Because this is just like we did in the very first program when I'm taking I'm checking 0.01.2345678. Right when I'm trying to find the cube root of 8. What, cube root of 8 right. Once I've reached 8 I'm going to stop and it's the same thing here. So I just added this little clause that says well while I'm greater the code epsilon and I'm still less than the actual cube just keeps searching but once I've reached the cube then stop searching."
+    },
+    {
+        "id": "Lecture_03_0050",
+        "lecture": "Lecture_03",
+        "start": 2122.0,
+        "end": 2168.0,
+        "text": "So I just added this little clause that says well while I'm greater the code epsilon and I'm still less than the actual cube just keeps searching but once I've reached the cube then stop searching. And with 10,000 you can see that I failed to actually find so that's what this part here does. It tells me that I failed to find the cube root with those particular parameters. Okay. Last thing we're going to look at is bisection search and to illustrate this I'm going to need one volunteer and you're going to play game with me in front of the whole class and there will be a price. I'll have to go the hands. In the blue shirt right there."
+    },
+    {
+        "id": "Lecture_03_0051",
+        "lecture": "Lecture_03",
+        "start": 2164.0,
+        "end": 2211.0,
+        "text": "In the blue shirt right there. All right cool. So the price is going to be once again this I promise I don't have millions of these Google glasses. I also don't work for Google. I just happen to get a couple. Okay. So the game is this. I'm going to ask you to pick a number of whole number between zero and 100. Okay. And I'm going to try to guess it. And you need to make it hard for me and you may get so hard for me that I cannot guess it within ten guesses. Okay. And if you can do that, if I cannot guess it within ten guesses you get this. Okay. So and I'm going to draw out what I do as we go along."
+    },
+    {
+        "id": "Lecture_03_0052",
+        "lecture": "Lecture_03",
+        "start": 2207.0,
+        "end": 2256.0,
+        "text": "So and I'm going to draw out what I do as we go along. So do you have your number? Yes. Okay perfect. Let me erase that. Actually I should probably cut that because I'll still use it. Okay. There's the number zero to 100. Okay. Is your number 50? Okay. 50 was my guess. So I've made one guess. Is your number higher lower than 50? Higher. Okay. Is your number? My next guess is going to be 75. And the guess. And the reason I'm guessing 75 is because what's your name? What's that? Sophie. Sophie said 50 was too low. So I immediately know that it cannot be any less than 50. So I've already eliminated half of the numbers, right?"
+    },
+    {
+        "id": "Lecture_03_0053",
+        "lecture": "Lecture_03",
+        "start": 2253.0,
+        "end": 2323.0,
+        "text": "So I've already eliminated half of the numbers, right? So my next guess is 75. Is your number 75? Okay. Lower is your number lower higher. Higher. Is your. Okay. So since it's higher I'm eliminating this half here. Is your number. So between 75 and 100, oh boy, you're putting me on the spot. What's that? 87. Thank you. 87. Higher. Lower. Okay. So since it's lower I'm eliminating that half. Is your number 81? Higher. Okay. So she said lower. So I'm eliminating that half. Is your number 78? Boy, that's really hard. 78. Okay. Higher lower. Is your number 76? Yeah. All right. Perfect. 76 was the number. So how many guesses have I made? One, two, three, four, five, six."
+    },
+    {
+        "id": "Lecture_03_0054",
+        "lecture": "Lecture_03",
+        "start": 2318.0,
+        "end": 2361.0,
+        "text": "One, two, three, four, five, six. I made six guesses. So I did get it under. Under 10. But you know what? The game was rigged. So you get, see you get the prize anyway. Just because I've been between. Here you go. Thank you. All right. So notice in my section search, what I did was I eliminated half the search space, right? With every guess, I said, well, she said it's higher lower. So I definitely cannot be in the other search space, right? If I was doing approximate solution or in this case, guess and check, I would be, I would be asking Sophie is your number zero. So I would be similar to three, four and so on, right?"
+    },
+    {
+        "id": "Lecture_03_0055",
+        "lecture": "Lecture_03",
+        "start": 2358.0,
+        "end": 2412.0,
+        "text": "So I would be similar to three, four and so on, right? So with guess and check, it would have taken me 76 guesses to get to the number, whereas with this bisection search that I just did, it only took me six, right? Is that cool? So that means that the larger the space actually is that I need to search? to use bisection of this bisection search method. So that's basically what I'm illustrating here. So we have our original search space. We're going to choose a guess halfway and eliminate half of the guesses. Then we're going to choose and look in the remaining interval. Eliminate half the guesses and so on and so on. Okay. So then this is the code for bisection search."
+    },
+    {
+        "id": "Lecture_03_0056",
+        "lecture": "Lecture_03",
+        "start": 2407.0,
+        "end": 2451.0,
+        "text": "Okay. So then this is the code for bisection search. It also looks intimidating but it's not so bad. So our initializing a bunch of stuff up here. Most important thing is we're initializing our first of all. This high and this low boundaries. Okay. So with the guessing game, the low boundary was zero and the high boundary was 100. Right. When we're looking at the cube root, the low boundary is going to be zero. And the high boundary is going to be just my cube, right. Because the cube, because a guess to the power of 3 cannot be any greater than cube. And then just going to do the same procedure that I did the guessing game,"
+    },
+    {
+        "id": "Lecture_03_0057",
+        "lecture": "Lecture_03",
+        "start": 2447.0,
+        "end": 2497.0,
+        "text": "And then just going to do the same procedure that I did the guessing game, which is I'm going to make my guess be halfway in between. So with this guessing game, I had to sort of choose if there were three numbers. If there were four numbers in between, you know, should I go higher or lower? But when we're doing bisection, bisection search, here we don't care about that. We're just going to do floating point division because we want decimal numbers. Okay. So I have a low boundary and a high boundary. And I figured out my halfway point. Then I have this while we're here. While we're similar to the approximation method, where as long as I'm not, as long as I don't have a guess that's good enough."
+    },
+    {
+        "id": "Lecture_03_0058",
+        "lecture": "Lecture_03",
+        "start": 2492.0,
+        "end": 2535.0,
+        "text": "where as long as I'm not, as long as I don't have a guess that's good enough. So this depicted by this greater equal to epsilon. As long as my guess is not good enough, I'm going to keep guessing. Okay. That's what this while we're saying. So if the guess, the power of 3 minus cube is not good enough, keep guessing. And the way I keep guessing is, this part here says, my guess was too low. So if my guess was too low, set the low boundary to be the guess, right? Because I don't care about all of the other numbers that are much lower than me. So set the low to be the guess. That's what that line's doing."
+    },
+    {
+        "id": "Lecture_03_0059",
+        "lecture": "Lecture_03",
+        "start": 2530.0,
+        "end": 2575.0,
+        "text": "So set the low to be the guess. That's what that line's doing. And otherwise my guess was too high. That's what this else is doing. So set the high to be the guess. Because I don't care about numbers any higher than my guess. Okay. Once I have these new boundaries, I make another guess. Again, halfway in between the new boundary points. Okay. So essentially I'm just having my interval with every single guess. Okay. And that's what the while I'm doing. And then I print out their meaning part. So notice the search space, right? Originally being n, we're having it with each guess. So the first guess divides it by two. Second guess divides it by four."
+    },
+    {
+        "id": "Lecture_03_0060",
+        "lecture": "Lecture_03",
+        "start": 2572.0,
+        "end": 2614.0,
+        "text": "So the first guess divides it by two. Second guess divides it by four. And so on. So by the time we get to the cave guess, and over two k, right? The cave guess, let's say that's the actual answer we're interested in. There's only one value in that little interval. And that's the answer we want. So two to the k is equal to n. And then how many guess did we make? k is equal to log base two of n. So when we were playing the guessing game of a hundred, right? My n was a hundred. log base two of a hundred is six point something, I think. So in fact, I could have said if I don't guess it within seven guesses,"
+    },
+    {
+        "id": "Lecture_03_0061",
+        "lecture": "Lecture_03",
+        "start": 2609.0,
+        "end": 2653.0,
+        "text": "So in fact, I could have said if I don't guess it within seven guesses, you would have won as well. So that's why the game was raked, right? So the guess, notice it converges on the order of log base n, instead of just linearly in terms of n. So that's why it's so powerful. One last thing I want to mention is the code I showed only works for positive cubes. And that's because of the following. So I have this zero and one. Let's say I'm trying to find the cube root of zero point five. When I first set my initial boundaries, my low is this one. And my high is this one, right? But what's the cube root of zero point five?"
+    },
+    {
+        "id": "Lecture_03_0062",
+        "lecture": "Lecture_03",
+        "start": 2651.0,
+        "end": 2700.0,
+        "text": "But what's the cube root of zero point five? Is it within this boundary or is it outside this boundary? I heard outside. It's like 0.7 something. So it's out here. So with this particular code, I'm going to be having my interval in between those numbers. But I'll never get to an answer because the actual cube root of 0.5 or numbers less than one is going to be outside that boundary. So there's a small change you can make to the program, which will fix that. And that's in the code I didn't put it in, but it's a very small change, a small if statement. So that's it. All right. Thank you. Thank you."
+    }
+]

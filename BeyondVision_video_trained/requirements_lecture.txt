@@ -1,0 +1,9 @@
+openai-whisper
+sentence-transformers
+faiss-cpu
+streamlit
+numpy
+imageio-ffmpeg
+transformers
+torch
+anthropic   # only needed if LLM_PROVIDER=anthropic

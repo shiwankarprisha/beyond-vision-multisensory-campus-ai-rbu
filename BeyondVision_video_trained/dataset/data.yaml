@@ -1,0 +1,10 @@
+# Class order comes from your Roboflow export - do not change it
+train: images/train
+val: images/val
+test: images/test
+
+nc: 3
+names:
+  0: person
+  1: skateboard
+  2: sports_ball

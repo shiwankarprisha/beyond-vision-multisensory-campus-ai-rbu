@@ -1,0 +1,2675 @@
+{
+    "text": " The following content is provided under a Creative Commons license. Your support will help MIT OpenCourseWare continue to offer high-quality educational resources for free. To make a donation or view additional materials from hundreds of MIT courses, visit MIT OpenCourseWare at ocw.mit.edu. All right. Let's get started everyone. So good afternoon. Welcome to the second lecture of 6TB 01 and also of 600. So as always, if you'd like to follow along with the lecture, please go ahead and download the slides and the code that I'll provide at least an hour before class every day. All right, so quick recap of what we did last time. So last time we talked a little bit about what a computer is. And I think the main takeaway from the last lecture is really that a computer only does what it is told. So it's not going to spontaneously make decisions on its own. You as the programmer have to tell it what you want it to do by writing programs. Okay, so we talked about simple objects and these objects were of different types. So we saw integers, floats, and Boolean. And then we did a couple of simple operations with them. Today we're going to look at a new type of object called a string. And then we're going to introduce some more powerful things in our programming toolbox. So we're going to look at how to branch within a program and how to make things, how to make the computer repeat certain tasks within our program. All right, so let's begin by looking at strings. So strings are a new object type. We've seen so far integers, which were whole numbers, floats, which were decimal numbers. And we have seen, we've seen Boolean's which were true and false. So strings are going to be sequences of characters. And these characters can be anything. They could be letters, digits, special characters, and also spaces. And you tell Python that you're talking about a string object by enclosing it in quotation marks. So in this case, I'm creating an object whose value is HELO space, T-H-E-R-E. And Python knows it's a string object because we're enclosing it in quotations. They could be either double quotes or single quotes, but as long as you're consistent, it doesn't matter. And this object, we're binding it to this variable named HI. And we're using that using an equal side, which is the assignment operator. So from now on, whenever we refer to this variable HI, Python's going to say, Oh, I know what the value is and it's that string of characters. So we're going to learn about two things that you can do on strings today, two operations. One is to concatenate them. And concatenation is really just a fancy word for using this plus operator, which means put the strings together. So I have this original variable named HI, and I create a new variable called name. And in it, I'm going to assign the string A and A to the variable name. And when I use the plus operator in between HI and name, those two variables, Python's going to look at the values of those two, and it's going to just put them together. I'm going to switch to spider. And this is just that example from the slides. So let's see what happens. So I have the variable, HI, the variable name, and I'm just concatenating those two together, and then I'm going to print that out. So if I run the code, notice it prints out hello there, Anna. Right? There's no space. And there's no space because the concatenation operator, the plus, doesn't add any spaces implicitly. So again, another example of just computer just doing what it's told. If we want to add a space, we'd have to actually insert the space manually. So that's this line here, line 8. And in this line we're concatenating the value of the variable HI with a space. Notice we're putting it in quotation marks, just a space, and then with name. So if we go ahead and print that value, notice this was that garbage greeting there, and now we have a proper greeting. So that's the concatenation between strings. And then the other thing we're going to look at related to strings is the star operator. So that's this one here on line 10. So Python allows you to use the star operator, which is stands for multiplication, between a string and a number. And when you do that, Python interprets it as repeat that string, that many number of times. So in this case, I'm creating a silly greeting, and I'm concatenating the value of HI, which is hello there, with the space plus the name. So notice here I'm using parentheses to tell Python do this operation first, and then multiply whatever the result of this is by three. Okay? So if I print that out, it's going to multiply the space with my name three times, and it's going to concatenate that with hello there. So that's exactly what it printed out there. Last lecture we talked a little bit about print. Today I'm going to talk about some nuances related to print. So use print to interact with the user. It's cool to write programs that print things out to the user. So the keyword here being print, and then you put parentheses after print, and in the parentheses you put in whatever you want to show the user. So in this little program I create a variable named X. I signed it the value one, and then I print one. Here I'm casting. So I'm taking the number one, the integer one, and I'm casting it to a string, and you'll see why at a moment. So I want to bring to your attention a couple things here. So in the first print I'm using commas everywhere here, and in the second print I'm using plus. So by definition if you can use commas inside the print, inside the parentheses of print, and if you use a comma, Python's going to automatically add a space in between the two things that the comma is in between the values. So my favorite num is the first thing, and the second thing is whatever is after the comma. Let's take X. So if you use a comma, Python's going to automatically insert a space for you. Sometimes you might want that, sometimes you might not. If you don't want that you can use the concatenation operation, the plus, and you can add all of your little bits together to create one big string. If you're using commas, the items, the objects in between the commas, do not all have to be strings. That's the plus side of using commas, but the outside is you get spaces everywhere. If you use plus operator, the plus side is Python does exactly what you tell it to do, but everything has to be a string object. So my favorite num is a string object. You have to convert all of your numbers to string objects, and so on. So if we look at spider, this is the same code. So here I don't have spaces anywhere. So you can see that the first line here has commas everywhere. So I'm going to have spaces in between every one of the things that I'm printing out. This line here is sort of a combination between commas and concatenation. So depending on where I use the commas, I'm going to have an extra space, and this line here just has concatenation everywhere. So if I run this, notice this very first line added spaces everywhere, and between all my objects, the second one added spaces somewhere, and you can trace through and see exactly where the spaces were added. And the last line here didn't add spaces anywhere. Okay. So printing things out to the console is nice, but the second part of sort of writing an interactive program is getting input from the user. And that's a more interesting part. So if you've done problem set zero, you might have sort of already tried to understand this on your own, but here we are. So the way you get input from the user is using this command function called input. And inside the parentheses, you type in whatever you'd like to prompt the user with. So in this case, in my example here I have input, and then here I said type anything. So the user is going to see this text here, and then the program is just going to stop. And it's going to wait for the user to type in something and hit enter. As soon as the user types in enter, whatever the user types in becomes a string. Okay. If the user types in a number, for example, that becomes the string that number. Okay. So everything the user types in is going to be made as a string. In this line right here, whatever the user types in becomes a string. And we're going to bind that string object to this variable named called text. Okay. So now further in my program, I could do whatever I want with this variable text. In this case, I'm going to print five star text. Okay. So if the user, for example, gave me, huh? I'm going to print, huh, five times. If the user gave me five, what do you think the user's, what do you think is going to be printed out? 25 or five, five times. Great. Yes, exactly. Five times. Okay. Often times you don't want to work with numbers as strings. You want to work with numbers as numbers, right? So you have to cast. And we learned that last lecture. You cast by just putting in this little bit right in front of the input. And you can cast it to whatever type you want. Here I cast it to an int, but you can also cast to a float if you want to work with floats. And that converts whatever the user typed in as long as it's some number that Python knows how to convert into the number itself. So in this case, if the user gives me five, I'm going to print out five times five instead of five five times. So that's the code here. So the first bit is I'm going to get the user to type in anything and I'm going to put five five five. And then when I type in the number, since I'm casting it, I'm going to do operations at the number. Okay. Yeah. Question. Question is why do you want to cast to a string? Why do you want to cast a string to a number? So Python always, whatever you type in, just by default, by definition of the input command, Python always makes it a string. So if you want to work with numbers, you have to explicitly tell it I'm going to work with a number. So even if you give it the number five, it's going to think it's the string five. Yeah. That's just how input works. The next thing we're going to look at is ways that you can start adding tests in your code. And before you can start adding tests, before you can start adding tests in your code, you need to be able to do the actual tests. So this is where a comparison operator is coming. Okay. So here, let's assume that I and J are variables. Okay. The following comparisons are going to give you a Boolean. So it's either going to say this is true or this is false. So that's going to be your test. So if I and J are variables, you're allowed to compare ends with ends, floats with floats, strings with strings. And you're allowed to compare ends and floats between themselves, but you're not allowed to compare a string with a number. In fact, if you even try to do that in Python, in spite of here, if I try to say, is the letter A greater than five, I get some angry text, right, right here. And this just tells me, Python doesn't understand the meaning of what, what do I compare string with a number, right? Okay. So just like in math, we can do these usual comparisons. We can say if something's greater than something greater equal to less than less than or equal to, like to bring to your attention the equality. So the single equal sign is an assignment. So you're taking a value and you're signing it to a variable, but when you're doing the double equal sign, this is the test for equality. Is the value of variable I the same as the value of the variable J. And that's again also going to give you a Boolean, either true or false. And you can also test for inequality with the exclamation equal. So that means is the value of the variable I not equal to the value of the variable J, true if, yes, false if no. Okay, so those are comparison operators on integer floats and strings. On Boolean's you can do some logic operators. And the simplest is just inverting. So if A is a variable that has a Boolean value, not A is just going to invert it. So if it A is true, then not A is false and vice versa. This is a table that sort of represents what I've said here. So you can do, you can use AND and OR. These are keywords in Python. You can use those two keywords on variables, on Boolean variables. And you get the result, A and B is only true if both A and B are true. And A or B is only false if A and B are false. And this is the complete table just in case you need to reference it. All right, so now that we have ways to do logical, yeah, question right there. Yeah, great question. So what does it mean to compare string with the string with the greater than? So that's just going to compare them like sickographically. So does it come first and the alphabet? So we can even test that out. We can say is A greater than B and false. So B becomes later in the alphabet than A. Okay, so now we have ways to do the tests. So we can add some branching to our programming toolbox. Now that we have ways to do tests. Okay, this is a map of MIT. I'm going to go through sort of a little example to motivate why we would want to do branching in our in our in our code. And I think after this lecture you'll be able to sort of code up this algorithm that I'm going to explain. So most of us see MIT as a maze. I first did when I came here. When I first came here, obviously I signed up for the free food mailing list. And MIT being a maze, I had no idea where to go, right? What the shortest path was to free food. So one way to think about it is all I wanted to do is get to the free food. A very simple algorithm to get there would be to say, okay, I'm going to take my right hand and I'm going to make sure that my right hand is always on a wall. Okay, and I'm going to go around campus with my right hand always being at a wall. Eventually I'll get to the where the free food is. I might not, there might not be any left, right, but I'll be there. Okay, so the algorithm is as follows, okay. If my right hand always has to be on a wall, then I'm going to say, if there's no wall to my right side, then I'm going to go right until I get to a wall. Then if there's a wall to my right and I can go forward, I'm just going to keep going forward. If I keep going forward and there's a wall to my right hand in front of me, I'm going to turn around and go left. Okay, and then if there's a wall to my right in front of me and the left, then I'm going to turn around and go back. So with this fairly simple algorithm, I just follow the path always keeping the wall to my right. And eventually I went up where I need to be. So notice I used just in plain English a few keywords, okay, if otherwise things like that. So in programming, we have those same constructs. And those same sort of intuitive words can be used to tell Python to do something or to do something else or to choose from a different sort of possibilities. So this way we can get the computer to make decisions for us. You might be thinking, well, you said that computers can't make decisions on their own. It's not. US programmers are going to build these decisions into the program. And all the computers going to do is going to say is going to reach the decision point and say, okay, this is a decision point. Should I go left or should I go right or which one do I pick? And these sort of decisions are created by US programmer. And the computer just has to make the decision and choose a path. Okay, so in programming there's three sort of simple ways that you can add control flow to your programs. And that's making one decision and choosing whether to execute something or execute something else. The first is the simple if, okay, and given a program that just linearly has statements that get executed. Whenever I reach an if statement, you're going to check the condition. The condition is going to be something that's going to get evaluated to either true or false. Okay, so I've reached the condition here. And if the condition's true, then I'm going to additionally execute this extra set of expressions. But if the condition's false, then I'm just going to keep going through the program. And not execute that extra set of instructions. Okay. How does Python know which instruction sticks to execute? They're going to be inside this what we call code block. And the code block is denoted by indentation. So it's going to be everything that's indented is part of that if code block. Typically, four spaces is indentation. Okay, so that's how you write code that decides whether to execute this extra thing or not. Now let's say I don't just want to execute an extra thing. I want to reach a condition. I want to reach a point where I say I'll either go down this path or I'll do something else. Okay. That's this right here. So this if else construct says this is my code. I've reached my decision point here. If the condition inside this if is true, then I'm going to execute maybe this set of statements here. Okay. But if the condition's not true, then I'm not going to execute that set of statements. Instead, I'm going to execute under whatever else is. So using this construct, I'm either going to do one set of expressions or the other, but never both. Okay. And after I've executed one or the other, I'm going to continue on with just the regular execution of the program. All right. Okay. So we're able to either choose one thing, choose one thing or another, but what if we want to have more than one choice? So if some number is equal to zero, I want to do this. If it's equal to one, I want to do this. If it's equal to two, I want to do this and so on. That's where this last one comes in. And we introduce this other keyword here called L if. So that stands for short form for L if. So first we check if this condition is true. So we're going through our program. We've reached our decision point. If the conditions true, we're going to execute maybe this set of instructions. If the conditions not true, maybe we'll check if the conditions not true, we will check this next condition. That's part of the L if right here. And if that one's true, we're going to execute a different set of instructions. You can have more than one L if. And depending on which one's true, you're going to execute a different set of instructions. And then this last L is sort of a catch all where if none of the previous conditions were true, then just do this last set of expressions. So in this case, you're going to choose between one of these three, one of these four roots or however many you have. And then when you're done making your choice, you're going to execute the remaining set of instructions. So the way this works is if more than one condition is true, you're actually just going to enter one of them. And you're going to enter the very first one that's true. So you're never going to enter more than one of these code blocks. You're always enter one and you enter the very the first one that's that evaluates to true. So notice that we did noted code blocks using indentation. And that's actually one of the things that I really like about Python. It sort of forces you to write pretty code and nice looking code. And just code that's very readable. And that enforces you to indent everything that's a code block. So you can easily see sort of where the flow of control is and where decision making points are and things like that. Okay. So in this particular example, we have one if statement here and it checks if two variables are equal. And we have an if L if else. And in this example, we're going to enter either this code block or this one or this one, depending on the variables of x and y. And we're only going to enter one code block and we'll enter the first one that that's true. Notice you can have nested conditional so inside this first if we have another if here. And this inner if is only going to be checked when we enter the first this outer if. Okay. I do want to make one point though. So sometimes you might forget to do the double equal side when you do when you check word and you're checking for equality and that's okay. If you just use one equal sign Python's going to give you an error. And it's going to say syntax error and it's going to highlight the slide. And then you're going to know that there's there's a there's a mistake there you should be using equality because it doesn't make sense to be using to to to to to be making an assignment inside the if. Okay. All right. So we've learned about branching and we know about conditionals. Let's try to apply this to to a little game. And spoiler we won't be able to we'll have to learn about a new thing. But back in 1980s there was the Legend of Zelda cool graphics. Where there was a scene with the lost woods. Okay. Over simplification if anyone's a Zelda no diet you know, die hard fan. But the basic idea was if you entered the woods, you know, you entered from the left to the right. And then as long as you kept going right, it would show you the same screen over and over again. Okay. And the trick was you just had to go backward and then you'd exit exit the woods. Okay. So very simple. Using what we know so far we could sort of code this up. And we'd say something like this. If the user exits right then set the background to the woods background. Otherwise set the background to the exit background. Okay. Now let's say the user and then in the elsewhere done. Let's say the user went right. Well you'd show them the woods background and now ask them again where do they want to go. If they exit right set the background to the woods background otherwise set the background to the exit background. And so on. So you notice that there's sort of no end to this right. How many times do you know, do you know how many times the user might keep going right? They might be really persistent right. And they'll be like maybe maybe if I go a thousand times I'll get out of the woods. You know, maybe a thousand one. Maybe. So this would probably be who knows how deep this nested is. These nested is. Okay. So we don't know. So with what we know so far we can't really code this cute little game. But enter loops and specifically a wild loop. So this code here that could be you know infinitely number of nested if statements deep can be rewritten using these three lines. So we say, while the user exits right set the background to the woods background. And with a wild loop it's going to do what we tell it to do inside the loop and then it's going to check the condition again. And then it's going to do what we say it should do inside the code block and then it's going to set the check the condition again. And then when the condition as long as the condition is true it's going to keep doing that little loop there. And as soon as the condition becomes false it's going to stop doing the loop and do whatever is right after the while. Okay. So that's basically how a wild loop works. We have wild. That's the keyword. The condition is something that gets evaluated to two or false. And once again we have a code block that's indented and it tells Python these are the expressions I want to do as long as the condition is true. So the condition is true you evaluate every expression in the code block. When you reach the end of the expression and of the code block you check the condition again. If it's true still you keep doing the expressions check it again and so on. So here's a little game. And with these lines of code we were able you know we can cut up the lost loss was of of Zelda. Even worse graphics by the way that the original Zelda is this one that I cut it up here. So I print out the following things you're in the lost forest go left or right. And my program is going to say you're in the lost forest go left or right. It's going to get user input. It's going to say while the user keeps typing in right. Show them this text and ask them again. So I'm asking them again by just saying input here again. And that's it that's going to just keep getting input from the user. And if the user doesn't type in right and maybe types in left you're going to exit out of this loop and print out you got out of the lost forest. So I have to show you this because I spent too much time on it. But I decided to improve on the code that's in the slides. And I've written here ways that you guys can also improve it. So if I run my code you're in the lost forest go left or right. So if I say left then yay I got out of the lost forest. But if I go right then I'm stuck right. I took down some trees you can see there's no more trees here. I made a table and then I flipped it over. So the expansion to this if you want to try it out. I put this in the comments here is try to use a counter. If the user types in right the first two times just make that a sad face. But if the user types in more than two times make them cut down some trees and build a table and flip it. Okay. That's a cute little expansion if you want to test yourself to make sure you're getting loops. Okay. So so far we've used while loops to ask for user input and that's actually somewhere where it makes sense to use while loops because you don't actually know how many times the user is going to type in something. You can use while loops to keep sort of a counter and to write code that counts something. If you do that though there's two there's two things you need to take care of. The first is this first line here. Which is sort of an initialization of this loop counter. And the second is this line here which is incrementing your loop counter. The reason why the second one's important is because let's look at our condition here. So while n is less than 5. If you didn't have this line here you would never increment n. So every time through the loop you just keep printing zeros. Okay. And you'd have an infinite loop. I do want to show though what if you do have an infinite loop it's not the end of the world. So I can say something like. So while true print zero. Okay. So this is going to give me an infinite loop in my program. And. Okay. So notice it's just printing the letter P over and over again. And if I let it go any longer it's going to slow down the computer. So I'm going to hit control C or command C maybe. And it's going to stop a program from printing. Okay. So just in case you have to enter infinite loops in your programs. Just go to the console and hit control C and that's going to stop it from sort of slowing down the computer. Okay. So going back to this example I was saying that if you're using counters are variables in order to sort of count up inside the while loop you have to take care to initialize a counter variable first. And then to increment it otherwise you'll enter an infinite loop. That feels a little bit tedious. And so there's a shortcut. For doing that exact same thing. So these four lines you can rewrite those into these two lines right here using this new type of loop called a four loop. So the four loop says four some loop variable in this case I named it n. You can name it whatever you want. In range five we're going to come back to what range means in a little bit. Okay. So every time through the loop you're going to print out what the value of n is. Range five actually. Creates in hernaly a sequence of numbers starting from zero and going to that number five minus one. So the sequence is going to be zero one two three and four. The first time through the loop you're going to say n is equal to zero or internally this is what happens and gets the value zero. You're going to print n. Then you're going to back to the to the top and gets the value one then you're going to go execute whatever's inside. So you're going to print one. Then you're going to increment that to the next value in the sequence you're going to print out two and so on. So this is the general. Look of a four loop so we have four some loop variable again can be named whatever you want. And we want in range some number. Do a bunch of stuff. And again these are part of this four loop code blocks so you should indent them to tell Python that these are the things that you should do. Okay. So when you're using range some number you start out with variable getting the value zero. Okay. With variable having value zero you're going to execute all of these expressions. After all the expressions in the code block are done you're going to go into the next value. So one. You're going to execute all these expressions with variable being value one. And then so on and so on until you go to sum number minus one. So using range in that way is a little bit constraining. Because you're always going to get values starting from zero and ending at sum number minus one. Okay. Whatever's in the parentheses and range. Sometimes you might want to write programs that maybe start out a custom value. Don't start at zero maybe they start at five. Maybe it's started minus 10. And sometimes you might want to write programs that don't go with don't increment the numbers by one. But maybe skip every other number or go every two numbers every three numbers and so on. So you can customize range to your needs. The one thing you do need to give it is the stop. So if you give it only one value in the parentheses that stands for stop. And by default start is going to have the value zero and step is going to have the value one. If you give it two things in the parentheses you're giving it start and stop. So the first being start the second being stop and step gets this value of one by default. And if you give it three things in the parentheses you're giving it start stop and step in that order. And you're always going to start at the start value and stop at or so you're going to start at the start value and you're going to go until stop minus one. So those are the the sequences of numbers. So in this first code right here my sum is going to get the value zero and you're going to have a four loop. We're going to start from seven right because we're giving it two numbers. And when you give it two numbers it represents start and stop with stepping one. So you're starting at seven. If step is one the next value is eight. What's the value after that? If we're incrementing by one. Nine. And since we're going until stop minus one we're not actually going to pick up on ten. Okay. So this loop variable i the very first time through the loop is going to have the value seven. So my sum is going to be zero plus seven. That's everything that's inside the code block. The next time through the loop. I get the value eight. So inside. Inside the four loop my sum gets whatever the previous value was which was seven plus eight. Okay. The next time through the loop my sum gets the value seven plus eight plus nine. Obviously replacing that with the previous value so 15. Since we're not going through ten that's where we stop and we're going to print out my sum which is going to be the value of seven plus eight plus nine. Okay. Yeah. Do they have to be integers? That's a great question. We can try that out. I'm not actually sure right off just off the top of my head. So you can go in spider and say. Let's say in this example here. So we can say 7.1, 10.3. Yeah. So they have to be integers. Okay. So that's that example and it's erase that. In this particular example we have start stop and step and here we're going going every other value. So we're starting at five. Tell me what the next value is supposed to be. If we're taking every other one. Seven and then nine and then are we doing 11 or not? Excellent. Nice. Yeah. So we're going to the end minus one. Okay. So it's possible that sometimes you write code where you might want to exit out of the loop early. You don't want to go through all of the sequences of your numbers. Maybe there's a condition inside there where you just want to exit the loop early. Inside the while loop maybe you want to exit the loop before the condition becomes false. So that's where the break statement comes in. So the break works like this. It's going to as soon as Python sees this break statement. It's going to say, okay. I'm going to look at whatever loop I'm currently in. I'm not evaluating any expression after it that comes within my loop. And I'm going to immediately exit the loop. So I'm going inside this while this while I'm evaluating this one expression. And then I suddenly see a break. Expression B does not get evaluated. And break is going immediately exit out of the innermost loop that it's in. So this while loop that has condition two. That's the innermost loop that the break is found in. So we're going to exit out of this innermost loop here and we're evaluating expression C. And notice we're evaluating expression C because its expression C is part of the outer while loop. It's at the same level as this one. And these ones are part of the inner while loop. Okay. Last thing I want to say is just a little bit of a comparison between four and while loops. So when would you use one or the other? This might be useful in your problem sets. So for loops you usually use when you know the number of iterations. Okay. While loops are a very useful when, for example, you're getting user input and user input is unpredictable. Right. You don't know how many times are going to do certain tasks. For both four and while loops you can end out of the loop early using the break. The four loop uses this counter. It's inherent inside the four loop. A while loop you can use a counter in order you can use a while loop to count things. But you must initialize the counter before the while loop. And you have to remember to increment it within the loop. Otherwise you'll, you may be lead to an infinite loop. We've seen as the very first example of a four loop that the four loop could be written as a while loop. But the vice versa is not necessarily true. And the counter example to that is just user input. So you might not know how many times you might do a certain task. All right. Great. That's, that's all for today. Thank you.",
+    "segments": [
+        {
+            "start": 0.0,
+            "end": 4.0,
+            "text": " The following content is provided under a Creative Commons license."
+        },
+        {
+            "start": 4.0,
+            "end": 10.0,
+            "text": " Your support will help MIT OpenCourseWare continue to offer high-quality educational resources for free."
+        },
+        {
+            "start": 10.0,
+            "end": 20.0,
+            "text": " To make a donation or view additional materials from hundreds of MIT courses, visit MIT OpenCourseWare at ocw.mit.edu."
+        },
+        {
+            "start": 31.0,
+            "end": 35.0,
+            "text": " All right. Let's get started everyone."
+        },
+        {
+            "start": 35.0,
+            "end": 37.0,
+            "text": " So good afternoon."
+        },
+        {
+            "start": 37.0,
+            "end": 42.0,
+            "text": " Welcome to the second lecture of 6TB 01 and also of 600."
+        },
+        {
+            "start": 42.0,
+            "end": 45.0,
+            "text": " So as always, if you'd like to follow along with the lecture,"
+        },
+        {
+            "start": 45.0,
+            "end": 53.0,
+            "text": " please go ahead and download the slides and the code that I'll provide at least an hour before class every day."
+        },
+        {
+            "start": 53.0,
+            "end": 56.0,
+            "text": " All right, so quick recap of what we did last time."
+        },
+        {
+            "start": 56.0,
+            "end": 60.0,
+            "text": " So last time we talked a little bit about what a computer is."
+        },
+        {
+            "start": 60.0,
+            "end": 66.0,
+            "text": " And I think the main takeaway from the last lecture is really that a computer only does what it is told."
+        },
+        {
+            "start": 66.0,
+            "end": 70.0,
+            "text": " So it's not going to spontaneously make decisions on its own."
+        },
+        {
+            "start": 70.0,
+            "end": 75.0,
+            "text": " You as the programmer have to tell it what you want it to do by writing programs."
+        },
+        {
+            "start": 75.0,
+            "end": 82.0,
+            "text": " Okay, so we talked about simple objects and these objects were of different types."
+        },
+        {
+            "start": 82.0,
+            "end": 85.0,
+            "text": " So we saw integers, floats, and Boolean."
+        },
+        {
+            "start": 85.0,
+            "end": 88.0,
+            "text": " And then we did a couple of simple operations with them."
+        },
+        {
+            "start": 88.0,
+            "end": 93.0,
+            "text": " Today we're going to look at a new type of object called a string."
+        },
+        {
+            "start": 93.0,
+            "end": 102.0,
+            "text": " And then we're going to introduce some more powerful things in our programming toolbox."
+        },
+        {
+            "start": 102.0,
+            "end": 106.0,
+            "text": " So we're going to look at how to branch within a program and how to make things,"
+        },
+        {
+            "start": 106.0,
+            "end": 110.0,
+            "text": " how to make the computer repeat certain tasks within our program."
+        },
+        {
+            "start": 110.0,
+            "end": 113.0,
+            "text": " All right, so let's begin by looking at strings."
+        },
+        {
+            "start": 113.0,
+            "end": 116.0,
+            "text": " So strings are a new object type."
+        },
+        {
+            "start": 116.0,
+            "end": 122.0,
+            "text": " We've seen so far integers, which were whole numbers, floats, which were decimal numbers."
+        },
+        {
+            "start": 122.0,
+            "end": 126.0,
+            "text": " And we have seen, we've seen Boolean's which were true and false."
+        },
+        {
+            "start": 126.0,
+            "end": 129.0,
+            "text": " So strings are going to be sequences of characters."
+        },
+        {
+            "start": 129.0,
+            "end": 131.0,
+            "text": " And these characters can be anything."
+        },
+        {
+            "start": 131.0,
+            "end": 136.0,
+            "text": " They could be letters, digits, special characters, and also spaces."
+        },
+        {
+            "start": 137.0,
+            "end": 143.0,
+            "text": " And you tell Python that you're talking about a string object by enclosing it in quotation marks."
+        },
+        {
+            "start": 143.0,
+            "end": 152.0,
+            "text": " So in this case, I'm creating an object whose value is HELO space, T-H-E-R-E."
+        },
+        {
+            "start": 152.0,
+            "end": 156.0,
+            "text": " And Python knows it's a string object because we're enclosing it in quotations."
+        },
+        {
+            "start": 156.0,
+            "end": 161.0,
+            "text": " They could be either double quotes or single quotes, but as long as you're consistent, it doesn't matter."
+        },
+        {
+            "start": 161.0,
+            "end": 166.0,
+            "text": " And this object, we're binding it to this variable named HI."
+        },
+        {
+            "start": 166.0,
+            "end": 171.0,
+            "text": " And we're using that using an equal side, which is the assignment operator."
+        },
+        {
+            "start": 171.0,
+            "end": 176.0,
+            "text": " So from now on, whenever we refer to this variable HI, Python's going to say,"
+        },
+        {
+            "start": 176.0,
+            "end": 181.0,
+            "text": " Oh, I know what the value is and it's that string of characters."
+        },
+        {
+            "start": 181.0,
+            "end": 185.0,
+            "text": " So we're going to learn about two things that you can do on strings today, two operations."
+        },
+        {
+            "start": 185.0,
+            "end": 187.0,
+            "text": " One is to concatenate them."
+        },
+        {
+            "start": 187.0,
+            "end": 194.0,
+            "text": " And concatenation is really just a fancy word for using this plus operator, which means put the strings together."
+        },
+        {
+            "start": 194.0,
+            "end": 200.0,
+            "text": " So I have this original variable named HI, and I create a new variable called name."
+        },
+        {
+            "start": 200.0,
+            "end": 207.0,
+            "text": " And in it, I'm going to assign the string A and A to the variable name."
+        },
+        {
+            "start": 207.0,
+            "end": 212.0,
+            "text": " And when I use the plus operator in between HI and name, those two variables,"
+        },
+        {
+            "start": 212.0,
+            "end": 219.0,
+            "text": " Python's going to look at the values of those two, and it's going to just put them together."
+        },
+        {
+            "start": 219.0,
+            "end": 223.0,
+            "text": " I'm going to switch to spider."
+        },
+        {
+            "start": 223.0,
+            "end": 229.0,
+            "text": " And this is just that example from the slides."
+        },
+        {
+            "start": 229.0,
+            "end": 231.0,
+            "text": " So let's see what happens."
+        },
+        {
+            "start": 231.0,
+            "end": 237.0,
+            "text": " So I have the variable, HI, the variable name, and I'm just concatenating those two together,"
+        },
+        {
+            "start": 237.0,
+            "end": 239.0,
+            "text": " and then I'm going to print that out."
+        },
+        {
+            "start": 239.0,
+            "end": 244.0,
+            "text": " So if I run the code, notice it prints out hello there, Anna."
+        },
+        {
+            "start": 244.0,
+            "end": 246.0,
+            "text": " Right? There's no space."
+        },
+        {
+            "start": 246.0,
+            "end": 253.0,
+            "text": " And there's no space because the concatenation operator, the plus, doesn't add any spaces implicitly."
+        },
+        {
+            "start": 253.0,
+            "end": 257.0,
+            "text": " So again, another example of just computer just doing what it's told."
+        },
+        {
+            "start": 257.0,
+            "end": 262.0,
+            "text": " If we want to add a space, we'd have to actually insert the space manually."
+        },
+        {
+            "start": 262.0,
+            "end": 265.0,
+            "text": " So that's this line here, line 8."
+        },
+        {
+            "start": 265.0,
+            "end": 271.0,
+            "text": " And in this line we're concatenating the value of the variable HI with a space."
+        },
+        {
+            "start": 271.0,
+            "end": 276.0,
+            "text": " Notice we're putting it in quotation marks, just a space, and then with name."
+        },
+        {
+            "start": 276.0,
+            "end": 285.0,
+            "text": " So if we go ahead and print that value, notice this was that garbage greeting there,"
+        },
+        {
+            "start": 285.0,
+            "end": 291.0,
+            "text": " and now we have a proper greeting."
+        },
+        {
+            "start": 292.0,
+            "end": 296.0,
+            "text": " So that's the concatenation between strings."
+        },
+        {
+            "start": 296.0,
+            "end": 304.0,
+            "text": " And then the other thing we're going to look at related to strings is the star operator."
+        },
+        {
+            "start": 304.0,
+            "end": 307.0,
+            "text": " So that's this one here on line 10."
+        },
+        {
+            "start": 307.0,
+            "end": 311.0,
+            "text": " So Python allows you to use the star operator, which is stands for multiplication,"
+        },
+        {
+            "start": 311.0,
+            "end": 315.0,
+            "text": " between a string and a number."
+        },
+        {
+            "start": 315.0,
+            "end": 325.0,
+            "text": " And when you do that, Python interprets it as repeat that string, that many number of times."
+        },
+        {
+            "start": 325.0,
+            "end": 333.0,
+            "text": " So in this case, I'm creating a silly greeting, and I'm concatenating the value of HI, which is hello there,"
+        },
+        {
+            "start": 333.0,
+            "end": 337.0,
+            "text": " with the space plus the name."
+        },
+        {
+            "start": 337.0,
+            "end": 341.0,
+            "text": " So notice here I'm using parentheses to tell Python do this operation first,"
+        },
+        {
+            "start": 342.0,
+            "end": 347.0,
+            "text": " and then multiply whatever the result of this is by three."
+        },
+        {
+            "start": 347.0,
+            "end": 355.0,
+            "text": " Okay? So if I print that out, it's going to multiply the space with my name three times,"
+        },
+        {
+            "start": 355.0,
+            "end": 358.0,
+            "text": " and it's going to concatenate that with hello there."
+        },
+        {
+            "start": 358.0,
+            "end": 362.0,
+            "text": " So that's exactly what it printed out there."
+        },
+        {
+            "start": 362.0,
+            "end": 365.0,
+            "text": " Last lecture we talked a little bit about print."
+        },
+        {
+            "start": 365.0,
+            "end": 369.0,
+            "text": " Today I'm going to talk about some nuances related to print."
+        },
+        {
+            "start": 369.0,
+            "end": 372.0,
+            "text": " So use print to interact with the user."
+        },
+        {
+            "start": 372.0,
+            "end": 375.0,
+            "text": " It's cool to write programs that print things out to the user."
+        },
+        {
+            "start": 375.0,
+            "end": 382.0,
+            "text": " So the keyword here being print, and then you put parentheses after print,"
+        },
+        {
+            "start": 382.0,
+            "end": 387.0,
+            "text": " and in the parentheses you put in whatever you want to show the user."
+        },
+        {
+            "start": 387.0,
+            "end": 392.0,
+            "text": " So in this little program I create a variable named X."
+        },
+        {
+            "start": 392.0,
+            "end": 395.0,
+            "text": " I signed it the value one, and then I print one."
+        },
+        {
+            "start": 396.0,
+            "end": 398.0,
+            "text": " Here I'm casting."
+        },
+        {
+            "start": 398.0,
+            "end": 403.0,
+            "text": " So I'm taking the number one, the integer one, and I'm casting it to a string,"
+        },
+        {
+            "start": 403.0,
+            "end": 406.0,
+            "text": " and you'll see why at a moment."
+        },
+        {
+            "start": 406.0,
+            "end": 409.0,
+            "text": " So I want to bring to your attention a couple things here."
+        },
+        {
+            "start": 409.0,
+            "end": 414.0,
+            "text": " So in the first print I'm using commas everywhere here,"
+        },
+        {
+            "start": 414.0,
+            "end": 418.0,
+            "text": " and in the second print I'm using plus."
+        },
+        {
+            "start": 418.0,
+            "end": 425.0,
+            "text": " So by definition if you can use commas inside the print,"
+        },
+        {
+            "start": 425.0,
+            "end": 431.0,
+            "text": " inside the parentheses of print, and if you use a comma,"
+        },
+        {
+            "start": 431.0,
+            "end": 439.0,
+            "text": " Python's going to automatically add a space in between the two things that the comma is in between the values."
+        },
+        {
+            "start": 439.0,
+            "end": 446.0,
+            "text": " So my favorite num is the first thing, and the second thing is whatever is after the comma."
+        },
+        {
+            "start": 447.0,
+            "end": 449.0,
+            "text": " Let's take X."
+        },
+        {
+            "start": 449.0,
+            "end": 454.0,
+            "text": " So if you use a comma, Python's going to automatically insert a space for you."
+        },
+        {
+            "start": 454.0,
+            "end": 457.0,
+            "text": " Sometimes you might want that, sometimes you might not."
+        },
+        {
+            "start": 457.0,
+            "end": 462.0,
+            "text": " If you don't want that you can use the concatenation operation, the plus,"
+        },
+        {
+            "start": 462.0,
+            "end": 468.0,
+            "text": " and you can add all of your little bits together to create one big string."
+        },
+        {
+            "start": 468.0,
+            "end": 472.0,
+            "text": " If you're using commas, the items, the objects in between the commas,"
+        },
+        {
+            "start": 472.0,
+            "end": 474.0,
+            "text": " do not all have to be strings."
+        },
+        {
+            "start": 474.0,
+            "end": 480.0,
+            "text": " That's the plus side of using commas, but the outside is you get spaces everywhere."
+        },
+        {
+            "start": 480.0,
+            "end": 487.0,
+            "text": " If you use plus operator, the plus side is Python does exactly what you tell it to do,"
+        },
+        {
+            "start": 487.0,
+            "end": 489.0,
+            "text": " but everything has to be a string object."
+        },
+        {
+            "start": 489.0,
+            "end": 492.0,
+            "text": " So my favorite num is a string object."
+        },
+        {
+            "start": 492.0,
+            "end": 498.0,
+            "text": " You have to convert all of your numbers to string objects, and so on."
+        },
+        {
+            "start": 498.0,
+            "end": 510.0,
+            "text": " So if we look at spider, this is the same code."
+        },
+        {
+            "start": 510.0,
+            "end": 513.0,
+            "text": " So here I don't have spaces anywhere."
+        },
+        {
+            "start": 513.0,
+            "end": 519.0,
+            "text": " So you can see that the first line here has commas everywhere."
+        },
+        {
+            "start": 519.0,
+            "end": 527.0,
+            "text": " So I'm going to have spaces in between every one of the things that I'm printing out."
+        },
+        {
+            "start": 527.0,
+            "end": 533.0,
+            "text": " This line here is sort of a combination between commas and concatenation."
+        },
+        {
+            "start": 533.0,
+            "end": 538.0,
+            "text": " So depending on where I use the commas, I'm going to have an extra space,"
+        },
+        {
+            "start": 538.0,
+            "end": 542.0,
+            "text": " and this line here just has concatenation everywhere."
+        },
+        {
+            "start": 542.0,
+            "end": 549.0,
+            "text": " So if I run this, notice this very first line added spaces everywhere,"
+        },
+        {
+            "start": 549.0,
+            "end": 552.0,
+            "text": " and between all my objects, the second one added spaces somewhere,"
+        },
+        {
+            "start": 552.0,
+            "end": 556.0,
+            "text": " and you can trace through and see exactly where the spaces were added."
+        },
+        {
+            "start": 556.0,
+            "end": 561.0,
+            "text": " And the last line here didn't add spaces anywhere."
+        },
+        {
+            "start": 571.0,
+            "end": 572.0,
+            "text": " Okay."
+        },
+        {
+            "start": 572.0,
+            "end": 583.0,
+            "text": " So printing things out to the console is nice, but the second part of sort of writing an interactive program is getting input from the user."
+        },
+        {
+            "start": 583.0,
+            "end": 585.0,
+            "text": " And that's a more interesting part."
+        },
+        {
+            "start": 585.0,
+            "end": 590.0,
+            "text": " So if you've done problem set zero, you might have sort of already tried to understand this on your own,"
+        },
+        {
+            "start": 590.0,
+            "end": 591.0,
+            "text": " but here we are."
+        },
+        {
+            "start": 591.0,
+            "end": 599.0,
+            "text": " So the way you get input from the user is using this command function called input."
+        },
+        {
+            "start": 599.0,
+            "end": 607.0,
+            "text": " And inside the parentheses, you type in whatever you'd like to prompt the user with."
+        },
+        {
+            "start": 607.0,
+            "end": 613.0,
+            "text": " So in this case, in my example here I have input, and then here I said type anything."
+        },
+        {
+            "start": 613.0,
+            "end": 619.0,
+            "text": " So the user is going to see this text here, and then the program is just going to stop."
+        },
+        {
+            "start": 619.0,
+            "end": 623.0,
+            "text": " And it's going to wait for the user to type in something and hit enter."
+        },
+        {
+            "start": 623.0,
+            "end": 630.0,
+            "text": " As soon as the user types in enter, whatever the user types in becomes a string."
+        },
+        {
+            "start": 630.0,
+            "end": 631.0,
+            "text": " Okay."
+        },
+        {
+            "start": 631.0,
+            "end": 636.0,
+            "text": " If the user types in a number, for example, that becomes the string that number."
+        },
+        {
+            "start": 636.0,
+            "end": 637.0,
+            "text": " Okay."
+        },
+        {
+            "start": 637.0,
+            "end": 641.0,
+            "text": " So everything the user types in is going to be made as a string."
+        },
+        {
+            "start": 643.0,
+            "end": 647.0,
+            "text": " In this line right here, whatever the user types in becomes a string."
+        },
+        {
+            "start": 647.0,
+            "end": 653.0,
+            "text": " And we're going to bind that string object to this variable named called text."
+        },
+        {
+            "start": 653.0,
+            "end": 654.0,
+            "text": " Okay."
+        },
+        {
+            "start": 654.0,
+            "end": 658.0,
+            "text": " So now further in my program, I could do whatever I want with this variable text."
+        },
+        {
+            "start": 658.0,
+            "end": 662.0,
+            "text": " In this case, I'm going to print five star text."
+        },
+        {
+            "start": 662.0,
+            "end": 663.0,
+            "text": " Okay."
+        },
+        {
+            "start": 663.0,
+            "end": 667.0,
+            "text": " So if the user, for example, gave me, huh?"
+        },
+        {
+            "start": 667.0,
+            "end": 670.0,
+            "text": " I'm going to print, huh, five times."
+        },
+        {
+            "start": 670.0,
+            "end": 678.0,
+            "text": " If the user gave me five, what do you think the user's, what do you think is going to be printed out?"
+        },
+        {
+            "start": 678.0,
+            "end": 682.0,
+            "text": " 25 or five, five times."
+        },
+        {
+            "start": 682.0,
+            "end": 683.0,
+            "text": " Great."
+        },
+        {
+            "start": 683.0,
+            "end": 684.0,
+            "text": " Yes, exactly."
+        },
+        {
+            "start": 684.0,
+            "end": 685.0,
+            "text": " Five times."
+        },
+        {
+            "start": 685.0,
+            "end": 688.0,
+            "text": " Okay."
+        },
+        {
+            "start": 688.0,
+            "end": 692.0,
+            "text": " Often times you don't want to work with numbers as strings."
+        },
+        {
+            "start": 692.0,
+            "end": 694.0,
+            "text": " You want to work with numbers as numbers, right?"
+        },
+        {
+            "start": 694.0,
+            "end": 696.0,
+            "text": " So you have to cast."
+        },
+        {
+            "start": 696.0,
+            "end": 698.0,
+            "text": " And we learned that last lecture."
+        },
+        {
+            "start": 698.0,
+            "end": 703.0,
+            "text": " You cast by just putting in this little bit right in front of the input."
+        },
+        {
+            "start": 703.0,
+            "end": 705.0,
+            "text": " And you can cast it to whatever type you want."
+        },
+        {
+            "start": 705.0,
+            "end": 710.0,
+            "text": " Here I cast it to an int, but you can also cast to a float if you want to work with floats."
+        },
+        {
+            "start": 710.0,
+            "end": 719.0,
+            "text": " And that converts whatever the user typed in as long as it's some number that Python knows how to convert into the number itself."
+        },
+        {
+            "start": 719.0,
+            "end": 727.0,
+            "text": " So in this case, if the user gives me five, I'm going to print out five times five instead of five five times."
+        },
+        {
+            "start": 727.0,
+            "end": 735.0,
+            "text": " So that's the code here."
+        },
+        {
+            "start": 735.0,
+            "end": 743.0,
+            "text": " So the first bit is I'm going to get the user to type in anything and I'm going to put five five five."
+        },
+        {
+            "start": 743.0,
+            "end": 748.0,
+            "text": " And then when I type in the number, since I'm casting it, I'm going to do operations at the number."
+        },
+        {
+            "start": 748.0,
+            "end": 753.0,
+            "text": " Okay. Yeah. Question."
+        },
+        {
+            "start": 753.0,
+            "end": 761.0,
+            "text": " Question is why do you want to cast to a string?"
+        },
+        {
+            "start": 761.0,
+            "end": 767.0,
+            "text": " Why do you want to cast a string to a number?"
+        },
+        {
+            "start": 767.0,
+            "end": 778.0,
+            "text": " So Python always, whatever you type in, just by default, by definition of the input command, Python always makes it a string."
+        },
+        {
+            "start": 778.0,
+            "end": 783.0,
+            "text": " So if you want to work with numbers, you have to explicitly tell it I'm going to work with a number."
+        },
+        {
+            "start": 783.0,
+            "end": 788.0,
+            "text": " So even if you give it the number five, it's going to think it's the string five."
+        },
+        {
+            "start": 788.0,
+            "end": 794.0,
+            "text": " Yeah. That's just how input works."
+        },
+        {
+            "start": 794.0,
+            "end": 805.0,
+            "text": " The next thing we're going to look at is ways that you can start adding tests in your code."
+        },
+        {
+            "start": 805.0,
+            "end": 813.0,
+            "text": " And before you can start adding tests, before you can start adding tests in your code, you need to be able to do the actual tests."
+        },
+        {
+            "start": 813.0,
+            "end": 819.0,
+            "text": " So this is where a comparison operator is coming."
+        },
+        {
+            "start": 819.0,
+            "end": 823.0,
+            "text": " Okay. So here, let's assume that I and J are variables."
+        },
+        {
+            "start": 823.0,
+            "end": 828.0,
+            "text": " Okay. The following comparisons are going to give you a Boolean."
+        },
+        {
+            "start": 828.0,
+            "end": 831.0,
+            "text": " So it's either going to say this is true or this is false."
+        },
+        {
+            "start": 831.0,
+            "end": 834.0,
+            "text": " So that's going to be your test."
+        },
+        {
+            "start": 834.0,
+            "end": 841.0,
+            "text": " So if I and J are variables, you're allowed to compare ends with ends, floats with floats, strings with strings."
+        },
+        {
+            "start": 841.0,
+            "end": 849.0,
+            "text": " And you're allowed to compare ends and floats between themselves, but you're not allowed to compare a string with a number."
+        },
+        {
+            "start": 849.0,
+            "end": 862.0,
+            "text": " In fact, if you even try to do that in Python, in spite of here, if I try to say, is the letter A greater than five, I get some angry text, right, right here."
+        },
+        {
+            "start": 862.0,
+            "end": 869.0,
+            "text": " And this just tells me, Python doesn't understand the meaning of what, what do I compare string with a number, right?"
+        },
+        {
+            "start": 869.0,
+            "end": 876.0,
+            "text": " Okay. So just like in math, we can do these usual comparisons."
+        },
+        {
+            "start": 876.0,
+            "end": 881.0,
+            "text": " We can say if something's greater than something greater equal to less than less than or equal to,"
+        },
+        {
+            "start": 881.0,
+            "end": 884.0,
+            "text": " like to bring to your attention the equality."
+        },
+        {
+            "start": 884.0,
+            "end": 887.0,
+            "text": " So the single equal sign is an assignment."
+        },
+        {
+            "start": 887.0,
+            "end": 894.0,
+            "text": " So you're taking a value and you're signing it to a variable, but when you're doing the double equal sign, this is the test for equality."
+        },
+        {
+            "start": 894.0,
+            "end": 899.0,
+            "text": " Is the value of variable I the same as the value of the variable J."
+        },
+        {
+            "start": 899.0,
+            "end": 903.0,
+            "text": " And that's again also going to give you a Boolean, either true or false."
+        },
+        {
+            "start": 903.0,
+            "end": 907.0,
+            "text": " And you can also test for inequality with the exclamation equal."
+        },
+        {
+            "start": 907.0,
+            "end": 916.0,
+            "text": " So that means is the value of the variable I not equal to the value of the variable J, true if, yes, false if no."
+        },
+        {
+            "start": 917.0,
+            "end": 921.0,
+            "text": " Okay, so those are comparison operators on integer floats and strings."
+        },
+        {
+            "start": 921.0,
+            "end": 925.0,
+            "text": " On Boolean's you can do some logic operators."
+        },
+        {
+            "start": 925.0,
+            "end": 930.0,
+            "text": " And the simplest is just inverting."
+        },
+        {
+            "start": 930.0,
+            "end": 937.0,
+            "text": " So if A is a variable that has a Boolean value, not A is just going to invert it."
+        },
+        {
+            "start": 937.0,
+            "end": 942.0,
+            "text": " So if it A is true, then not A is false and vice versa."
+        },
+        {
+            "start": 942.0,
+            "end": 946.0,
+            "text": " This is a table that sort of represents what I've said here."
+        },
+        {
+            "start": 946.0,
+            "end": 950.0,
+            "text": " So you can do, you can use AND and OR."
+        },
+        {
+            "start": 950.0,
+            "end": 952.0,
+            "text": " These are keywords in Python."
+        },
+        {
+            "start": 952.0,
+            "end": 957.0,
+            "text": " You can use those two keywords on variables, on Boolean variables."
+        },
+        {
+            "start": 957.0,
+            "end": 964.0,
+            "text": " And you get the result, A and B is only true if both A and B are true."
+        },
+        {
+            "start": 964.0,
+            "end": 970.0,
+            "text": " And A or B is only false if A and B are false."
+        },
+        {
+            "start": 970.0,
+            "end": 977.0,
+            "text": " And this is the complete table just in case you need to reference it."
+        },
+        {
+            "start": 977.0,
+            "end": 986.0,
+            "text": " All right, so now that we have ways to do logical, yeah, question right there."
+        },
+        {
+            "start": 986.0,
+            "end": 987.0,
+            "text": " Yeah, great question."
+        },
+        {
+            "start": 987.0,
+            "end": 990.0,
+            "text": " So what does it mean to compare string with the string with the greater than?"
+        },
+        {
+            "start": 990.0,
+            "end": 993.0,
+            "text": " So that's just going to compare them like sickographically."
+        },
+        {
+            "start": 993.0,
+            "end": 996.0,
+            "text": " So does it come first and the alphabet?"
+        },
+        {
+            "start": 997.0,
+            "end": 999.0,
+            "text": " So we can even test that out."
+        },
+        {
+            "start": 999.0,
+            "end": 1005.0,
+            "text": " We can say is A greater than B and false."
+        },
+        {
+            "start": 1008.0,
+            "end": 1011.0,
+            "text": " So B becomes later in the alphabet than A."
+        },
+        {
+            "start": 1014.0,
+            "end": 1016.0,
+            "text": " Okay, so now we have ways to do the tests."
+        },
+        {
+            "start": 1016.0,
+            "end": 1022.0,
+            "text": " So we can add some branching to our programming toolbox."
+        },
+        {
+            "start": 1022.0,
+            "end": 1024.0,
+            "text": " Now that we have ways to do tests."
+        },
+        {
+            "start": 1025.0,
+            "end": 1027.0,
+            "text": " Okay, this is a map of MIT."
+        },
+        {
+            "start": 1027.0,
+            "end": 1035.0,
+            "text": " I'm going to go through sort of a little example to motivate why we would want to do branching in our in our in our code."
+        },
+        {
+            "start": 1035.0,
+            "end": 1040.0,
+            "text": " And I think after this lecture you'll be able to sort of code up this algorithm that I'm going to explain."
+        },
+        {
+            "start": 1040.0,
+            "end": 1042.0,
+            "text": " So most of us see MIT as a maze."
+        },
+        {
+            "start": 1042.0,
+            "end": 1047.0,
+            "text": " I first did when I came here."
+        },
+        {
+            "start": 1047.0,
+            "end": 1051.0,
+            "text": " When I first came here, obviously I signed up for the free food mailing list."
+        },
+        {
+            "start": 1051.0,
+            "end": 1054.0,
+            "text": " And MIT being a maze, I had no idea where to go, right?"
+        },
+        {
+            "start": 1054.0,
+            "end": 1057.0,
+            "text": " What the shortest path was to free food."
+        },
+        {
+            "start": 1057.0,
+            "end": 1064.0,
+            "text": " So one way to think about it is all I wanted to do is get to the free food."
+        },
+        {
+            "start": 1064.0,
+            "end": 1072.0,
+            "text": " A very simple algorithm to get there would be to say, okay, I'm going to take my right hand and I'm going to make sure that my right hand is always on a wall."
+        },
+        {
+            "start": 1072.0,
+            "end": 1077.0,
+            "text": " Okay, and I'm going to go around campus with my right hand always being at a wall."
+        },
+        {
+            "start": 1077.0,
+            "end": 1079.0,
+            "text": " Eventually I'll get to the where the free food is."
+        },
+        {
+            "start": 1079.0,
+            "end": 1082.0,
+            "text": " I might not, there might not be any left, right, but I'll be there."
+        },
+        {
+            "start": 1082.0,
+            "end": 1085.0,
+            "text": " Okay, so the algorithm is as follows, okay."
+        },
+        {
+            "start": 1085.0,
+            "end": 1098.0,
+            "text": " If my right hand always has to be on a wall, then I'm going to say, if there's no wall to my right side, then I'm going to go right until I get to a wall."
+        },
+        {
+            "start": 1098.0,
+            "end": 1105.0,
+            "text": " Then if there's a wall to my right and I can go forward, I'm just going to keep going forward."
+        },
+        {
+            "start": 1106.0,
+            "end": 1111.0,
+            "text": " If I keep going forward and there's a wall to my right hand in front of me, I'm going to turn around and go left."
+        },
+        {
+            "start": 1111.0,
+            "end": 1117.0,
+            "text": " Okay, and then if there's a wall to my right in front of me and the left, then I'm going to turn around and go back."
+        },
+        {
+            "start": 1117.0,
+            "end": 1127.0,
+            "text": " So with this fairly simple algorithm, I just follow the path always keeping the wall to my right."
+        },
+        {
+            "start": 1127.0,
+            "end": 1130.0,
+            "text": " And eventually I went up where I need to be."
+        },
+        {
+            "start": 1130.0,
+            "end": 1138.0,
+            "text": " So notice I used just in plain English a few keywords, okay, if otherwise things like that."
+        },
+        {
+            "start": 1138.0,
+            "end": 1142.0,
+            "text": " So in programming, we have those same constructs."
+        },
+        {
+            "start": 1142.0,
+            "end": 1155.0,
+            "text": " And those same sort of intuitive words can be used to tell Python to do something or to do something else or to choose from a different sort of possibilities."
+        },
+        {
+            "start": 1155.0,
+            "end": 1159.0,
+            "text": " So this way we can get the computer to make decisions for us."
+        },
+        {
+            "start": 1159.0,
+            "end": 1163.0,
+            "text": " You might be thinking, well, you said that computers can't make decisions on their own."
+        },
+        {
+            "start": 1163.0,
+            "end": 1164.0,
+            "text": " It's not."
+        },
+        {
+            "start": 1164.0,
+            "end": 1168.0,
+            "text": " US programmers are going to build these decisions into the program."
+        },
+        {
+            "start": 1168.0,
+            "end": 1174.0,
+            "text": " And all the computers going to do is going to say is going to reach the decision point and say, okay, this is a decision point."
+        },
+        {
+            "start": 1174.0,
+            "end": 1177.0,
+            "text": " Should I go left or should I go right or which one do I pick?"
+        },
+        {
+            "start": 1177.0,
+            "end": 1180.0,
+            "text": " And these sort of decisions are created by US programmer."
+        },
+        {
+            "start": 1180.0,
+            "end": 1184.0,
+            "text": " And the computer just has to make the decision and choose a path."
+        },
+        {
+            "start": 1184.0,
+            "end": 1191.0,
+            "text": " Okay, so in programming there's three sort of simple ways that you can add control flow to your programs."
+        },
+        {
+            "start": 1191.0,
+            "end": 1198.0,
+            "text": " And that's making one decision and choosing whether to execute something or execute something else."
+        },
+        {
+            "start": 1198.0,
+            "end": 1207.0,
+            "text": " The first is the simple if, okay, and given a program that just linearly has statements that get executed."
+        },
+        {
+            "start": 1207.0,
+            "end": 1213.0,
+            "text": " Whenever I reach an if statement, you're going to check the condition."
+        },
+        {
+            "start": 1213.0,
+            "end": 1220.0,
+            "text": " The condition is going to be something that's going to get evaluated to either true or false."
+        },
+        {
+            "start": 1220.0,
+            "end": 1224.0,
+            "text": " Okay, so I've reached the condition here."
+        },
+        {
+            "start": 1224.0,
+            "end": 1231.0,
+            "text": " And if the condition's true, then I'm going to additionally execute this extra set of expressions."
+        },
+        {
+            "start": 1231.0,
+            "end": 1235.0,
+            "text": " But if the condition's false, then I'm just going to keep going through the program."
+        },
+        {
+            "start": 1235.0,
+            "end": 1238.0,
+            "text": " And not execute that extra set of instructions."
+        },
+        {
+            "start": 1238.0,
+            "end": 1241.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1241.0,
+            "end": 1244.0,
+            "text": " How does Python know which instruction sticks to execute?"
+        },
+        {
+            "start": 1244.0,
+            "end": 1248.0,
+            "text": " They're going to be inside this what we call code block."
+        },
+        {
+            "start": 1248.0,
+            "end": 1251.0,
+            "text": " And the code block is denoted by indentation."
+        },
+        {
+            "start": 1251.0,
+            "end": 1257.0,
+            "text": " So it's going to be everything that's indented is part of that if code block."
+        },
+        {
+            "start": 1257.0,
+            "end": 1261.0,
+            "text": " Typically, four spaces is indentation."
+        },
+        {
+            "start": 1261.0,
+            "end": 1270.0,
+            "text": " Okay, so that's how you write code that decides whether to execute this extra thing or not."
+        },
+        {
+            "start": 1270.0,
+            "end": 1274.0,
+            "text": " Now let's say I don't just want to execute an extra thing."
+        },
+        {
+            "start": 1274.0,
+            "end": 1276.0,
+            "text": " I want to reach a condition."
+        },
+        {
+            "start": 1276.0,
+            "end": 1281.0,
+            "text": " I want to reach a point where I say I'll either go down this path or I'll do something else."
+        },
+        {
+            "start": 1281.0,
+            "end": 1282.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1282.0,
+            "end": 1287.0,
+            "text": " That's this right here."
+        },
+        {
+            "start": 1288.0,
+            "end": 1294.0,
+            "text": " So this if else construct says this is my code."
+        },
+        {
+            "start": 1294.0,
+            "end": 1297.0,
+            "text": " I've reached my decision point here."
+        },
+        {
+            "start": 1297.0,
+            "end": 1308.0,
+            "text": " If the condition inside this if is true, then I'm going to execute maybe this set of statements here."
+        },
+        {
+            "start": 1308.0,
+            "end": 1309.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1309.0,
+            "end": 1314.0,
+            "text": " But if the condition's not true, then I'm not going to execute that set of statements."
+        },
+        {
+            "start": 1314.0,
+            "end": 1321.0,
+            "text": " Instead, I'm going to execute under whatever else is."
+        },
+        {
+            "start": 1321.0,
+            "end": 1327.0,
+            "text": " So using this construct, I'm either going to do one set of expressions or the other, but never both."
+        },
+        {
+            "start": 1327.0,
+            "end": 1328.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1328.0,
+            "end": 1337.0,
+            "text": " And after I've executed one or the other, I'm going to continue on with just the regular execution of the program."
+        },
+        {
+            "start": 1337.0,
+            "end": 1340.0,
+            "text": " All right."
+        },
+        {
+            "start": 1340.0,
+            "end": 1341.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1341.0,
+            "end": 1347.0,
+            "text": " So we're able to either choose one thing, choose one thing or another, but what if we want to have more than one choice?"
+        },
+        {
+            "start": 1347.0,
+            "end": 1352.0,
+            "text": " So if some number is equal to zero, I want to do this."
+        },
+        {
+            "start": 1352.0,
+            "end": 1354.0,
+            "text": " If it's equal to one, I want to do this."
+        },
+        {
+            "start": 1354.0,
+            "end": 1356.0,
+            "text": " If it's equal to two, I want to do this and so on."
+        },
+        {
+            "start": 1356.0,
+            "end": 1359.0,
+            "text": " That's where this last one comes in."
+        },
+        {
+            "start": 1359.0,
+            "end": 1365.0,
+            "text": " And we introduce this other keyword here called L if."
+        },
+        {
+            "start": 1365.0,
+            "end": 1369.0,
+            "text": " So that stands for short form for L if."
+        },
+        {
+            "start": 1369.0,
+            "end": 1373.0,
+            "text": " So first we check if this condition is true."
+        },
+        {
+            "start": 1373.0,
+            "end": 1375.0,
+            "text": " So we're going through our program."
+        },
+        {
+            "start": 1375.0,
+            "end": 1377.0,
+            "text": " We've reached our decision point."
+        },
+        {
+            "start": 1377.0,
+            "end": 1384.0,
+            "text": " If the conditions true, we're going to execute maybe this set of instructions."
+        },
+        {
+            "start": 1384.0,
+            "end": 1392.0,
+            "text": " If the conditions not true, maybe we'll check if the conditions not true, we will check this next condition."
+        },
+        {
+            "start": 1392.0,
+            "end": 1395.0,
+            "text": " That's part of the L if right here."
+        },
+        {
+            "start": 1395.0,
+            "end": 1398.0,
+            "text": " And if that one's true, we're going to execute a different set of instructions."
+        },
+        {
+            "start": 1398.0,
+            "end": 1401.0,
+            "text": " You can have more than one L if."
+        },
+        {
+            "start": 1401.0,
+            "end": 1405.0,
+            "text": " And depending on which one's true, you're going to execute a different set of instructions."
+        },
+        {
+            "start": 1405.0,
+            "end": 1415.0,
+            "text": " And then this last L is sort of a catch all where if none of the previous conditions were true, then just do this last set of expressions."
+        },
+        {
+            "start": 1415.0,
+            "end": 1423.0,
+            "text": " So in this case, you're going to choose between one of these three, one of these four roots or however many you have."
+        },
+        {
+            "start": 1423.0,
+            "end": 1431.0,
+            "text": " And then when you're done making your choice, you're going to execute the remaining set of instructions."
+        },
+        {
+            "start": 1431.0,
+            "end": 1438.0,
+            "text": " So the way this works is if more than one condition is true, you're actually just going to enter one of them."
+        },
+        {
+            "start": 1438.0,
+            "end": 1441.0,
+            "text": " And you're going to enter the very first one that's true."
+        },
+        {
+            "start": 1441.0,
+            "end": 1446.0,
+            "text": " So you're never going to enter more than one of these code blocks."
+        },
+        {
+            "start": 1446.0,
+            "end": 1452.0,
+            "text": " You're always enter one and you enter the very the first one that's that evaluates to true."
+        },
+        {
+            "start": 1453.0,
+            "end": 1459.0,
+            "text": " So notice that we did noted code blocks using indentation."
+        },
+        {
+            "start": 1459.0,
+            "end": 1463.0,
+            "text": " And that's actually one of the things that I really like about Python."
+        },
+        {
+            "start": 1463.0,
+            "end": 1468.0,
+            "text": " It sort of forces you to write pretty code and nice looking code."
+        },
+        {
+            "start": 1468.0,
+            "end": 1471.0,
+            "text": " And just code that's very readable."
+        },
+        {
+            "start": 1471.0,
+            "end": 1476.0,
+            "text": " And that enforces you to indent everything that's a code block."
+        },
+        {
+            "start": 1476.0,
+            "end": 1482.0,
+            "text": " So you can easily see sort of where the flow of control is and where decision making points are and things like that."
+        },
+        {
+            "start": 1482.0,
+            "end": 1495.0,
+            "text": " Okay. So in this particular example, we have one if statement here and it checks if two variables are equal."
+        },
+        {
+            "start": 1495.0,
+            "end": 1498.0,
+            "text": " And we have an if L if else."
+        },
+        {
+            "start": 1498.0,
+            "end": 1505.0,
+            "text": " And in this example, we're going to enter either this code block or this one or this one, depending on the variables of x and y."
+        },
+        {
+            "start": 1505.0,
+            "end": 1511.0,
+            "text": " And we're only going to enter one code block and we'll enter the first one that that's true."
+        },
+        {
+            "start": 1511.0,
+            "end": 1522.0,
+            "text": " Notice you can have nested conditional so inside this first if we have another if here."
+        },
+        {
+            "start": 1522.0,
+            "end": 1531.0,
+            "text": " And this inner if is only going to be checked when we enter the first this outer if."
+        },
+        {
+            "start": 1531.0,
+            "end": 1536.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1536.0,
+            "end": 1539.0,
+            "text": " I do want to make one point though."
+        },
+        {
+            "start": 1539.0,
+            "end": 1546.0,
+            "text": " So sometimes you might forget to do the double equal side when you do when you check word and you're checking for equality and that's okay."
+        },
+        {
+            "start": 1546.0,
+            "end": 1551.0,
+            "text": " If you just use one equal sign Python's going to give you an error."
+        },
+        {
+            "start": 1551.0,
+            "end": 1556.0,
+            "text": " And it's going to say syntax error and it's going to highlight the slide."
+        },
+        {
+            "start": 1556.0,
+            "end": 1565.0,
+            "text": " And then you're going to know that there's there's a there's a mistake there you should be using equality because it doesn't make sense to be using to to to to to be making an assignment inside the if."
+        },
+        {
+            "start": 1565.0,
+            "end": 1571.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1571.0,
+            "end": 1573.0,
+            "text": " All right."
+        },
+        {
+            "start": 1573.0,
+            "end": 1577.0,
+            "text": " So we've learned about branching and we know about conditionals."
+        },
+        {
+            "start": 1577.0,
+            "end": 1583.0,
+            "text": " Let's try to apply this to to a little game."
+        },
+        {
+            "start": 1583.0,
+            "end": 1587.0,
+            "text": " And spoiler we won't be able to we'll have to learn about a new thing."
+        },
+        {
+            "start": 1587.0,
+            "end": 1592.0,
+            "text": " But back in 1980s there was the Legend of Zelda cool graphics."
+        },
+        {
+            "start": 1592.0,
+            "end": 1595.0,
+            "text": " Where there was a scene with the lost woods."
+        },
+        {
+            "start": 1595.0,
+            "end": 1596.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1596.0,
+            "end": 1601.0,
+            "text": " Over simplification if anyone's a Zelda no diet you know, die hard fan."
+        },
+        {
+            "start": 1601.0,
+            "end": 1607.0,
+            "text": " But the basic idea was if you entered the woods, you know, you entered from the left to the right."
+        },
+        {
+            "start": 1607.0,
+            "end": 1612.0,
+            "text": " And then as long as you kept going right, it would show you the same screen over and over again."
+        },
+        {
+            "start": 1612.0,
+            "end": 1613.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1613.0,
+            "end": 1618.0,
+            "text": " And the trick was you just had to go backward and then you'd exit exit the woods."
+        },
+        {
+            "start": 1618.0,
+            "end": 1620.0,
+            "text": " Okay. So very simple."
+        },
+        {
+            "start": 1620.0,
+            "end": 1624.0,
+            "text": " Using what we know so far we could sort of code this up."
+        },
+        {
+            "start": 1624.0,
+            "end": 1626.0,
+            "text": " And we'd say something like this."
+        },
+        {
+            "start": 1626.0,
+            "end": 1631.0,
+            "text": " If the user exits right then set the background to the woods background."
+        },
+        {
+            "start": 1631.0,
+            "end": 1635.0,
+            "text": " Otherwise set the background to the exit background."
+        },
+        {
+            "start": 1635.0,
+            "end": 1639.0,
+            "text": " Okay. Now let's say the user and then in the elsewhere done."
+        },
+        {
+            "start": 1639.0,
+            "end": 1641.0,
+            "text": " Let's say the user went right."
+        },
+        {
+            "start": 1641.0,
+            "end": 1645.0,
+            "text": " Well you'd show them the woods background and now ask them again where do they want to go."
+        },
+        {
+            "start": 1645.0,
+            "end": 1649.0,
+            "text": " If they exit right set the background to the woods background otherwise set the background to the exit background."
+        },
+        {
+            "start": 1649.0,
+            "end": 1654.0,
+            "text": " And so on. So you notice that there's sort of no end to this right."
+        },
+        {
+            "start": 1654.0,
+            "end": 1659.0,
+            "text": " How many times do you know, do you know how many times the user might keep going right?"
+        },
+        {
+            "start": 1659.0,
+            "end": 1661.0,
+            "text": " They might be really persistent right."
+        },
+        {
+            "start": 1661.0,
+            "end": 1665.0,
+            "text": " And they'll be like maybe maybe if I go a thousand times I'll get out of the woods."
+        },
+        {
+            "start": 1665.0,
+            "end": 1667.0,
+            "text": " You know, maybe a thousand one."
+        },
+        {
+            "start": 1667.0,
+            "end": 1668.0,
+            "text": " Maybe."
+        },
+        {
+            "start": 1668.0,
+            "end": 1676.0,
+            "text": " So this would probably be who knows how deep this nested is."
+        },
+        {
+            "start": 1676.0,
+            "end": 1677.0,
+            "text": " These nested is."
+        },
+        {
+            "start": 1677.0,
+            "end": 1680.0,
+            "text": " Okay. So we don't know."
+        },
+        {
+            "start": 1680.0,
+            "end": 1684.0,
+            "text": " So with what we know so far we can't really code this cute little game."
+        },
+        {
+            "start": 1684.0,
+            "end": 1690.0,
+            "text": " But enter loops and specifically a wild loop."
+        },
+        {
+            "start": 1690.0,
+            "end": 1701.0,
+            "text": " So this code here that could be you know infinitely number of nested if statements deep can be rewritten using these three lines."
+        },
+        {
+            "start": 1701.0,
+            "end": 1706.0,
+            "text": " So we say, while the user exits right set the background to the woods background."
+        },
+        {
+            "start": 1707.0,
+            "end": 1712.0,
+            "text": " And with a wild loop it's going to do what we tell it to do inside the loop and then it's going to check the condition again."
+        },
+        {
+            "start": 1712.0,
+            "end": 1719.0,
+            "text": " And then it's going to do what we say it should do inside the code block and then it's going to set the check the condition again."
+        },
+        {
+            "start": 1719.0,
+            "end": 1725.0,
+            "text": " And then when the condition as long as the condition is true it's going to keep doing that little loop there."
+        },
+        {
+            "start": 1725.0,
+            "end": 1732.0,
+            "text": " And as soon as the condition becomes false it's going to stop doing the loop and do whatever is right after the while."
+        },
+        {
+            "start": 1732.0,
+            "end": 1733.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1733.0,
+            "end": 1737.0,
+            "text": " So that's basically how a wild loop works."
+        },
+        {
+            "start": 1737.0,
+            "end": 1740.0,
+            "text": " We have wild. That's the keyword."
+        },
+        {
+            "start": 1740.0,
+            "end": 1743.0,
+            "text": " The condition is something that gets evaluated to two or false."
+        },
+        {
+            "start": 1743.0,
+            "end": 1756.0,
+            "text": " And once again we have a code block that's indented and it tells Python these are the expressions I want to do as long as the condition is true."
+        },
+        {
+            "start": 1756.0,
+            "end": 1759.0,
+            "text": " So the condition is true you evaluate every expression in the code block."
+        },
+        {
+            "start": 1759.0,
+            "end": 1763.0,
+            "text": " When you reach the end of the expression and of the code block you check the condition again."
+        },
+        {
+            "start": 1763.0,
+            "end": 1772.0,
+            "text": " If it's true still you keep doing the expressions check it again and so on."
+        },
+        {
+            "start": 1772.0,
+            "end": 1775.0,
+            "text": " So here's a little game."
+        },
+        {
+            "start": 1775.0,
+            "end": 1782.0,
+            "text": " And with these lines of code we were able you know we can cut up the lost loss was of of Zelda."
+        },
+        {
+            "start": 1783.0,
+            "end": 1789.0,
+            "text": " Even worse graphics by the way that the original Zelda is this one that I cut it up here."
+        },
+        {
+            "start": 1789.0,
+            "end": 1794.0,
+            "text": " So I print out the following things you're in the lost forest go left or right."
+        },
+        {
+            "start": 1794.0,
+            "end": 1798.0,
+            "text": " And my program is going to say you're in the lost forest go left or right."
+        },
+        {
+            "start": 1798.0,
+            "end": 1800.0,
+            "text": " It's going to get user input."
+        },
+        {
+            "start": 1800.0,
+            "end": 1803.0,
+            "text": " It's going to say while the user keeps typing in right."
+        },
+        {
+            "start": 1803.0,
+            "end": 1807.0,
+            "text": " Show them this text and ask them again."
+        },
+        {
+            "start": 1807.0,
+            "end": 1810.0,
+            "text": " So I'm asking them again by just saying input here again."
+        },
+        {
+            "start": 1811.0,
+            "end": 1815.0,
+            "text": " And that's it that's going to just keep getting input from the user."
+        },
+        {
+            "start": 1815.0,
+            "end": 1825.0,
+            "text": " And if the user doesn't type in right and maybe types in left you're going to exit out of this loop and print out you got out of the lost forest."
+        },
+        {
+            "start": 1825.0,
+            "end": 1831.0,
+            "text": " So I have to show you this because I spent too much time on it."
+        },
+        {
+            "start": 1831.0,
+            "end": 1838.0,
+            "text": " But I decided to improve on the code that's in the slides."
+        },
+        {
+            "start": 1838.0,
+            "end": 1842.0,
+            "text": " And I've written here ways that you guys can also improve it."
+        },
+        {
+            "start": 1842.0,
+            "end": 1846.0,
+            "text": " So if I run my code you're in the lost forest go left or right."
+        },
+        {
+            "start": 1846.0,
+            "end": 1851.0,
+            "text": " So if I say left then yay I got out of the lost forest."
+        },
+        {
+            "start": 1851.0,
+            "end": 1856.0,
+            "text": " But if I go right then I'm stuck right."
+        },
+        {
+            "start": 1856.0,
+            "end": 1859.0,
+            "text": " I took down some trees you can see there's no more trees here."
+        },
+        {
+            "start": 1859.0,
+            "end": 1865.0,
+            "text": " I made a table and then I flipped it over."
+        },
+        {
+            "start": 1865.0,
+            "end": 1868.0,
+            "text": " So the expansion to this if you want to try it out."
+        },
+        {
+            "start": 1868.0,
+            "end": 1872.0,
+            "text": " I put this in the comments here is try to use a counter."
+        },
+        {
+            "start": 1872.0,
+            "end": 1877.0,
+            "text": " If the user types in right the first two times just make that a sad face."
+        },
+        {
+            "start": 1877.0,
+            "end": 1883.0,
+            "text": " But if the user types in more than two times make them cut down some trees and build a table and flip it."
+        },
+        {
+            "start": 1883.0,
+            "end": 1884.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1884.0,
+            "end": 1889.0,
+            "text": " That's a cute little expansion if you want to test yourself to make sure you're getting loops."
+        },
+        {
+            "start": 1889.0,
+            "end": 1891.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1891.0,
+            "end": 1903.0,
+            "text": " So so far we've used while loops to ask for user input and that's actually somewhere where it makes sense to use while loops because you don't actually know how many times the user is going to type in something."
+        },
+        {
+            "start": 1903.0,
+            "end": 1912.0,
+            "text": " You can use while loops to keep sort of a counter and to write code that counts something."
+        },
+        {
+            "start": 1912.0,
+            "end": 1916.0,
+            "text": " If you do that though there's two there's two things you need to take care of."
+        },
+        {
+            "start": 1916.0,
+            "end": 1920.0,
+            "text": " The first is this first line here."
+        },
+        {
+            "start": 1920.0,
+            "end": 1926.0,
+            "text": " Which is sort of an initialization of this loop counter."
+        },
+        {
+            "start": 1926.0,
+            "end": 1935.0,
+            "text": " And the second is this line here which is incrementing your loop counter."
+        },
+        {
+            "start": 1935.0,
+            "end": 1940.0,
+            "text": " The reason why the second one's important is because let's look at our condition here."
+        },
+        {
+            "start": 1940.0,
+            "end": 1943.0,
+            "text": " So while n is less than 5."
+        },
+        {
+            "start": 1943.0,
+            "end": 1949.0,
+            "text": " If you didn't have this line here you would never increment n."
+        },
+        {
+            "start": 1949.0,
+            "end": 1952.0,
+            "text": " So every time through the loop you just keep printing zeros."
+        },
+        {
+            "start": 1952.0,
+            "end": 1953.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1953.0,
+            "end": 1955.0,
+            "text": " And you'd have an infinite loop."
+        },
+        {
+            "start": 1955.0,
+            "end": 1960.0,
+            "text": " I do want to show though what if you do have an infinite loop it's not the end of the world."
+        },
+        {
+            "start": 1960.0,
+            "end": 1966.0,
+            "text": " So I can say something like."
+        },
+        {
+            "start": 1966.0,
+            "end": 1972.0,
+            "text": " So while true print zero."
+        },
+        {
+            "start": 1972.0,
+            "end": 1973.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1973.0,
+            "end": 1977.0,
+            "text": " So this is going to give me an infinite loop in my program."
+        },
+        {
+            "start": 1977.0,
+            "end": 1987.0,
+            "text": " And."
+        },
+        {
+            "start": 1987.0,
+            "end": 1988.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1988.0,
+            "end": 1992.0,
+            "text": " So notice it's just printing the letter P over and over again."
+        },
+        {
+            "start": 1992.0,
+            "end": 1995.0,
+            "text": " And if I let it go any longer it's going to slow down the computer."
+        },
+        {
+            "start": 1995.0,
+            "end": 1998.0,
+            "text": " So I'm going to hit control C or command C maybe."
+        },
+        {
+            "start": 1998.0,
+            "end": 2002.0,
+            "text": " And it's going to stop a program from printing."
+        },
+        {
+            "start": 2002.0,
+            "end": 2003.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2003.0,
+            "end": 2006.0,
+            "text": " So just in case you have to enter infinite loops in your programs."
+        },
+        {
+            "start": 2006.0,
+            "end": 2014.0,
+            "text": " Just go to the console and hit control C and that's going to stop it from sort of slowing down the computer."
+        },
+        {
+            "start": 2014.0,
+            "end": 2015.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2015.0,
+            "end": 2026.0,
+            "text": " So going back to this example I was saying that if you're using counters are variables in order to sort of count up inside the while loop you have to take care to initialize a counter variable first."
+        },
+        {
+            "start": 2026.0,
+            "end": 2031.0,
+            "text": " And then to increment it otherwise you'll enter an infinite loop."
+        },
+        {
+            "start": 2031.0,
+            "end": 2033.0,
+            "text": " That feels a little bit tedious."
+        },
+        {
+            "start": 2034.0,
+            "end": 2037.0,
+            "text": " And so there's a shortcut."
+        },
+        {
+            "start": 2037.0,
+            "end": 2039.0,
+            "text": " For doing that exact same thing."
+        },
+        {
+            "start": 2039.0,
+            "end": 2048.0,
+            "text": " So these four lines you can rewrite those into these two lines right here using this new type of loop called a four loop."
+        },
+        {
+            "start": 2048.0,
+            "end": 2053.0,
+            "text": " So the four loop says four some loop variable in this case I named it n."
+        },
+        {
+            "start": 2053.0,
+            "end": 2055.0,
+            "text": " You can name it whatever you want."
+        },
+        {
+            "start": 2055.0,
+            "end": 2059.0,
+            "text": " In range five we're going to come back to what range means in a little bit."
+        },
+        {
+            "start": 2060.0,
+            "end": 2061.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2061.0,
+            "end": 2067.0,
+            "text": " So every time through the loop you're going to print out what the value of n is."
+        },
+        {
+            "start": 2067.0,
+            "end": 2070.0,
+            "text": " Range five actually."
+        },
+        {
+            "start": 2070.0,
+            "end": 2077.0,
+            "text": " Creates in hernaly a sequence of numbers starting from zero and going to that number five minus one."
+        },
+        {
+            "start": 2077.0,
+            "end": 2082.0,
+            "text": " So the sequence is going to be zero one two three and four."
+        },
+        {
+            "start": 2082.0,
+            "end": 2088.0,
+            "text": " The first time through the loop you're going to say n is equal to zero or internally this is what happens and gets the value zero."
+        },
+        {
+            "start": 2088.0,
+            "end": 2091.0,
+            "text": " You're going to print n."
+        },
+        {
+            "start": 2091.0,
+            "end": 2097.0,
+            "text": " Then you're going to back to the to the top and gets the value one then you're going to go execute whatever's inside."
+        },
+        {
+            "start": 2097.0,
+            "end": 2100.0,
+            "text": " So you're going to print one."
+        },
+        {
+            "start": 2100.0,
+            "end": 2107.0,
+            "text": " Then you're going to increment that to the next value in the sequence you're going to print out two and so on."
+        },
+        {
+            "start": 2107.0,
+            "end": 2110.0,
+            "text": " So this is the general."
+        },
+        {
+            "start": 2110.0,
+            "end": 2117.0,
+            "text": " Look of a four loop so we have four some loop variable again can be named whatever you want."
+        },
+        {
+            "start": 2117.0,
+            "end": 2121.0,
+            "text": " And we want in range some number."
+        },
+        {
+            "start": 2121.0,
+            "end": 2123.0,
+            "text": " Do a bunch of stuff."
+        },
+        {
+            "start": 2123.0,
+            "end": 2132.0,
+            "text": " And again these are part of this four loop code blocks so you should indent them to tell Python that these are the things that you should do."
+        },
+        {
+            "start": 2132.0,
+            "end": 2133.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2133.0,
+            "end": 2140.0,
+            "text": " So when you're using range some number you start out with variable getting the value zero."
+        },
+        {
+            "start": 2141.0,
+            "end": 2142.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2142.0,
+            "end": 2148.0,
+            "text": " With variable having value zero you're going to execute all of these expressions."
+        },
+        {
+            "start": 2148.0,
+            "end": 2154.0,
+            "text": " After all the expressions in the code block are done you're going to go into the next value."
+        },
+        {
+            "start": 2154.0,
+            "end": 2156.0,
+            "text": " So one."
+        },
+        {
+            "start": 2156.0,
+            "end": 2161.0,
+            "text": " You're going to execute all these expressions with variable being value one."
+        },
+        {
+            "start": 2161.0,
+            "end": 2167.0,
+            "text": " And then so on and so on until you go to sum number minus one."
+        },
+        {
+            "start": 2170.0,
+            "end": 2175.0,
+            "text": " So using range in that way is a little bit constraining."
+        },
+        {
+            "start": 2175.0,
+            "end": 2181.0,
+            "text": " Because you're always going to get values starting from zero and ending at sum number minus one."
+        },
+        {
+            "start": 2181.0,
+            "end": 2182.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2182.0,
+            "end": 2184.0,
+            "text": " Whatever's in the parentheses and range."
+        },
+        {
+            "start": 2184.0,
+            "end": 2187.0,
+            "text": " Sometimes you might want to write programs that maybe start out a custom value."
+        },
+        {
+            "start": 2187.0,
+            "end": 2189.0,
+            "text": " Don't start at zero maybe they start at five."
+        },
+        {
+            "start": 2189.0,
+            "end": 2192.0,
+            "text": " Maybe it's started minus 10."
+        },
+        {
+            "start": 2192.0,
+            "end": 2197.0,
+            "text": " And sometimes you might want to write programs that don't go with don't increment the numbers by one."
+        },
+        {
+            "start": 2197.0,
+            "end": 2202.0,
+            "text": " But maybe skip every other number or go every two numbers every three numbers and so on."
+        },
+        {
+            "start": 2202.0,
+            "end": 2207.0,
+            "text": " So you can customize range to your needs."
+        },
+        {
+            "start": 2207.0,
+            "end": 2210.0,
+            "text": " The one thing you do need to give it is the stop."
+        },
+        {
+            "start": 2210.0,
+            "end": 2214.0,
+            "text": " So if you give it only one value in the parentheses that stands for stop."
+        },
+        {
+            "start": 2214.0,
+            "end": 2221.0,
+            "text": " And by default start is going to have the value zero and step is going to have the value one."
+        },
+        {
+            "start": 2221.0,
+            "end": 2226.0,
+            "text": " If you give it two things in the parentheses you're giving it start and stop."
+        },
+        {
+            "start": 2226.0,
+            "end": 2232.0,
+            "text": " So the first being start the second being stop and step gets this value of one by default."
+        },
+        {
+            "start": 2232.0,
+            "end": 2242.0,
+            "text": " And if you give it three things in the parentheses you're giving it start stop and step in that order."
+        },
+        {
+            "start": 2242.0,
+            "end": 2252.0,
+            "text": " And you're always going to start at the start value and stop at or so you're going to start at the start value and you're going to go until stop minus one."
+        },
+        {
+            "start": 2252.0,
+            "end": 2256.0,
+            "text": " So those are the the sequences of numbers."
+        },
+        {
+            "start": 2256.0,
+            "end": 2263.0,
+            "text": " So in this first code right here my sum is going to get the value zero and you're going to have a four loop."
+        },
+        {
+            "start": 2263.0,
+            "end": 2268.0,
+            "text": " We're going to start from seven right because we're giving it two numbers."
+        },
+        {
+            "start": 2268.0,
+            "end": 2273.0,
+            "text": " And when you give it two numbers it represents start and stop with stepping one."
+        },
+        {
+            "start": 2273.0,
+            "end": 2275.0,
+            "text": " So you're starting at seven."
+        },
+        {
+            "start": 2275.0,
+            "end": 2279.0,
+            "text": " If step is one the next value is eight."
+        },
+        {
+            "start": 2280.0,
+            "end": 2285.0,
+            "text": " What's the value after that?"
+        },
+        {
+            "start": 2285.0,
+            "end": 2289.0,
+            "text": " If we're incrementing by one."
+        },
+        {
+            "start": 2289.0,
+            "end": 2292.0,
+            "text": " Nine."
+        },
+        {
+            "start": 2292.0,
+            "end": 2300.0,
+            "text": " And since we're going until stop minus one we're not actually going to pick up on ten."
+        },
+        {
+            "start": 2300.0,
+            "end": 2308.0,
+            "text": " Okay. So this loop variable i the very first time through the loop is going to have the value seven."
+        },
+        {
+            "start": 2308.0,
+            "end": 2317.0,
+            "text": " So my sum is going to be zero plus seven."
+        },
+        {
+            "start": 2317.0,
+            "end": 2320.0,
+            "text": " That's everything that's inside the code block."
+        },
+        {
+            "start": 2320.0,
+            "end": 2322.0,
+            "text": " The next time through the loop."
+        },
+        {
+            "start": 2322.0,
+            "end": 2325.0,
+            "text": " I get the value eight."
+        },
+        {
+            "start": 2325.0,
+            "end": 2330.0,
+            "text": " So inside."
+        },
+        {
+            "start": 2330.0,
+            "end": 2337.0,
+            "text": " Inside the four loop my sum gets whatever the previous value was which was seven plus eight."
+        },
+        {
+            "start": 2338.0,
+            "end": 2340.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2340.0,
+            "end": 2348.0,
+            "text": " The next time through the loop my sum gets the value seven plus eight plus nine."
+        },
+        {
+            "start": 2348.0,
+            "end": 2353.0,
+            "text": " Obviously replacing that with the previous value so 15."
+        },
+        {
+            "start": 2353.0,
+            "end": 2362.0,
+            "text": " Since we're not going through ten that's where we stop and we're going to print out my sum which is going to be the value of seven plus eight plus nine."
+        },
+        {
+            "start": 2362.0,
+            "end": 2365.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2365.0,
+            "end": 2368.0,
+            "text": " Yeah."
+        },
+        {
+            "start": 2368.0,
+            "end": 2372.0,
+            "text": " Do they have to be integers?"
+        },
+        {
+            "start": 2372.0,
+            "end": 2375.0,
+            "text": " That's a great question. We can try that out."
+        },
+        {
+            "start": 2375.0,
+            "end": 2379.0,
+            "text": " I'm not actually sure right off just off the top of my head."
+        },
+        {
+            "start": 2379.0,
+            "end": 2386.0,
+            "text": " So you can go in spider and say."
+        },
+        {
+            "start": 2386.0,
+            "end": 2392.0,
+            "text": " Let's say in this example here."
+        },
+        {
+            "start": 2392.0,
+            "end": 2398.0,
+            "text": " So we can say 7.1, 10.3."
+        },
+        {
+            "start": 2398.0,
+            "end": 2408.0,
+            "text": " Yeah. So they have to be integers."
+        },
+        {
+            "start": 2408.0,
+            "end": 2413.0,
+            "text": " Okay. So that's that example and it's erase that."
+        },
+        {
+            "start": 2413.0,
+            "end": 2419.0,
+            "text": " In this particular example we have start stop and step and here we're going going every other value."
+        },
+        {
+            "start": 2419.0,
+            "end": 2422.0,
+            "text": " So we're starting at five."
+        },
+        {
+            "start": 2422.0,
+            "end": 2425.0,
+            "text": " Tell me what the next value is supposed to be."
+        },
+        {
+            "start": 2425.0,
+            "end": 2427.0,
+            "text": " If we're taking every other one."
+        },
+        {
+            "start": 2427.0,
+            "end": 2434.0,
+            "text": " Seven and then nine and then are we doing 11 or not?"
+        },
+        {
+            "start": 2434.0,
+            "end": 2437.0,
+            "text": " Excellent. Nice. Yeah."
+        },
+        {
+            "start": 2437.0,
+            "end": 2440.0,
+            "text": " So we're going to the end minus one."
+        },
+        {
+            "start": 2440.0,
+            "end": 2447.0,
+            "text": " Okay. So it's possible that sometimes you write code where you might want to exit out of the loop early."
+        },
+        {
+            "start": 2447.0,
+            "end": 2451.0,
+            "text": " You don't want to go through all of the sequences of your numbers."
+        },
+        {
+            "start": 2451.0,
+            "end": 2455.0,
+            "text": " Maybe there's a condition inside there where you just want to exit the loop early."
+        },
+        {
+            "start": 2455.0,
+            "end": 2460.0,
+            "text": " Inside the while loop maybe you want to exit the loop before the condition becomes false."
+        },
+        {
+            "start": 2460.0,
+            "end": 2463.0,
+            "text": " So that's where the break statement comes in."
+        },
+        {
+            "start": 2463.0,
+            "end": 2466.0,
+            "text": " So the break works like this."
+        },
+        {
+            "start": 2466.0,
+            "end": 2470.0,
+            "text": " It's going to as soon as Python sees this break statement."
+        },
+        {
+            "start": 2470.0,
+            "end": 2473.0,
+            "text": " It's going to say, okay."
+        },
+        {
+            "start": 2473.0,
+            "end": 2478.0,
+            "text": " I'm going to look at whatever loop I'm currently in."
+        },
+        {
+            "start": 2478.0,
+            "end": 2483.0,
+            "text": " I'm not evaluating any expression after it that comes within my loop."
+        },
+        {
+            "start": 2483.0,
+            "end": 2486.0,
+            "text": " And I'm going to immediately exit the loop."
+        },
+        {
+            "start": 2486.0,
+            "end": 2490.0,
+            "text": " So I'm going inside this while this while I'm evaluating this one expression."
+        },
+        {
+            "start": 2490.0,
+            "end": 2493.0,
+            "text": " And then I suddenly see a break."
+        },
+        {
+            "start": 2493.0,
+            "end": 2497.0,
+            "text": " Expression B does not get evaluated."
+        },
+        {
+            "start": 2498.0,
+            "end": 2503.0,
+            "text": " And break is going immediately exit out of the innermost loop that it's in."
+        },
+        {
+            "start": 2503.0,
+            "end": 2506.0,
+            "text": " So this while loop that has condition two."
+        },
+        {
+            "start": 2506.0,
+            "end": 2511.0,
+            "text": " That's the innermost loop that the break is found in."
+        },
+        {
+            "start": 2511.0,
+            "end": 2517.0,
+            "text": " So we're going to exit out of this innermost loop here and we're evaluating expression C."
+        },
+        {
+            "start": 2517.0,
+            "end": 2525.0,
+            "text": " And notice we're evaluating expression C because its expression C is part of the outer while loop."
+        },
+        {
+            "start": 2525.0,
+            "end": 2528.0,
+            "text": " It's at the same level as this one."
+        },
+        {
+            "start": 2528.0,
+            "end": 2534.0,
+            "text": " And these ones are part of the inner while loop."
+        },
+        {
+            "start": 2534.0,
+            "end": 2538.0,
+            "text": " Okay. Last thing I want to say is just a little bit of a comparison between four and while loops."
+        },
+        {
+            "start": 2538.0,
+            "end": 2541.0,
+            "text": " So when would you use one or the other?"
+        },
+        {
+            "start": 2541.0,
+            "end": 2543.0,
+            "text": " This might be useful in your problem sets."
+        },
+        {
+            "start": 2543.0,
+            "end": 2547.0,
+            "text": " So for loops you usually use when you know the number of iterations."
+        },
+        {
+            "start": 2547.0,
+            "end": 2548.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2548.0,
+            "end": 2552.0,
+            "text": " While loops are a very useful when, for example, you're getting user input and user input is unpredictable."
+        },
+        {
+            "start": 2552.0,
+            "end": 2556.0,
+            "text": " Right. You don't know how many times are going to do certain tasks."
+        },
+        {
+            "start": 2556.0,
+            "end": 2560.0,
+            "text": " For both four and while loops you can end out of the loop early using the break."
+        },
+        {
+            "start": 2560.0,
+            "end": 2562.0,
+            "text": " The four loop uses this counter."
+        },
+        {
+            "start": 2562.0,
+            "end": 2565.0,
+            "text": " It's inherent inside the four loop."
+        },
+        {
+            "start": 2565.0,
+            "end": 2570.0,
+            "text": " A while loop you can use a counter in order you can use a while loop to count things."
+        },
+        {
+            "start": 2570.0,
+            "end": 2573.0,
+            "text": " But you must initialize the counter before the while loop."
+        },
+        {
+            "start": 2573.0,
+            "end": 2576.0,
+            "text": " And you have to remember to increment it within the loop."
+        },
+        {
+            "start": 2576.0,
+            "end": 2580.0,
+            "text": " Otherwise you'll, you may be lead to an infinite loop."
+        },
+        {
+            "start": 2581.0,
+            "end": 2588.0,
+            "text": " We've seen as the very first example of a four loop that the four loop could be written as a while loop."
+        },
+        {
+            "start": 2588.0,
+            "end": 2590.0,
+            "text": " But the vice versa is not necessarily true."
+        },
+        {
+            "start": 2590.0,
+            "end": 2594.0,
+            "text": " And the counter example to that is just user input."
+        },
+        {
+            "start": 2594.0,
+            "end": 2598.0,
+            "text": " So you might not know how many times you might do a certain task."
+        },
+        {
+            "start": 2598.0,
+            "end": 2602.0,
+            "text": " All right. Great. That's, that's all for today."
+        },
+        {
+            "start": 2610.0,
+            "end": 2612.0,
+            "text": " Thank you."
+        }
+    ]
+}

@@ -1,0 +1,27 @@
+# Virtual environments
+.venv/
+.venv_lecture/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Large raw videos & extracted audio
+Video_Dataset/
+lecture_system/audio/
+*.mp4
+*.avi
+*.wav
+
+# Intermediate extracted frames & prediction video outputs
+extracted_frames/
+runs/detect/predict*/
+
+# Environment / secrets / OS
+.env
+.env.*
+.DS_Store
+Thumbs.db

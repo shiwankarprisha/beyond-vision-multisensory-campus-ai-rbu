@@ -1,0 +1,2430 @@
+{
+    "text": " The following content is provided under a Creative Commons license. Your support will help MIT OpenCourseWare continue to offer high-quality educational resources for free. To make a donation or view additional materials from hundreds of MIT courses, visit MIT OpenCourseWare at ocw.mit.edu. Alright, everyone, let's get started. Good afternoon. This is the third lecture of 6.01 and 600. As always, please download slides and code to follow along. So quick recap of what we did last time last time we talked about strings as a new object type, as sequences of characters, and then we introduced two new concepts that allowed us to write slightly more complicated programs. So we introduced branching with these keywords if L if L is. And branching allowed us to write programs that us as programmers could introduce decisions into our programs. And then we introduced two different kinds of loops, while loops and four loops. And those also added a little bit of complexity to our programs. Today we're going to talk a little bit more about strings. So we're going to see a couple more operations that you can do on strings and string objects. And then we're going to talk about three different algorithms. I guess, and check algorithm and approximate solution algorithm and a bisection method algorithm. Okay, so let's dive right in. We'll talk a little bit about strings first. So strings we thought of them as sequences of characters, right, case sensitive as we saw in programs we wrote last lecture. And strings are objects and we can do all of these operations on string objects. Like test if they're equal, less than greater than and so on. Turns out we can do more than just concatenate two strings together or do these little tests on them. So we're going to start introducing the idea of a function or a procedure. And we're going to see more about functions and how you can write your own functions next lecture. But for today, you can think of a function as sort of a procedure that does something for you. Okay, someone already wrote this. So the first one we're going to look at is a pretty popular function. And when applied on a string, this function called Lenn, we'll tell you the length of a string. So that's going to tell you how many characters are in the string. And characters are going to be letters, digits, special characters, spaces, and so on. So it's just going to count how many letters, how many characters are in their string. So if I have the string S is equal to ABC, remember a string is in quotation marks. Then if I do this, if I write this expression Lenn S here, since it's an expression, it has a value. So it evaluates to a certain value. And by definition, it's going to tell me what the length of the string is, which is three characters long. Okay. Another thing that we can do on strings is since there are sequence of characters, I might want to get what character is at a certain position. So we do this using this fancy word called indexing. But pretty much what indexing into a string means is you're going to tell Python, I want to know the character at this certain position, or at this certain index inside my string. Okay. So once again, let's use this string S is equal to ABC, and let's index into it. So in computer science, we start from zero, counting by convention. Notice we had a problem set zero on this class. Python's no different, so Python, in Python, you start indexing at position zero. Or you start indexing at zero. So the first character in your string, we say is at position zero, so right, or at index zero. The next character in the string is at index one, and the next character in the string is at index two. In Python, it turns out you can also use negative numbers to index. And if you use, if you index into the string with negative one, for example, that means that you want the last character in the string. So the last character in your string is always going to be at position negative one. Second, the last character is at negative two, third, the last character is at negative three, and so on and so on. So the way you index into a string is with these square brackets here, and this is the notation. So if I want the character at position zero, or at index zero, I say S, which is the string I want to index into, and then inside the square brackets, I say what index I want. So S at index zero is going to be the value A, S at index one is going to be the value B, and so on and so on. And we can also do negative indexing as well. If you do try, I added this in here, if you do try to index into a string beyond the limits of the string, we can even try this out just to show you that it's not the end of the world. If we have S is equal to ABC, and we have S at position 20, for example, obviously my string is only like three, so what's at position 20? I get an error, right? I call this angry text here and Python, but really the most relevant thing to note is these last couple of lines here. This tells you what line is problematic, so S at position 20 has an issue, and this last line here tells me what actual error I have. So it's an index error, which means I'm trying to index too far into the string, because it only has three characters. Okay, so it's nice to be able to get a single character out of my string, but sometimes I might want to get a sub string. So I want to start at the first character and go halfway into the string, or I want to take a few characters in between, or I want to skip every other letter or something like that in my string. So if I want to do this slightly more complicated interaction with strings, we call that slicing into a string. Okay, and this notation here should seem a little bit familiar, because we saw it last lecture when we did it with range. Okay, we had to start to stop and to step. The notation was a little bit different, because in range we had open closed parentheses and commas in between. But except for that, this sort of works the same. The start is the index, starting from zero, from where you want to slice into the string. The stop is the stop index, so you're going to go up until stop minus one and take that index. And then the step is every how many letters you wish to take. So this is the full notation here, but sometimes you can not give it a third, a third sort of number in here. So if you only give it two numbers, then that to Python that represents just the start and the stop and by default step is going to be one. There's a lot of other things you can do with strings, you can just, you can omit numbers and just leave colons and Python just by the way that by by definition, the way that whoever wrote slicing had decided. If you omit numbers, then it's going to be equivalent to these things here. So we slice using square brackets, just like indexing, except now that we can now we can give it two numbers, okay. So with this string S, if we slice into the, if we slice into the string S, we start from index three and go up until index six. So if we have a, b, c, d, e, f, g, h, right, this is position zero, one, two, three, four, five, six, seven. And you just, you just count. So S, starting from three and going until six is going to start here, three, right. So it's going to come up with, sorry, d, and then we're going to take e, and then we're going to take f. And since we're going until stop minus one, we're not going to take g, right, because this is position six and we're going until six minus one. Okay. The next one here, three, six, two is going every other one, right. So we start at three and then we skip every other one. So we go d, but not e, and then f, and then stop. So if you do S, and then nothing, nothing inside accept colon's notice that you're going to have S, and then nothing, and then colon, nothing, colon, nothing. So nothing for starting, nothing for stop, nothing for step, and that's just going to evaluate to the string itself. It's the same as zero to the length S going every step. This one might actually be useful. It reverses the string automatically for you. So with this one little line here, you can get the inverse of your string. And that's equivalent to that. So the minus one represents starting from the end and going back every letter. And then this one's a little bit more complicated, but also not too bad. Okay. So as we're doing with the, as we're doing these string slices, again, if you're unsure what something does, just type it into spider, and you might be surprised. You might not be, but it's a good way to check yourself, make sure you know you're understanding what's happening. Okay. One thing I want to mention, and it's good to keep this in the back of your mind. We're going to come back to this as we start talking about slightly more complicated object types, but strings are immutable. So just keep this word in the back of your mind as we go through this class. And what I mean by this is that an actual string object once it's created cannot be modified. Okay. This might not mean anything right now, but let me just draw a little something. Let's say I have this string S is equal to hello. Remember in the first lecture, we drew a diagram sort of like this. This is my memory. I have this object hello. And this object hello is bound to this variable S, right? So now I can access the object hello using this variable S. Now you might think, well, since I could index into a string, I might be able to, you know, just say something like S, and zero is equal to y, right? And that will just change the little h into a y, and I'll have a new object. Well, strings are immutable, which means in Python, you're not actually allowed to do this, and it gives you an error if you do try to do that. If you want the variable S to point to the string y e ll, oh, you could just say S is equal to y e ll, or you could do string operations like this, and this takes the y, and it concatenates it to the string S, all of the elements starting from position one, which is e ll, oh, so this makes y e ll. Now, internally, what happens when I write this line is Python says, okay, I'm going to break my bond with this original object hello. I'm going to bind my string variable S to the new object yellow, and this other old object still is in memory somewhere, but it's an entirely different object that I've created here. Again, might not mean anything right now, but just keep this in the back of your mind. Strings are immutable. Okay. All right. So, the next thing I want to talk about is a little bit of recap of on four loops, and we're going to see how we can apply four loops very easily to write very nice readable code when dealing with strings. Okay, so remember that four loops had a loop variable, right, my loop variable being this bar here in this particular case, it could be anything you want. And it's variable in this particular case iterates, iterates over this sequence of numbers, zero one, two, three, four. So, the very first time through the loop, var has a value of zero, it does the expressions in the loop. So, as they're done, var takes the value one, it does all the expressions in the loop, and then var takes the value two, and it does that all the way up until zero one two, and the last time it goes around is with var is equal to three. And remember we said that we can customize our range in order to start from a custom value to end at a different value and to skip certain numbers. So, so far we've only been using four loops over a sequence of numbers, but actually four loops are a lot more powerful than that. You can use them to iterate over any sequence of values, not just numbers, but also strings. So, here are two pieces of code, this one and this one here. These two pieces of code both do the exact same thing. To me, possibly to you, this one looks a lot more readable than this one, right? Just set a first glance. If I were to read this one, just using the keywords and variables here, it sounds like broken English, right? But you could decipher what I'm trying to say. For a chart in a string S, if the chart is equal to I or a chart is equal to you, print there is an I or you. Okay, sounds weird, but you could probably tell what I was trying to do here. Whereas up here, it's a little more complicated to tell what I'm doing, right? You have to sort of think about it a little bit. For some index in this range of numbers zero through the length of the string S, if S, position index is an I or S, position index is a U, print there is an I or U. Both of these codes just go through the string S, and if it encounters a letter that's an I or U, it's just going to print out the string here. But this bottom one is a lot more pithonic. It's an actual word created by the Python community. And it just looks pretty, right? Like you can tell what this code's supposed to do. Whereas this one is a little bit harder to decipher. So that's sort of an illustration of a for loop over a sequence of characters, right? So chart is going to be a loop variable still. And the loop variable instead of getting, instead of iterating over a set of numbers, it's going to iterate over every character in S directly. And chart is going to be a specific character, right? It's going to be a letter. Okay, so here's a more complicated example. I wrote this code a couple years ago, and it was my attempt at creating robot cheerleaders because I needed some motivation. And, and then I googled last night robot cheerleaders and was not disappointed created this jiff looks pretty cool. And it looks like they kind of sold my idea, but that's fine. So let's look at what this code's supposed to do. I'm going to run it. I'm going to run it and then we'll go through it. Okay. So, all right, it prints out. I will cheer for you and to reward you know what? I like robots. So I'll put in robots. How enthusiastic am I about robots? Let's say six. Okay, so what this is going to print is, it's a cheerleader, right? Give me an R, R, give me an O, oh, give me a BB, and so on, and so on. What is that spell? Robots, and it's going to print at six times because I'm six out of ten enthusiastic about robots. Okay, so that's pretty much what that code's supposed to do, and you can write it using what we've learned so far. Now let's go through it a little bit, and I'm going to show you just how easy it is to convert this code using a for loop over characters, right? Right now what it does is it asks the user for input, so a word and a number, and then it does this thing here, right? First, it uses a while loop, and second, it uses indexing, okay? And the tip here that what tips you off that it's using indexing is, right, it's using the square bracket here into the word. And obviously it's using a while loop, and it has to first create a counter, initialize it, and then down here it's going to increment it inside the while loop. If you remember, that's sort of what we need to do for while loops. So it's going to start at zero, and it's just basically going to go through index i is equal to zero, one, two, three, four, which is going to go all the way to the end of the word, whatever the user typed in in this case robots. It's going to get the character at that position, right? Word at position i is going to be a character. This line here is just sort of for pretty for the cheerleading to make sense. It's just to take care of letters that makes sense to use un, right? So give me a, b, give me un, b, so give me un, b does not make sense, right? So that's just taking care of that, and I'm using this in keyword to check whether the character, so the character r, for example, in robots, is inside, unletters. And unletters I have to find up here, which is these are all the letters that makes sense to put an un, before, low letter. Okay? So give me un, r, for example, here on the right. And so if it makes sense to use un, before the letter use that, and otherwise use just an a. And after I'm done, I say what is that spell, and then it's just a for loop that goes times many times and prints out the word and the exclamation mark. So, um, okay. So this code might have been a little bit more intuitive if I rewrote it or if I originally wrote a written it with a for loop. Okay? So this part here, right? The while loop and indexing and creating my original counter, we can get rid of that. And we can replace it with this for char in word. Okay? I'm originally using char so I can use char as my loop variable again. And simply I'm just going to iterate over the word itself. So now, instead of having this mess here, I have one liner that says for every character in my word, do all this stuff here, so that remains the same. And then I don't even need to increment a counter variable because I'm not using while loops anymore. I'm just using a for loop. Okay? So the code becomes delete that for char in word and then delete that. And that does the exact same thing. Okay? And it's a lot more readable, right? All right, so this was our toolbox at the beginning of this course. We are two and a half, I guess, lectures in. These are the things we've added to it. We know integer float, float's bullions. We know a bit of string manipulation, math operations. We added recently these conditionals in branching, right, to write slightly more interesting programs. And now we have loops for and while loops to add interesting and more complicated programs. So with these, the second part of this lecture is going to be looking at three different algorithms. That's the sort of computer science part of this class, interaction to computer science and programming using Python. Don't let the word algorithms scare you, right? They're not that complicated. You just have to sort of think a little bit about them and you'll be able to get them. Okay, so we're going to look at three algorithms, all in the context of solving one problem, which is finding the cube root. First algorithm is guess and check, then we're going to look at an approximation algorithm and then a bisection search. So the first is the guess and check method. You might have done this in math in high school. The guess and check method is also sometimes called exhaustive enumeration and you'll see why. So given a problem, let's say find the cube root of a number. Let's say you can guess a starting value for a solution. The guess and check method works if you're able to check if your solution is correct. So if your guess is originally zero, you can say is zero cubed equal to the cube of whatever I'm trying to find the cube root of. So if I'm trying to find the cube root of eight is zero cubed equal to eight. No, right? So the solution is not correct. If it's not correct, guess another value, do it systematically. Until you find the solution or you've guessed all of the values, all of the possible values. You've exhausted all of your search space. So here's very simple guess and check code that finds the cube root of a number. So I'm trying to find the cube root of eight, so my cube is eight. I'm going to have a four loop that says I'm going to start from zero. And I'm going to go all the way up to, so I'm going to start from zero and go all the way up to eight. For every one of these numbers, I'm going to say is my guess to the power of three equal to the cube eight. And if it is, I'm going to print out this message. Okay? Pretty simple. However, this code is not very user friendly, right? If the user wants to find the cube root of nine, they're not going to get any output. Okay? Because we never print anything in the case of the guess not being a perfect cube. Or the cube not being a perfect cube. Okay? So we can modify the code a little bit to add two extra features. Okay? The first is we're going to be able to deal with negative cubes, just kind of cool. And the second is we're going to tell the user if the cube is not a perfect cube. Hey, this cube is not a perfect cube. So we're not going to silently just fail. Because then the user has some sort of feedback on there on their input. So let's step through this code. We have first of all a four loop, just like before. And we're going to go through zero to eight in this case. We're using the absolute value because we might want to find the cube root of negative numbers. First thing we're doing is doing this check here. Instead of guessing if the guess to the power of three is equal to the cube, we're going to check if it's greater equal to. And we're going to do that for the following reason. So if we're trying to find the cube root of eight, for example, versus a cube root of nine, this is eight and this is nine. Okay? What does this code going to do? It's going to first guess zero. Zero cube does not greater equal to eight. One cube does not greater equal to eight. Two cube is greater equal to eight. So here, once we've guessed two, we're going to break because we found a number that works. And there's no need to keep looking, right? Once we found the perfect, the cube root of this number eight, there's no need to keep searching, right? The remainder three, four, five, six, seven, eight. Sort of the same idea. When we're trying to find the cube root of nine, we're going to start with zero. Zero to power of three is less than nine. One to the power of three is less than nine. Two to the power of three is less than nine. When we get to three to the power of three, that's going to be greater than nine. So this code tells us once we've picked a number that's beyond the logical sort of cubes of, what's, sorry, once we've picked a number that's beyond the reasonable number of our cube root of our cube, the cube root of our cube, then we should stop because again, it doesn't make sense to keep searching. Because if three to the power of three is already greater than nine, four to the power of three is also going to be greater than nine and so on. Okay. So once we break here, we either have guess being two or guess being three depending on what cube we're trying to find. And if the guess of the power of three is not equal to the cube, then obviously the cube was not a perfect cube. So that's this case here, if we were looking at three at the cube root of nine. And otherwise this part here just looks at whether we should make it a positive or a negative cube. Okay. So if our original cube was less than zero, then obviously the cube root of a negative number is going to be a negative number and otherwise it's just our guess. Okay. So that's the guess in check method, slightly more feature rich program for guessing the cube root. But that only tells us the cube root of perfect cubes and doesn't really give us anything else, any more information. So sometimes you might want to say, well, I don't care that nine is not a perfect cube, just give me a close enough answer. Okay. So that's where approximate solutions come in. So this is where we're good, we're okay with having a good enough solution. Okay. So in order to do that, we're going to start with a guess and then increment that guess by some small value. Okay. So from zero and start incrementing by 0.001 and just go upwards from there and at some point you might find a good enough solution. In this program we're going to keep guessing as long as we're not close enough and close enough is going to be given by this epsilon value in the program. Okay. So as long as the guess cubed minus the cube so how far away are we from the actual answer is greater than some epsilon, keep guessing, right, because the solution's not good enough. But once this is less than epsilon then we've reached a good enough solution. So two things to note with approximate solutions, right. So you can get more accurate answers if your step size is really really small. If you're recommending by 0.00001 you're going to get a really good approximate solution but your program will be a lot slower. Okay. Same sort of idea with epsilon you can change epsilon. If you change epsilon to be a bigger epsilon, right, you're sacrificing accuracy but you're going to reach a solution a lot faster. So here's the code for the approximate solution of a cube root. You might look intimidating but look almost half this code is just initializing variables. Okay. So we're initializing this is the cube we want to find the cube root of. We pick an epsilon of this. We start with a guess of zero. We start with an increment of 0.001 and just for fun let's keep track of the number of guesses that it takes us to get to the answer. This is similar to the guess and check from before. If or it's not this part is similar to the guess and check from before. So if so we're going to take the guess to the power of 3 minus the cube right so that's how far away are we from the actual answer. And we're going to say if that's not good enough so if we're still greater than or equal to the epsilon then keep guessing. So we're going to be stuck in this loop where we keep guessing values until we've reached a guess that's good enough so until we're small we're less than epsilon. And the way we keep guessing is just with this line right here which says increment by guess by increment by guess by increment by increment and increment being this really small value. That makes sense. So I'm going to keep incrementing my guess by that small value. Before I go on I'm going to run the code and we're going to discover a small issue with it. Okay. So with 27 we're going to run it perfect it took me 300 guesses but 2.999 is close to the cube root of 27. Okay. We can find the cube root of this guy here. And it took me 20,000 guesses but I figured out that 200.999 so 201 is close to the cube root of that large number. And then I should have done this. This is going to be a giveaway guys. Sorry. Then we're going to have let's say I want to try cube of 10,000 so 10,000 is not a perfect cube so we can run the code. And with 8, 1, 2, 0, 6, 0, 1 I had already gotten an answer but with 10,000 I'm not getting an answer yet right. So I'm thinking that there might be something wrong so I'm going to stop my code so I just hit control C because I feel like I've entered an infinite loop and in fact I have. So what ended up happening is this problem here so I'm going to draw something. According to the code, I'm going to start from zero and I'm going to increment right my guesses like that. With every little increment I'm going to make a new guess I'm going to take that guess to the power of three. I'm going to subtract the cube and I'm going to figure out if I'm less than epsilon okay this is the epsilon that I want to be in. Okay this little bit here. So with every new guess I might be maybe. So this is where I want to be right within this little boundary here with every new guess I might be here with the next guess over here I might be here. When I make another guess I might be here so I'm getting close to being with an epsilon but maybe with my next guess I'm going to hop over my epsilon and have made too big of a guess. Okay so just because of the way the numbers right the numbers were chosen in this example just to illustrate this. Using an increment of 0.01 with finding the cube of 10,000 and epsilon of 0.01 it turns out that as I'm doing all these calculations I'm going to skip over this perfect bound this perfect sort of epsilon. So first I'm going to be too small and then I'm going to be too large and once I've become too large or too far away from epsilon the guess is I continue to make are just going to be even even farther away from epsilon. And I'm not going to get to my answer and that's why I've reached an infinite loop in this code. All I'm doing in this code is guessing whether it is checking whether my guess cube minus cube is less epsilon. The only thing I need to do here is sort of add this little clause here that says oh by the way. Also check that I'm less than cube. Because this is just like we did in the very first program when I'm taking I'm checking 0.01.2345678. Right when I'm trying to find the cube root of 8. What, cube root of 8 right. Once I've reached 8 I'm going to stop and it's the same thing here. So I just added this little clause that says well while I'm greater the code epsilon and I'm still less than the actual cube just keeps searching but once I've reached the cube then stop searching. And with 10,000 you can see that I failed to actually find so that's what this part here does. It tells me that I failed to find the cube root with those particular parameters. Okay. Last thing we're going to look at is bisection search and to illustrate this I'm going to need one volunteer and you're going to play game with me in front of the whole class and there will be a price. I'll have to go the hands. In the blue shirt right there. All right cool. So the price is going to be once again this I promise I don't have millions of these Google glasses. I also don't work for Google. I just happen to get a couple. Okay. So the game is this. I'm going to ask you to pick a number of whole number between zero and 100. Okay. And I'm going to try to guess it. And you need to make it hard for me and you may get so hard for me that I cannot guess it within ten guesses. Okay. And if you can do that, if I cannot guess it within ten guesses you get this. Okay. So and I'm going to draw out what I do as we go along. So do you have your number? Yes. Okay perfect. Let me erase that. Actually I should probably cut that because I'll still use it. Okay. There's the number zero to 100. Okay. Is your number 50? Okay. 50 was my guess. So I've made one guess. Is your number higher lower than 50? Higher. Okay. Is your number? My next guess is going to be 75. And the guess. And the reason I'm guessing 75 is because what's your name? What's that? Sophie. Sophie said 50 was too low. So I immediately know that it cannot be any less than 50. So I've already eliminated half of the numbers, right? So my next guess is 75. Is your number 75? Okay. Lower is your number lower higher. Higher. Is your. Okay. So since it's higher I'm eliminating this half here. Is your number. So between 75 and 100, oh boy, you're putting me on the spot. What's that? 87. Thank you. 87. Higher. Lower. Okay. So since it's lower I'm eliminating that half. Is your number 81? Higher. Okay. So she said lower. So I'm eliminating that half. Is your number 78? Boy, that's really hard. 78. Okay. Higher lower. Is your number 76? Yeah. All right. Perfect. 76 was the number. So how many guesses have I made? One, two, three, four, five, six. I made six guesses. So I did get it under. Under 10. But you know what? The game was rigged. So you get, see you get the prize anyway. Just because I've been between. Here you go. Thank you. All right. So notice in my section search, what I did was I eliminated half the search space, right? With every guess, I said, well, she said it's higher lower. So I definitely cannot be in the other search space, right? If I was doing approximate solution or in this case, guess and check, I would be, I would be asking Sophie is your number zero. So I would be similar to three, four and so on, right? So with guess and check, it would have taken me 76 guesses to get to the number, whereas with this bisection search that I just did, it only took me six, right? Is that cool? So that means that the larger the space actually is that I need to search? to use bisection of this bisection search method. So that's basically what I'm illustrating here. So we have our original search space. We're going to choose a guess halfway and eliminate half of the guesses. Then we're going to choose and look in the remaining interval. Eliminate half the guesses and so on and so on. Okay. So then this is the code for bisection search. It also looks intimidating but it's not so bad. So our initializing a bunch of stuff up here. Most important thing is we're initializing our first of all. This high and this low boundaries. Okay. So with the guessing game, the low boundary was zero and the high boundary was 100. Right. When we're looking at the cube root, the low boundary is going to be zero. And the high boundary is going to be just my cube, right. Because the cube, because a guess to the power of 3 cannot be any greater than cube. And then just going to do the same procedure that I did the guessing game, which is I'm going to make my guess be halfway in between. So with this guessing game, I had to sort of choose if there were three numbers. If there were four numbers in between, you know, should I go higher or lower? But when we're doing bisection, bisection search, here we don't care about that. We're just going to do floating point division because we want decimal numbers. Okay. So I have a low boundary and a high boundary. And I figured out my halfway point. Then I have this while we're here. While we're similar to the approximation method, where as long as I'm not, as long as I don't have a guess that's good enough. So this depicted by this greater equal to epsilon. As long as my guess is not good enough, I'm going to keep guessing. Okay. That's what this while we're saying. So if the guess, the power of 3 minus cube is not good enough, keep guessing. And the way I keep guessing is, this part here says, my guess was too low. So if my guess was too low, set the low boundary to be the guess, right? Because I don't care about all of the other numbers that are much lower than me. So set the low to be the guess. That's what that line's doing. And otherwise my guess was too high. That's what this else is doing. So set the high to be the guess. Because I don't care about numbers any higher than my guess. Okay. Once I have these new boundaries, I make another guess. Again, halfway in between the new boundary points. Okay. So essentially I'm just having my interval with every single guess. Okay. And that's what the while I'm doing. And then I print out their meaning part. So notice the search space, right? Originally being n, we're having it with each guess. So the first guess divides it by two. Second guess divides it by four. And so on. So by the time we get to the cave guess, and over two k, right? The cave guess, let's say that's the actual answer we're interested in. There's only one value in that little interval. And that's the answer we want. So two to the k is equal to n. And then how many guess did we make? k is equal to log base two of n. So when we were playing the guessing game of a hundred, right? My n was a hundred. log base two of a hundred is six point something, I think. So in fact, I could have said if I don't guess it within seven guesses, you would have won as well. So that's why the game was raked, right? So the guess, notice it converges on the order of log base n, instead of just linearly in terms of n. So that's why it's so powerful. One last thing I want to mention is the code I showed only works for positive cubes. And that's because of the following. So I have this zero and one. Let's say I'm trying to find the cube root of zero point five. When I first set my initial boundaries, my low is this one. And my high is this one, right? But what's the cube root of zero point five? Is it within this boundary or is it outside this boundary? I heard outside. It's like 0.7 something. So it's out here. So with this particular code, I'm going to be having my interval in between those numbers. But I'll never get to an answer because the actual cube root of 0.5 or numbers less than one is going to be outside that boundary. So there's a small change you can make to the program, which will fix that. And that's in the code I didn't put it in, but it's a very small change, a small if statement. So that's it. All right. Thank you. Thank you.",
+    "segments": [
+        {
+            "start": 0.0,
+            "end": 4.0,
+            "text": " The following content is provided under a Creative Commons license."
+        },
+        {
+            "start": 4.0,
+            "end": 10.0,
+            "text": " Your support will help MIT OpenCourseWare continue to offer high-quality educational resources for free."
+        },
+        {
+            "start": 10.0,
+            "end": 20.0,
+            "text": " To make a donation or view additional materials from hundreds of MIT courses, visit MIT OpenCourseWare at ocw.mit.edu."
+        },
+        {
+            "start": 30.0,
+            "end": 34.0,
+            "text": " Alright, everyone, let's get started."
+        },
+        {
+            "start": 34.0,
+            "end": 36.0,
+            "text": " Good afternoon."
+        },
+        {
+            "start": 36.0,
+            "end": 40.0,
+            "text": " This is the third lecture of 6.01 and 600."
+        },
+        {
+            "start": 40.0,
+            "end": 44.0,
+            "text": " As always, please download slides and code to follow along."
+        },
+        {
+            "start": 44.0,
+            "end": 50.0,
+            "text": " So quick recap of what we did last time last time we talked about strings as a new object type,"
+        },
+        {
+            "start": 50.0,
+            "end": 59.0,
+            "text": " as sequences of characters, and then we introduced two new concepts that allowed us to write slightly more complicated programs."
+        },
+        {
+            "start": 59.0,
+            "end": 63.0,
+            "text": " So we introduced branching with these keywords if L if L is."
+        },
+        {
+            "start": 63.0,
+            "end": 71.0,
+            "text": " And branching allowed us to write programs that us as programmers could introduce decisions into our programs."
+        },
+        {
+            "start": 71.0,
+            "end": 75.0,
+            "text": " And then we introduced two different kinds of loops, while loops and four loops."
+        },
+        {
+            "start": 75.0,
+            "end": 79.0,
+            "text": " And those also added a little bit of complexity to our programs."
+        },
+        {
+            "start": 79.0,
+            "end": 81.0,
+            "text": " Today we're going to talk a little bit more about strings."
+        },
+        {
+            "start": 81.0,
+            "end": 85.0,
+            "text": " So we're going to see a couple more operations that you can do on strings and string objects."
+        },
+        {
+            "start": 85.0,
+            "end": 89.0,
+            "text": " And then we're going to talk about three different algorithms."
+        },
+        {
+            "start": 89.0,
+            "end": 95.0,
+            "text": " I guess, and check algorithm and approximate solution algorithm and a bisection method algorithm."
+        },
+        {
+            "start": 95.0,
+            "end": 99.0,
+            "text": " Okay, so let's dive right in."
+        },
+        {
+            "start": 99.0,
+            "end": 101.0,
+            "text": " We'll talk a little bit about strings first."
+        },
+        {
+            "start": 101.0,
+            "end": 109.0,
+            "text": " So strings we thought of them as sequences of characters, right, case sensitive as we saw in programs we wrote last lecture."
+        },
+        {
+            "start": 109.0,
+            "end": 117.0,
+            "text": " And strings are objects and we can do all of these operations on string objects."
+        },
+        {
+            "start": 117.0,
+            "end": 121.0,
+            "text": " Like test if they're equal, less than greater than and so on."
+        },
+        {
+            "start": 121.0,
+            "end": 127.0,
+            "text": " Turns out we can do more than just concatenate two strings together or do these little tests on them."
+        },
+        {
+            "start": 127.0,
+            "end": 133.0,
+            "text": " So we're going to start introducing the idea of a function or a procedure."
+        },
+        {
+            "start": 133.0,
+            "end": 138.0,
+            "text": " And we're going to see more about functions and how you can write your own functions next lecture."
+        },
+        {
+            "start": 138.0,
+            "end": 144.0,
+            "text": " But for today, you can think of a function as sort of a procedure that does something for you."
+        },
+        {
+            "start": 144.0,
+            "end": 146.0,
+            "text": " Okay, someone already wrote this."
+        },
+        {
+            "start": 146.0,
+            "end": 150.0,
+            "text": " So the first one we're going to look at is a pretty popular function."
+        },
+        {
+            "start": 150.0,
+            "end": 156.0,
+            "text": " And when applied on a string, this function called Lenn, we'll tell you the length of a string."
+        },
+        {
+            "start": 156.0,
+            "end": 161.0,
+            "text": " So that's going to tell you how many characters are in the string."
+        },
+        {
+            "start": 161.0,
+            "end": 166.0,
+            "text": " And characters are going to be letters, digits, special characters, spaces, and so on."
+        },
+        {
+            "start": 166.0,
+            "end": 170.0,
+            "text": " So it's just going to count how many letters, how many characters are in their string."
+        },
+        {
+            "start": 170.0,
+            "end": 176.0,
+            "text": " So if I have the string S is equal to ABC, remember a string is in quotation marks."
+        },
+        {
+            "start": 176.0,
+            "end": 186.0,
+            "text": " Then if I do this, if I write this expression Lenn S here, since it's an expression, it has a value."
+        },
+        {
+            "start": 186.0,
+            "end": 188.0,
+            "text": " So it evaluates to a certain value."
+        },
+        {
+            "start": 188.0,
+            "end": 194.0,
+            "text": " And by definition, it's going to tell me what the length of the string is, which is three characters long."
+        },
+        {
+            "start": 194.0,
+            "end": 200.0,
+            "text": " Okay."
+        },
+        {
+            "start": 200.0,
+            "end": 208.0,
+            "text": " Another thing that we can do on strings is since there are sequence of characters, I might want to get what character is at a certain position."
+        },
+        {
+            "start": 208.0,
+            "end": 213.0,
+            "text": " So we do this using this fancy word called indexing."
+        },
+        {
+            "start": 213.0,
+            "end": 222.0,
+            "text": " But pretty much what indexing into a string means is you're going to tell Python, I want to know the character at this certain position,"
+        },
+        {
+            "start": 222.0,
+            "end": 225.0,
+            "text": " or at this certain index inside my string."
+        },
+        {
+            "start": 225.0,
+            "end": 231.0,
+            "text": " Okay. So once again, let's use this string S is equal to ABC, and let's index into it."
+        },
+        {
+            "start": 231.0,
+            "end": 236.0,
+            "text": " So in computer science, we start from zero, counting by convention."
+        },
+        {
+            "start": 236.0,
+            "end": 238.0,
+            "text": " Notice we had a problem set zero on this class."
+        },
+        {
+            "start": 238.0,
+            "end": 245.0,
+            "text": " Python's no different, so Python, in Python, you start indexing at position zero."
+        },
+        {
+            "start": 245.0,
+            "end": 248.0,
+            "text": " Or you start indexing at zero."
+        },
+        {
+            "start": 249.0,
+            "end": 255.0,
+            "text": " So the first character in your string, we say is at position zero, so right, or at index zero."
+        },
+        {
+            "start": 255.0,
+            "end": 263.0,
+            "text": " The next character in the string is at index one, and the next character in the string is at index two."
+        },
+        {
+            "start": 263.0,
+            "end": 268.0,
+            "text": " In Python, it turns out you can also use negative numbers to index."
+        },
+        {
+            "start": 268.0,
+            "end": 275.0,
+            "text": " And if you use, if you index into the string with negative one, for example, that means that you want the last character in the string."
+        },
+        {
+            "start": 275.0,
+            "end": 283.0,
+            "text": " So the last character in your string is always going to be at position negative one."
+        },
+        {
+            "start": 283.0,
+            "end": 290.0,
+            "text": " Second, the last character is at negative two, third, the last character is at negative three, and so on and so on."
+        },
+        {
+            "start": 290.0,
+            "end": 296.0,
+            "text": " So the way you index into a string is with these square brackets here, and this is the notation."
+        },
+        {
+            "start": 296.0,
+            "end": 304.0,
+            "text": " So if I want the character at position zero, or at index zero, I say S, which is the string I want to index into,"
+        },
+        {
+            "start": 304.0,
+            "end": 308.0,
+            "text": " and then inside the square brackets, I say what index I want."
+        },
+        {
+            "start": 308.0,
+            "end": 317.0,
+            "text": " So S at index zero is going to be the value A, S at index one is going to be the value B, and so on and so on."
+        },
+        {
+            "start": 317.0,
+            "end": 323.0,
+            "text": " And we can also do negative indexing as well."
+        },
+        {
+            "start": 323.0,
+            "end": 330.0,
+            "text": " If you do try, I added this in here, if you do try to index into a string beyond the limits of the string,"
+        },
+        {
+            "start": 330.0,
+            "end": 335.0,
+            "text": " we can even try this out just to show you that it's not the end of the world."
+        },
+        {
+            "start": 335.0,
+            "end": 347.0,
+            "text": " If we have S is equal to ABC, and we have S at position 20, for example, obviously my string is only like three, so what's at position 20?"
+        },
+        {
+            "start": 347.0,
+            "end": 357.0,
+            "text": " I get an error, right? I call this angry text here and Python, but really the most relevant thing to note is these last couple of lines here."
+        },
+        {
+            "start": 357.0,
+            "end": 368.0,
+            "text": " This tells you what line is problematic, so S at position 20 has an issue, and this last line here tells me what actual error I have."
+        },
+        {
+            "start": 368.0,
+            "end": 379.0,
+            "text": " So it's an index error, which means I'm trying to index too far into the string, because it only has three characters."
+        },
+        {
+            "start": 380.0,
+            "end": 389.0,
+            "text": " Okay, so it's nice to be able to get a single character out of my string, but sometimes I might want to get a sub string."
+        },
+        {
+            "start": 389.0,
+            "end": 402.0,
+            "text": " So I want to start at the first character and go halfway into the string, or I want to take a few characters in between, or I want to skip every other letter or something like that in my string."
+        },
+        {
+            "start": 402.0,
+            "end": 412.0,
+            "text": " So if I want to do this slightly more complicated interaction with strings, we call that slicing into a string."
+        },
+        {
+            "start": 412.0,
+            "end": 419.0,
+            "text": " Okay, and this notation here should seem a little bit familiar, because we saw it last lecture when we did it with range."
+        },
+        {
+            "start": 419.0,
+            "end": 422.0,
+            "text": " Okay, we had to start to stop and to step."
+        },
+        {
+            "start": 422.0,
+            "end": 429.0,
+            "text": " The notation was a little bit different, because in range we had open closed parentheses and commas in between."
+        },
+        {
+            "start": 429.0,
+            "end": 433.0,
+            "text": " But except for that, this sort of works the same."
+        },
+        {
+            "start": 433.0,
+            "end": 440.0,
+            "text": " The start is the index, starting from zero, from where you want to slice into the string."
+        },
+        {
+            "start": 440.0,
+            "end": 447.0,
+            "text": " The stop is the stop index, so you're going to go up until stop minus one and take that index."
+        },
+        {
+            "start": 447.0,
+            "end": 454.0,
+            "text": " And then the step is every how many letters you wish to take."
+        },
+        {
+            "start": 455.0,
+            "end": 464.0,
+            "text": " So this is the full notation here, but sometimes you can not give it a third, a third sort of number in here."
+        },
+        {
+            "start": 464.0,
+            "end": 474.0,
+            "text": " So if you only give it two numbers, then that to Python that represents just the start and the stop and by default step is going to be one."
+        },
+        {
+            "start": 474.0,
+            "end": 489.0,
+            "text": " There's a lot of other things you can do with strings, you can just, you can omit numbers and just leave colons and Python just by the way that by by definition, the way that whoever wrote slicing had decided."
+        },
+        {
+            "start": 489.0,
+            "end": 494.0,
+            "text": " If you omit numbers, then it's going to be equivalent to these things here."
+        },
+        {
+            "start": 494.0,
+            "end": 501.0,
+            "text": " So we slice using square brackets, just like indexing, except now that we can now we can give it two numbers, okay."
+        },
+        {
+            "start": 501.0,
+            "end": 516.0,
+            "text": " So with this string S, if we slice into the, if we slice into the string S, we start from index three and go up until index six."
+        },
+        {
+            "start": 516.0,
+            "end": 530.0,
+            "text": " So if we have a, b, c, d, e, f, g, h, right, this is position zero, one, two, three, four, five, six, seven."
+        },
+        {
+            "start": 530.0,
+            "end": 540.0,
+            "text": " And you just, you just count. So S, starting from three and going until six is going to start here, three, right."
+        },
+        {
+            "start": 540.0,
+            "end": 548.0,
+            "text": " So it's going to come up with, sorry, d, and then we're going to take e, and then we're going to take f."
+        },
+        {
+            "start": 548.0,
+            "end": 557.0,
+            "text": " And since we're going until stop minus one, we're not going to take g, right, because this is position six and we're going until six minus one."
+        },
+        {
+            "start": 557.0,
+            "end": 562.0,
+            "text": " Okay."
+        },
+        {
+            "start": 562.0,
+            "end": 570.0,
+            "text": " The next one here, three, six, two is going every other one, right. So we start at three and then we skip every other one."
+        },
+        {
+            "start": 570.0,
+            "end": 578.0,
+            "text": " So we go d, but not e, and then f, and then stop."
+        },
+        {
+            "start": 579.0,
+            "end": 589.0,
+            "text": " So if you do S, and then nothing, nothing inside accept colon's notice that you're going to have S, and then nothing, and then colon, nothing, colon, nothing."
+        },
+        {
+            "start": 589.0,
+            "end": 596.0,
+            "text": " So nothing for starting, nothing for stop, nothing for step, and that's just going to evaluate to the string itself."
+        },
+        {
+            "start": 596.0,
+            "end": 601.0,
+            "text": " It's the same as zero to the length S going every step."
+        },
+        {
+            "start": 601.0,
+            "end": 610.0,
+            "text": " This one might actually be useful. It reverses the string automatically for you. So with this one little line here, you can get the inverse of your string."
+        },
+        {
+            "start": 610.0,
+            "end": 614.0,
+            "text": " And that's equivalent to that."
+        },
+        {
+            "start": 614.0,
+            "end": 620.0,
+            "text": " So the minus one represents starting from the end and going back every letter."
+        },
+        {
+            "start": 620.0,
+            "end": 626.0,
+            "text": " And then this one's a little bit more complicated, but also not too bad."
+        },
+        {
+            "start": 626.0,
+            "end": 629.0,
+            "text": " Okay."
+        },
+        {
+            "start": 629.0,
+            "end": 639.0,
+            "text": " So as we're doing with the, as we're doing these string slices, again, if you're unsure what something does, just type it into spider, and you might be surprised."
+        },
+        {
+            "start": 639.0,
+            "end": 644.0,
+            "text": " You might not be, but it's a good way to check yourself, make sure you know you're understanding what's happening."
+        },
+        {
+            "start": 644.0,
+            "end": 650.0,
+            "text": " Okay. One thing I want to mention, and it's good to keep this in the back of your mind."
+        },
+        {
+            "start": 650.0,
+            "end": 658.0,
+            "text": " We're going to come back to this as we start talking about slightly more complicated object types, but strings are immutable."
+        },
+        {
+            "start": 658.0,
+            "end": 662.0,
+            "text": " So just keep this word in the back of your mind as we go through this class."
+        },
+        {
+            "start": 662.0,
+            "end": 668.0,
+            "text": " And what I mean by this is that an actual string object once it's created cannot be modified."
+        },
+        {
+            "start": 668.0,
+            "end": 674.0,
+            "text": " Okay. This might not mean anything right now, but let me just draw a little something."
+        },
+        {
+            "start": 674.0,
+            "end": 681.0,
+            "text": " Let's say I have this string S is equal to hello. Remember in the first lecture, we drew a diagram sort of like this."
+        },
+        {
+            "start": 681.0,
+            "end": 685.0,
+            "text": " This is my memory. I have this object hello."
+        },
+        {
+            "start": 686.0,
+            "end": 695.0,
+            "text": " And this object hello is bound to this variable S, right? So now I can access the object hello using this variable S."
+        },
+        {
+            "start": 695.0,
+            "end": 703.0,
+            "text": " Now you might think, well, since I could index into a string, I might be able to, you know, just say something like S,"
+        },
+        {
+            "start": 703.0,
+            "end": 710.0,
+            "text": " and zero is equal to y, right? And that will just change the little h into a y, and I'll have a new object."
+        },
+        {
+            "start": 710.0,
+            "end": 718.0,
+            "text": " Well, strings are immutable, which means in Python, you're not actually allowed to do this, and it gives you an error if you do try to do that."
+        },
+        {
+            "start": 718.0,
+            "end": 728.0,
+            "text": " If you want the variable S to point to the string y e ll, oh, you could just say S is equal to y e ll,"
+        },
+        {
+            "start": 728.0,
+            "end": 744.0,
+            "text": " or you could do string operations like this, and this takes the y, and it concatenates it to the string S, all of the elements starting from position one, which is e ll, oh, so this makes y e ll."
+        },
+        {
+            "start": 744.0,
+            "end": 752.0,
+            "text": " Now, internally, what happens when I write this line is Python says, okay, I'm going to break my bond with this original object hello."
+        },
+        {
+            "start": 752.0,
+            "end": 767.0,
+            "text": " I'm going to bind my string variable S to the new object yellow, and this other old object still is in memory somewhere, but it's an entirely different object that I've created here."
+        },
+        {
+            "start": 767.0,
+            "end": 773.0,
+            "text": " Again, might not mean anything right now, but just keep this in the back of your mind. Strings are immutable."
+        },
+        {
+            "start": 773.0,
+            "end": 775.0,
+            "text": " Okay."
+        },
+        {
+            "start": 775.0,
+            "end": 779.0,
+            "text": " All right."
+        },
+        {
+            "start": 779.0,
+            "end": 794.0,
+            "text": " So, the next thing I want to talk about is a little bit of recap of on four loops, and we're going to see how we can apply four loops very easily to write very nice readable code when dealing with strings."
+        },
+        {
+            "start": 794.0,
+            "end": 804.0,
+            "text": " Okay, so remember that four loops had a loop variable, right, my loop variable being this bar here in this particular case, it could be anything you want."
+        },
+        {
+            "start": 804.0,
+            "end": 812.0,
+            "text": " And it's variable in this particular case iterates, iterates over this sequence of numbers, zero one, two, three, four."
+        },
+        {
+            "start": 812.0,
+            "end": 819.0,
+            "text": " So, the very first time through the loop, var has a value of zero, it does the expressions in the loop."
+        },
+        {
+            "start": 819.0,
+            "end": 833.0,
+            "text": " So, as they're done, var takes the value one, it does all the expressions in the loop, and then var takes the value two, and it does that all the way up until zero one two, and the last time it goes around is with var is equal to three."
+        },
+        {
+            "start": 833.0,
+            "end": 844.0,
+            "text": " And remember we said that we can customize our range in order to start from a custom value to end at a different value and to skip certain numbers."
+        },
+        {
+            "start": 844.0,
+            "end": 852.0,
+            "text": " So, so far we've only been using four loops over a sequence of numbers, but actually four loops are a lot more powerful than that."
+        },
+        {
+            "start": 852.0,
+            "end": 861.0,
+            "text": " You can use them to iterate over any sequence of values, not just numbers, but also strings."
+        },
+        {
+            "start": 861.0,
+            "end": 867.0,
+            "text": " So, here are two pieces of code, this one and this one here."
+        },
+        {
+            "start": 867.0,
+            "end": 872.0,
+            "text": " These two pieces of code both do the exact same thing."
+        },
+        {
+            "start": 872.0,
+            "end": 883.0,
+            "text": " To me, possibly to you, this one looks a lot more readable than this one, right? Just set a first glance."
+        },
+        {
+            "start": 883.0,
+            "end": 894.0,
+            "text": " If I were to read this one, just using the keywords and variables here, it sounds like broken English, right?"
+        },
+        {
+            "start": 894.0,
+            "end": 897.0,
+            "text": " But you could decipher what I'm trying to say."
+        },
+        {
+            "start": 897.0,
+            "end": 906.0,
+            "text": " For a chart in a string S, if the chart is equal to I or a chart is equal to you, print there is an I or you."
+        },
+        {
+            "start": 906.0,
+            "end": 911.0,
+            "text": " Okay, sounds weird, but you could probably tell what I was trying to do here."
+        },
+        {
+            "start": 911.0,
+            "end": 917.0,
+            "text": " Whereas up here, it's a little more complicated to tell what I'm doing, right? You have to sort of think about it a little bit."
+        },
+        {
+            "start": 917.0,
+            "end": 931.0,
+            "text": " For some index in this range of numbers zero through the length of the string S, if S, position index is an I or S, position index is a U, print there is an I or U."
+        },
+        {
+            "start": 932.0,
+            "end": 941.0,
+            "text": " Both of these codes just go through the string S, and if it encounters a letter that's an I or U, it's just going to print out the string here."
+        },
+        {
+            "start": 941.0,
+            "end": 948.0,
+            "text": " But this bottom one is a lot more pithonic. It's an actual word created by the Python community."
+        },
+        {
+            "start": 948.0,
+            "end": 955.0,
+            "text": " And it just looks pretty, right? Like you can tell what this code's supposed to do."
+        },
+        {
+            "start": 955.0,
+            "end": 960.0,
+            "text": " Whereas this one is a little bit harder to decipher."
+        },
+        {
+            "start": 961.0,
+            "end": 970.0,
+            "text": " So that's sort of an illustration of a for loop over a sequence of characters, right? So chart is going to be a loop variable still."
+        },
+        {
+            "start": 970.0,
+            "end": 979.0,
+            "text": " And the loop variable instead of getting, instead of iterating over a set of numbers, it's going to iterate over every character in S directly."
+        },
+        {
+            "start": 979.0,
+            "end": 986.0,
+            "text": " And chart is going to be a specific character, right? It's going to be a letter."
+        },
+        {
+            "start": 987.0,
+            "end": 1000.0,
+            "text": " Okay, so here's a more complicated example. I wrote this code a couple years ago, and it was my attempt at creating robot cheerleaders because I needed some motivation."
+        },
+        {
+            "start": 1000.0,
+            "end": 1008.0,
+            "text": " And, and then I googled last night robot cheerleaders and was not disappointed created this jiff looks pretty cool."
+        },
+        {
+            "start": 1008.0,
+            "end": 1012.0,
+            "text": " And it looks like they kind of sold my idea, but that's fine."
+        },
+        {
+            "start": 1012.0,
+            "end": 1018.0,
+            "text": " So let's look at what this code's supposed to do. I'm going to run it."
+        },
+        {
+            "start": 1026.0,
+            "end": 1029.0,
+            "text": " I'm going to run it and then we'll go through it. Okay."
+        },
+        {
+            "start": 1030.0,
+            "end": 1037.0,
+            "text": " So, all right, it prints out. I will cheer for you and to reward you know what? I like robots."
+        },
+        {
+            "start": 1037.0,
+            "end": 1040.0,
+            "text": " So I'll put in robots."
+        },
+        {
+            "start": 1040.0,
+            "end": 1044.0,
+            "text": " How enthusiastic am I about robots? Let's say six."
+        },
+        {
+            "start": 1044.0,
+            "end": 1053.0,
+            "text": " Okay, so what this is going to print is, it's a cheerleader, right? Give me an R, R, give me an O, oh, give me a BB, and so on, and so on."
+        },
+        {
+            "start": 1053.0,
+            "end": 1061.0,
+            "text": " What is that spell? Robots, and it's going to print at six times because I'm six out of ten enthusiastic about robots."
+        },
+        {
+            "start": 1061.0,
+            "end": 1068.0,
+            "text": " Okay, so that's pretty much what that code's supposed to do, and you can write it using what we've learned so far."
+        },
+        {
+            "start": 1068.0,
+            "end": 1077.0,
+            "text": " Now let's go through it a little bit, and I'm going to show you just how easy it is to convert this code using a for loop over characters, right?"
+        },
+        {
+            "start": 1077.0,
+            "end": 1089.0,
+            "text": " Right now what it does is it asks the user for input, so a word and a number, and then it does this thing here, right?"
+        },
+        {
+            "start": 1089.0,
+            "end": 1096.0,
+            "text": " First, it uses a while loop, and second, it uses indexing, okay?"
+        },
+        {
+            "start": 1096.0,
+            "end": 1105.0,
+            "text": " And the tip here that what tips you off that it's using indexing is, right, it's using the square bracket here into the word."
+        },
+        {
+            "start": 1108.0,
+            "end": 1118.0,
+            "text": " And obviously it's using a while loop, and it has to first create a counter, initialize it, and then down here it's going to increment it inside the while loop."
+        },
+        {
+            "start": 1118.0,
+            "end": 1124.0,
+            "text": " If you remember, that's sort of what we need to do for while loops."
+        },
+        {
+            "start": 1124.0,
+            "end": 1136.0,
+            "text": " So it's going to start at zero, and it's just basically going to go through index i is equal to zero, one, two, three, four, which is going to go all the way to the end of the word, whatever the user typed in in this case robots."
+        },
+        {
+            "start": 1136.0,
+            "end": 1140.0,
+            "text": " It's going to get the character at that position, right?"
+        },
+        {
+            "start": 1140.0,
+            "end": 1145.0,
+            "text": " Word at position i is going to be a character."
+        },
+        {
+            "start": 1145.0,
+            "end": 1154.0,
+            "text": " This line here is just sort of for pretty for the cheerleading to make sense."
+        },
+        {
+            "start": 1154.0,
+            "end": 1160.0,
+            "text": " It's just to take care of letters that makes sense to use un, right?"
+        },
+        {
+            "start": 1160.0,
+            "end": 1165.0,
+            "text": " So give me a, b, give me un, b, so give me un, b does not make sense, right?"
+        },
+        {
+            "start": 1165.0,
+            "end": 1179.0,
+            "text": " So that's just taking care of that, and I'm using this in keyword to check whether the character, so the character r, for example, in robots, is inside, unletters."
+        },
+        {
+            "start": 1179.0,
+            "end": 1186.0,
+            "text": " And unletters I have to find up here, which is these are all the letters that makes sense to put an un, before, low letter."
+        },
+        {
+            "start": 1186.0,
+            "end": 1188.0,
+            "text": " Okay?"
+        },
+        {
+            "start": 1188.0,
+            "end": 1194.0,
+            "text": " So give me un, r, for example, here on the right."
+        },
+        {
+            "start": 1195.0,
+            "end": 1204.0,
+            "text": " And so if it makes sense to use un, before the letter use that, and otherwise use just an a."
+        },
+        {
+            "start": 1204.0,
+            "end": 1215.0,
+            "text": " And after I'm done, I say what is that spell, and then it's just a for loop that goes times many times and prints out the word and the exclamation mark."
+        },
+        {
+            "start": 1215.0,
+            "end": 1222.0,
+            "text": " So, um, okay."
+        },
+        {
+            "start": 1222.0,
+            "end": 1232.0,
+            "text": " So this code might have been a little bit more intuitive if I rewrote it or if I originally wrote a written it with a for loop."
+        },
+        {
+            "start": 1232.0,
+            "end": 1234.0,
+            "text": " Okay?"
+        },
+        {
+            "start": 1234.0,
+            "end": 1242.0,
+            "text": " So this part here, right? The while loop and indexing and creating my original counter, we can get rid of that."
+        },
+        {
+            "start": 1242.0,
+            "end": 1251.0,
+            "text": " And we can replace it with this for char in word. Okay? I'm originally using char so I can use char as my loop variable again."
+        },
+        {
+            "start": 1251.0,
+            "end": 1258.0,
+            "text": " And simply I'm just going to iterate over the word itself."
+        },
+        {
+            "start": 1258.0,
+            "end": 1266.0,
+            "text": " So now, instead of having this mess here, I have one liner that says for every character in my word, do all this stuff here, so that remains the same."
+        },
+        {
+            "start": 1266.0,
+            "end": 1273.0,
+            "text": " And then I don't even need to increment a counter variable because I'm not using while loops anymore. I'm just using a for loop."
+        },
+        {
+            "start": 1273.0,
+            "end": 1283.0,
+            "text": " Okay? So the code becomes delete that for char in word and then delete that."
+        },
+        {
+            "start": 1283.0,
+            "end": 1290.0,
+            "text": " And that does the exact same thing. Okay? And it's a lot more readable, right?"
+        },
+        {
+            "start": 1290.0,
+            "end": 1294.0,
+            "text": " All right, so this was our toolbox at the beginning of this course."
+        },
+        {
+            "start": 1294.0,
+            "end": 1302.0,
+            "text": " We are two and a half, I guess, lectures in. These are the things we've added to it. We know integer float, float's bullions."
+        },
+        {
+            "start": 1302.0,
+            "end": 1306.0,
+            "text": " We know a bit of string manipulation, math operations."
+        },
+        {
+            "start": 1306.0,
+            "end": 1311.0,
+            "text": " We added recently these conditionals in branching, right, to write slightly more interesting programs."
+        },
+        {
+            "start": 1311.0,
+            "end": 1316.0,
+            "text": " And now we have loops for and while loops to add interesting and more complicated programs."
+        },
+        {
+            "start": 1317.0,
+            "end": 1322.0,
+            "text": " So with these, the second part of this lecture is going to be looking at three different algorithms."
+        },
+        {
+            "start": 1322.0,
+            "end": 1328.0,
+            "text": " That's the sort of computer science part of this class, interaction to computer science and programming using Python."
+        },
+        {
+            "start": 1328.0,
+            "end": 1334.0,
+            "text": " Don't let the word algorithms scare you, right?"
+        },
+        {
+            "start": 1334.0,
+            "end": 1342.0,
+            "text": " They're not that complicated. You just have to sort of think a little bit about them and you'll be able to get them."
+        },
+        {
+            "start": 1342.0,
+            "end": 1349.0,
+            "text": " Okay, so we're going to look at three algorithms, all in the context of solving one problem, which is finding the cube root."
+        },
+        {
+            "start": 1349.0,
+            "end": 1356.0,
+            "text": " First algorithm is guess and check, then we're going to look at an approximation algorithm and then a bisection search."
+        },
+        {
+            "start": 1356.0,
+            "end": 1359.0,
+            "text": " So the first is the guess and check method."
+        },
+        {
+            "start": 1359.0,
+            "end": 1364.0,
+            "text": " You might have done this in math in high school."
+        },
+        {
+            "start": 1364.0,
+            "end": 1369.0,
+            "text": " The guess and check method is also sometimes called exhaustive enumeration and you'll see why."
+        },
+        {
+            "start": 1369.0,
+            "end": 1373.0,
+            "text": " So given a problem, let's say find the cube root of a number."
+        },
+        {
+            "start": 1373.0,
+            "end": 1378.0,
+            "text": " Let's say you can guess a starting value for a solution."
+        },
+        {
+            "start": 1378.0,
+            "end": 1383.0,
+            "text": " The guess and check method works if you're able to check if your solution is correct."
+        },
+        {
+            "start": 1383.0,
+            "end": 1393.0,
+            "text": " So if your guess is originally zero, you can say is zero cubed equal to the cube of whatever I'm trying to find the cube root of."
+        },
+        {
+            "start": 1393.0,
+            "end": 1397.0,
+            "text": " So if I'm trying to find the cube root of eight is zero cubed equal to eight."
+        },
+        {
+            "start": 1397.0,
+            "end": 1401.0,
+            "text": " No, right? So the solution is not correct."
+        },
+        {
+            "start": 1401.0,
+            "end": 1405.0,
+            "text": " If it's not correct, guess another value, do it systematically."
+        },
+        {
+            "start": 1405.0,
+            "end": 1412.0,
+            "text": " Until you find the solution or you've guessed all of the values, all of the possible values."
+        },
+        {
+            "start": 1412.0,
+            "end": 1416.0,
+            "text": " You've exhausted all of your search space."
+        },
+        {
+            "start": 1416.0,
+            "end": 1421.0,
+            "text": " So here's very simple guess and check code that finds the cube root of a number."
+        },
+        {
+            "start": 1421.0,
+            "end": 1425.0,
+            "text": " So I'm trying to find the cube root of eight, so my cube is eight."
+        },
+        {
+            "start": 1425.0,
+            "end": 1430.0,
+            "text": " I'm going to have a four loop that says I'm going to start from zero."
+        },
+        {
+            "start": 1430.0,
+            "end": 1439.0,
+            "text": " And I'm going to go all the way up to, so I'm going to start from zero and go all the way up to eight."
+        },
+        {
+            "start": 1439.0,
+            "end": 1444.0,
+            "text": " For every one of these numbers, I'm going to say is my guess to the power of three equal to the cube eight."
+        },
+        {
+            "start": 1444.0,
+            "end": 1448.0,
+            "text": " And if it is, I'm going to print out this message."
+        },
+        {
+            "start": 1448.0,
+            "end": 1450.0,
+            "text": " Okay? Pretty simple."
+        },
+        {
+            "start": 1451.0,
+            "end": 1457.0,
+            "text": " However, this code is not very user friendly, right? If the user wants to find the cube root of nine,"
+        },
+        {
+            "start": 1457.0,
+            "end": 1459.0,
+            "text": " they're not going to get any output."
+        },
+        {
+            "start": 1459.0,
+            "end": 1467.0,
+            "text": " Okay? Because we never print anything in the case of the guess not being a perfect cube."
+        },
+        {
+            "start": 1467.0,
+            "end": 1470.0,
+            "text": " Or the cube not being a perfect cube."
+        },
+        {
+            "start": 1470.0,
+            "end": 1477.0,
+            "text": " Okay? So we can modify the code a little bit to add two extra features."
+        },
+        {
+            "start": 1477.0,
+            "end": 1484.0,
+            "text": " Okay? The first is we're going to be able to deal with negative cubes, just kind of cool."
+        },
+        {
+            "start": 1484.0,
+            "end": 1489.0,
+            "text": " And the second is we're going to tell the user if the cube is not a perfect cube."
+        },
+        {
+            "start": 1489.0,
+            "end": 1493.0,
+            "text": " Hey, this cube is not a perfect cube. So we're not going to silently just fail."
+        },
+        {
+            "start": 1493.0,
+            "end": 1498.0,
+            "text": " Because then the user has some sort of feedback on there on their input."
+        },
+        {
+            "start": 1498.0,
+            "end": 1501.0,
+            "text": " So let's step through this code."
+        },
+        {
+            "start": 1501.0,
+            "end": 1506.0,
+            "text": " We have first of all a four loop, just like before."
+        },
+        {
+            "start": 1506.0,
+            "end": 1512.0,
+            "text": " And we're going to go through zero to eight in this case."
+        },
+        {
+            "start": 1512.0,
+            "end": 1520.0,
+            "text": " We're using the absolute value because we might want to find the cube root of negative numbers."
+        },
+        {
+            "start": 1520.0,
+            "end": 1525.0,
+            "text": " First thing we're doing is doing this check here."
+        },
+        {
+            "start": 1525.0,
+            "end": 1533.0,
+            "text": " Instead of guessing if the guess to the power of three is equal to the cube,"
+        },
+        {
+            "start": 1533.0,
+            "end": 1536.0,
+            "text": " we're going to check if it's greater equal to."
+        },
+        {
+            "start": 1536.0,
+            "end": 1539.0,
+            "text": " And we're going to do that for the following reason."
+        },
+        {
+            "start": 1539.0,
+            "end": 1549.0,
+            "text": " So if we're trying to find the cube root of eight, for example, versus a cube root of nine, this is eight and this is nine."
+        },
+        {
+            "start": 1549.0,
+            "end": 1551.0,
+            "text": " Okay? What does this code going to do?"
+        },
+        {
+            "start": 1551.0,
+            "end": 1554.0,
+            "text": " It's going to first guess zero."
+        },
+        {
+            "start": 1554.0,
+            "end": 1558.0,
+            "text": " Zero cube does not greater equal to eight."
+        },
+        {
+            "start": 1558.0,
+            "end": 1562.0,
+            "text": " One cube does not greater equal to eight. Two cube is greater equal to eight."
+        },
+        {
+            "start": 1562.0,
+            "end": 1570.0,
+            "text": " So here, once we've guessed two, we're going to break because we found a number that works."
+        },
+        {
+            "start": 1570.0,
+            "end": 1572.0,
+            "text": " And there's no need to keep looking, right?"
+        },
+        {
+            "start": 1572.0,
+            "end": 1578.0,
+            "text": " Once we found the perfect, the cube root of this number eight, there's no need to keep searching, right?"
+        },
+        {
+            "start": 1578.0,
+            "end": 1583.0,
+            "text": " The remainder three, four, five, six, seven, eight."
+        },
+        {
+            "start": 1583.0,
+            "end": 1586.0,
+            "text": " Sort of the same idea."
+        },
+        {
+            "start": 1586.0,
+            "end": 1590.0,
+            "text": " When we're trying to find the cube root of nine, we're going to start with zero."
+        },
+        {
+            "start": 1590.0,
+            "end": 1594.0,
+            "text": " Zero to power of three is less than nine."
+        },
+        {
+            "start": 1594.0,
+            "end": 1597.0,
+            "text": " One to the power of three is less than nine. Two to the power of three is less than nine."
+        },
+        {
+            "start": 1597.0,
+            "end": 1602.0,
+            "text": " When we get to three to the power of three, that's going to be greater than nine."
+        },
+        {
+            "start": 1602.0,
+            "end": 1612.0,
+            "text": " So this code tells us once we've picked a number that's beyond the logical sort of cubes of,"
+        },
+        {
+            "start": 1612.0,
+            "end": 1622.0,
+            "text": " what's, sorry, once we've picked a number that's beyond the reasonable number of our cube root of our cube, the cube root of our cube,"
+        },
+        {
+            "start": 1622.0,
+            "end": 1627.0,
+            "text": " then we should stop because again, it doesn't make sense to keep searching."
+        },
+        {
+            "start": 1627.0,
+            "end": 1634.0,
+            "text": " Because if three to the power of three is already greater than nine, four to the power of three is also going to be greater than nine and so on."
+        },
+        {
+            "start": 1634.0,
+            "end": 1645.0,
+            "text": " Okay. So once we break here, we either have guess being two or guess being three depending on what cube we're trying to find."
+        },
+        {
+            "start": 1645.0,
+            "end": 1652.0,
+            "text": " And if the guess of the power of three is not equal to the cube, then obviously the cube was not a perfect cube."
+        },
+        {
+            "start": 1652.0,
+            "end": 1658.0,
+            "text": " So that's this case here, if we were looking at three at the cube root of nine."
+        },
+        {
+            "start": 1658.0,
+            "end": 1665.0,
+            "text": " And otherwise this part here just looks at whether we should make it a positive or a negative cube."
+        },
+        {
+            "start": 1665.0,
+            "end": 1678.0,
+            "text": " Okay. So if our original cube was less than zero, then obviously the cube root of a negative number is going to be a negative number and otherwise it's just our guess."
+        },
+        {
+            "start": 1678.0,
+            "end": 1685.0,
+            "text": " Okay. So that's the guess in check method, slightly more feature rich program for guessing the cube root."
+        },
+        {
+            "start": 1685.0,
+            "end": 1693.0,
+            "text": " But that only tells us the cube root of perfect cubes and doesn't really give us anything else, any more information."
+        },
+        {
+            "start": 1693.0,
+            "end": 1701.0,
+            "text": " So sometimes you might want to say, well, I don't care that nine is not a perfect cube, just give me a close enough answer."
+        },
+        {
+            "start": 1701.0,
+            "end": 1705.0,
+            "text": " Okay. So that's where approximate solutions come in."
+        },
+        {
+            "start": 1705.0,
+            "end": 1709.0,
+            "text": " So this is where we're good, we're okay with having a good enough solution."
+        },
+        {
+            "start": 1709.0,
+            "end": 1716.0,
+            "text": " Okay. So in order to do that, we're going to start with a guess and then increment that guess by some small value."
+        },
+        {
+            "start": 1716.0,
+            "end": 1727.0,
+            "text": " Okay. So from zero and start incrementing by 0.001 and just go upwards from there and at some point you might find a good enough solution."
+        },
+        {
+            "start": 1728.0,
+            "end": 1740.0,
+            "text": " In this program we're going to keep guessing as long as we're not close enough and close enough is going to be given by this epsilon value in the program."
+        },
+        {
+            "start": 1740.0,
+            "end": 1753.0,
+            "text": " Okay. So as long as the guess cubed minus the cube so how far away are we from the actual answer is greater than some epsilon, keep guessing, right, because the solution's not good enough."
+        },
+        {
+            "start": 1754.0,
+            "end": 1758.0,
+            "text": " But once this is less than epsilon then we've reached a good enough solution."
+        },
+        {
+            "start": 1758.0,
+            "end": 1766.0,
+            "text": " So two things to note with approximate solutions, right. So you can get more accurate answers if your step size is really really small."
+        },
+        {
+            "start": 1766.0,
+            "end": 1772.0,
+            "text": " If you're recommending by 0.00001 you're going to get a really good approximate solution but your program will be a lot slower."
+        },
+        {
+            "start": 1772.0,
+            "end": 1774.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1775.0,
+            "end": 1779.0,
+            "text": " Same sort of idea with epsilon you can change epsilon."
+        },
+        {
+            "start": 1779.0,
+            "end": 1788.0,
+            "text": " If you change epsilon to be a bigger epsilon, right, you're sacrificing accuracy but you're going to reach a solution a lot faster."
+        },
+        {
+            "start": 1788.0,
+            "end": 1793.0,
+            "text": " So here's the code for the approximate solution of a cube root."
+        },
+        {
+            "start": 1793.0,
+            "end": 1798.0,
+            "text": " You might look intimidating but look almost half this code is just initializing variables."
+        },
+        {
+            "start": 1798.0,
+            "end": 1804.0,
+            "text": " Okay. So we're initializing this is the cube we want to find the cube root of."
+        },
+        {
+            "start": 1804.0,
+            "end": 1807.0,
+            "text": " We pick an epsilon of this. We start with a guess of zero."
+        },
+        {
+            "start": 1807.0,
+            "end": 1817.0,
+            "text": " We start with an increment of 0.001 and just for fun let's keep track of the number of guesses that it takes us to get to the answer."
+        },
+        {
+            "start": 1817.0,
+            "end": 1825.0,
+            "text": " This is similar to the guess and check from before."
+        },
+        {
+            "start": 1825.0,
+            "end": 1829.0,
+            "text": " If or it's not this part is similar to the guess and check from before."
+        },
+        {
+            "start": 1829.0,
+            "end": 1838.0,
+            "text": " So if so we're going to take the guess to the power of 3 minus the cube right so that's how far away are we from the actual answer."
+        },
+        {
+            "start": 1838.0,
+            "end": 1845.0,
+            "text": " And we're going to say if that's not good enough so if we're still greater than or equal to the epsilon then keep guessing."
+        },
+        {
+            "start": 1846.0,
+            "end": 1857.0,
+            "text": " So we're going to be stuck in this loop where we keep guessing values until we've reached a guess that's good enough so until we're small we're less than epsilon."
+        },
+        {
+            "start": 1857.0,
+            "end": 1867.0,
+            "text": " And the way we keep guessing is just with this line right here which says increment by guess by increment by guess by increment by increment and increment being this really small value."
+        },
+        {
+            "start": 1867.0,
+            "end": 1870.0,
+            "text": " That makes sense."
+        },
+        {
+            "start": 1871.0,
+            "end": 1876.0,
+            "text": " So I'm going to keep incrementing my guess by that small value."
+        },
+        {
+            "start": 1876.0,
+            "end": 1888.0,
+            "text": " Before I go on I'm going to run the code and we're going to discover a small issue with it."
+        },
+        {
+            "start": 1888.0,
+            "end": 1892.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1892.0,
+            "end": 1901.0,
+            "text": " So with 27 we're going to run it perfect it took me 300 guesses but 2.999 is close to the cube root of 27."
+        },
+        {
+            "start": 1901.0,
+            "end": 1903.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1903.0,
+            "end": 1907.0,
+            "text": " We can find the cube root of this guy here."
+        },
+        {
+            "start": 1907.0,
+            "end": 1917.0,
+            "text": " And it took me 20,000 guesses but I figured out that 200.999 so 201 is close to the cube root of that large number."
+        },
+        {
+            "start": 1917.0,
+            "end": 1930.0,
+            "text": " And then I should have done this. This is going to be a giveaway guys. Sorry."
+        },
+        {
+            "start": 1930.0,
+            "end": 1940.0,
+            "text": " Then we're going to have let's say I want to try cube of 10,000 so 10,000 is not a perfect cube so we can run the code."
+        },
+        {
+            "start": 1940.0,
+            "end": 1949.0,
+            "text": " And with 8, 1, 2, 0, 6, 0, 1 I had already gotten an answer but with 10,000 I'm not getting an answer yet right."
+        },
+        {
+            "start": 1949.0,
+            "end": 1962.0,
+            "text": " So I'm thinking that there might be something wrong so I'm going to stop my code so I just hit control C because I feel like I've entered an infinite loop and in fact I have."
+        },
+        {
+            "start": 1962.0,
+            "end": 1971.0,
+            "text": " So what ended up happening is this problem here so I'm going to draw something."
+        },
+        {
+            "start": 1971.0,
+            "end": 1983.0,
+            "text": " According to the code, I'm going to start from zero and I'm going to increment right my guesses like that."
+        },
+        {
+            "start": 1983.0,
+            "end": 1988.0,
+            "text": " With every little increment I'm going to make a new guess I'm going to take that guess to the power of three."
+        },
+        {
+            "start": 1988.0,
+            "end": 1996.0,
+            "text": " I'm going to subtract the cube and I'm going to figure out if I'm less than epsilon okay this is the epsilon that I want to be in."
+        },
+        {
+            "start": 1996.0,
+            "end": 2002.0,
+            "text": " Okay this little bit here. So with every new guess I might be maybe."
+        },
+        {
+            "start": 2002.0,
+            "end": 2013.0,
+            "text": " So this is where I want to be right within this little boundary here with every new guess I might be here with the next guess over here I might be here."
+        },
+        {
+            "start": 2013.0,
+            "end": 2028.0,
+            "text": " When I make another guess I might be here so I'm getting close to being with an epsilon but maybe with my next guess I'm going to hop over my epsilon and have made too big of a guess."
+        },
+        {
+            "start": 2028.0,
+            "end": 2036.0,
+            "text": " Okay so just because of the way the numbers right the numbers were chosen in this example just to illustrate this."
+        },
+        {
+            "start": 2036.0,
+            "end": 2052.0,
+            "text": " Using an increment of 0.01 with finding the cube of 10,000 and epsilon of 0.01 it turns out that as I'm doing all these calculations I'm going to skip over this perfect bound this perfect sort of epsilon."
+        },
+        {
+            "start": 2052.0,
+            "end": 2067.0,
+            "text": " So first I'm going to be too small and then I'm going to be too large and once I've become too large or too far away from epsilon the guess is I continue to make are just going to be even even farther away from epsilon."
+        },
+        {
+            "start": 2067.0,
+            "end": 2073.0,
+            "text": " And I'm not going to get to my answer and that's why I've reached an infinite loop in this code."
+        },
+        {
+            "start": 2073.0,
+            "end": 2081.0,
+            "text": " All I'm doing in this code is guessing whether it is checking whether my guess cube minus cube is less epsilon."
+        },
+        {
+            "start": 2081.0,
+            "end": 2089.0,
+            "text": " The only thing I need to do here is sort of add this little clause here that says oh by the way."
+        },
+        {
+            "start": 2089.0,
+            "end": 2094.0,
+            "text": " Also check that I'm less than cube."
+        },
+        {
+            "start": 2094.0,
+            "end": 2104.0,
+            "text": " Because this is just like we did in the very first program when I'm taking I'm checking 0.01.2345678."
+        },
+        {
+            "start": 2104.0,
+            "end": 2110.0,
+            "text": " Right when I'm trying to find the cube root of 8."
+        },
+        {
+            "start": 2111.0,
+            "end": 2114.0,
+            "text": " What, cube root of 8 right."
+        },
+        {
+            "start": 2114.0,
+            "end": 2122.0,
+            "text": " Once I've reached 8 I'm going to stop and it's the same thing here."
+        },
+        {
+            "start": 2122.0,
+            "end": 2135.0,
+            "text": " So I just added this little clause that says well while I'm greater the code epsilon and I'm still less than the actual cube just keeps searching but once I've reached the cube then stop searching."
+        },
+        {
+            "start": 2135.0,
+            "end": 2142.0,
+            "text": " And with 10,000 you can see that I failed to actually find so that's what this part here does."
+        },
+        {
+            "start": 2142.0,
+            "end": 2148.0,
+            "text": " It tells me that I failed to find the cube root with those particular parameters."
+        },
+        {
+            "start": 2148.0,
+            "end": 2151.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2151.0,
+            "end": 2162.0,
+            "text": " Last thing we're going to look at is bisection search and to illustrate this I'm going to need one volunteer and you're going to play game with me in front of the whole class and there will be a price."
+        },
+        {
+            "start": 2162.0,
+            "end": 2164.0,
+            "text": " I'll have to go the hands."
+        },
+        {
+            "start": 2164.0,
+            "end": 2168.0,
+            "text": " In the blue shirt right there."
+        },
+        {
+            "start": 2168.0,
+            "end": 2169.0,
+            "text": " All right cool."
+        },
+        {
+            "start": 2169.0,
+            "end": 2177.0,
+            "text": " So the price is going to be once again this I promise I don't have millions of these Google glasses."
+        },
+        {
+            "start": 2177.0,
+            "end": 2179.0,
+            "text": " I also don't work for Google."
+        },
+        {
+            "start": 2179.0,
+            "end": 2181.0,
+            "text": " I just happen to get a couple."
+        },
+        {
+            "start": 2181.0,
+            "end": 2182.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2182.0,
+            "end": 2184.0,
+            "text": " So the game is this."
+        },
+        {
+            "start": 2184.0,
+            "end": 2189.0,
+            "text": " I'm going to ask you to pick a number of whole number between zero and 100."
+        },
+        {
+            "start": 2189.0,
+            "end": 2190.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2190.0,
+            "end": 2192.0,
+            "text": " And I'm going to try to guess it."
+        },
+        {
+            "start": 2192.0,
+            "end": 2199.0,
+            "text": " And you need to make it hard for me and you may get so hard for me that I cannot guess it within ten guesses."
+        },
+        {
+            "start": 2199.0,
+            "end": 2200.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2200.0,
+            "end": 2205.0,
+            "text": " And if you can do that, if I cannot guess it within ten guesses you get this."
+        },
+        {
+            "start": 2205.0,
+            "end": 2207.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2207.0,
+            "end": 2211.0,
+            "text": " So and I'm going to draw out what I do as we go along."
+        },
+        {
+            "start": 2211.0,
+            "end": 2213.0,
+            "text": " So do you have your number?"
+        },
+        {
+            "start": 2213.0,
+            "end": 2214.0,
+            "text": " Yes."
+        },
+        {
+            "start": 2214.0,
+            "end": 2215.0,
+            "text": " Okay perfect."
+        },
+        {
+            "start": 2216.0,
+            "end": 2217.0,
+            "text": " Let me erase that."
+        },
+        {
+            "start": 2217.0,
+            "end": 2220.0,
+            "text": " Actually I should probably cut that because I'll still use it."
+        },
+        {
+            "start": 2220.0,
+            "end": 2221.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2221.0,
+            "end": 2224.0,
+            "text": " There's the number zero to 100."
+        },
+        {
+            "start": 2224.0,
+            "end": 2225.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2225.0,
+            "end": 2227.0,
+            "text": " Is your number 50?"
+        },
+        {
+            "start": 2227.0,
+            "end": 2228.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2228.0,
+            "end": 2230.0,
+            "text": " 50 was my guess."
+        },
+        {
+            "start": 2230.0,
+            "end": 2232.0,
+            "text": " So I've made one guess."
+        },
+        {
+            "start": 2232.0,
+            "end": 2234.0,
+            "text": " Is your number higher lower than 50?"
+        },
+        {
+            "start": 2234.0,
+            "end": 2235.0,
+            "text": " Higher."
+        },
+        {
+            "start": 2235.0,
+            "end": 2236.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2236.0,
+            "end": 2238.0,
+            "text": " Is your number?"
+        },
+        {
+            "start": 2238.0,
+            "end": 2240.0,
+            "text": " My next guess is going to be 75."
+        },
+        {
+            "start": 2240.0,
+            "end": 2241.0,
+            "text": " And the guess."
+        },
+        {
+            "start": 2241.0,
+            "end": 2244.0,
+            "text": " And the reason I'm guessing 75 is because what's your name?"
+        },
+        {
+            "start": 2244.0,
+            "end": 2246.0,
+            "text": " What's that?"
+        },
+        {
+            "start": 2246.0,
+            "end": 2247.0,
+            "text": " Sophie."
+        },
+        {
+            "start": 2247.0,
+            "end": 2250.0,
+            "text": " Sophie said 50 was too low."
+        },
+        {
+            "start": 2250.0,
+            "end": 2253.0,
+            "text": " So I immediately know that it cannot be any less than 50."
+        },
+        {
+            "start": 2253.0,
+            "end": 2256.0,
+            "text": " So I've already eliminated half of the numbers, right?"
+        },
+        {
+            "start": 2256.0,
+            "end": 2258.0,
+            "text": " So my next guess is 75."
+        },
+        {
+            "start": 2258.0,
+            "end": 2259.0,
+            "text": " Is your number 75?"
+        },
+        {
+            "start": 2259.0,
+            "end": 2260.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2260.0,
+            "end": 2262.0,
+            "text": " Lower is your number lower higher."
+        },
+        {
+            "start": 2262.0,
+            "end": 2263.0,
+            "text": " Higher."
+        },
+        {
+            "start": 2263.0,
+            "end": 2264.0,
+            "text": " Is your."
+        },
+        {
+            "start": 2264.0,
+            "end": 2265.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2265.0,
+            "end": 2268.0,
+            "text": " So since it's higher I'm eliminating this half here."
+        },
+        {
+            "start": 2268.0,
+            "end": 2270.0,
+            "text": " Is your number."
+        },
+        {
+            "start": 2270.0,
+            "end": 2273.0,
+            "text": " So between 75 and 100, oh boy, you're putting me on the spot."
+        },
+        {
+            "start": 2273.0,
+            "end": 2274.0,
+            "text": " What's that?"
+        },
+        {
+            "start": 2274.0,
+            "end": 2275.0,
+            "text": " 87."
+        },
+        {
+            "start": 2275.0,
+            "end": 2276.0,
+            "text": " Thank you."
+        },
+        {
+            "start": 2276.0,
+            "end": 2277.0,
+            "text": " 87."
+        },
+        {
+            "start": 2277.0,
+            "end": 2278.0,
+            "text": " Higher."
+        },
+        {
+            "start": 2278.0,
+            "end": 2279.0,
+            "text": " Lower."
+        },
+        {
+            "start": 2279.0,
+            "end": 2280.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2280.0,
+            "end": 2287.0,
+            "text": " So since it's lower I'm eliminating that half."
+        },
+        {
+            "start": 2287.0,
+            "end": 2291.0,
+            "text": " Is your number 81?"
+        },
+        {
+            "start": 2291.0,
+            "end": 2292.0,
+            "text": " Higher."
+        },
+        {
+            "start": 2292.0,
+            "end": 2293.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2293.0,
+            "end": 2296.0,
+            "text": " So she said lower."
+        },
+        {
+            "start": 2296.0,
+            "end": 2299.0,
+            "text": " So I'm eliminating that half."
+        },
+        {
+            "start": 2299.0,
+            "end": 2302.0,
+            "text": " Is your number 78?"
+        },
+        {
+            "start": 2303.0,
+            "end": 2305.0,
+            "text": " Boy, that's really hard."
+        },
+        {
+            "start": 2305.0,
+            "end": 2306.0,
+            "text": " 78."
+        },
+        {
+            "start": 2306.0,
+            "end": 2307.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2307.0,
+            "end": 2310.0,
+            "text": " Higher lower."
+        },
+        {
+            "start": 2310.0,
+            "end": 2312.0,
+            "text": " Is your number 76?"
+        },
+        {
+            "start": 2312.0,
+            "end": 2313.0,
+            "text": " Yeah."
+        },
+        {
+            "start": 2313.0,
+            "end": 2314.0,
+            "text": " All right."
+        },
+        {
+            "start": 2314.0,
+            "end": 2315.0,
+            "text": " Perfect."
+        },
+        {
+            "start": 2315.0,
+            "end": 2316.0,
+            "text": " 76 was the number."
+        },
+        {
+            "start": 2316.0,
+            "end": 2318.0,
+            "text": " So how many guesses have I made?"
+        },
+        {
+            "start": 2318.0,
+            "end": 2323.0,
+            "text": " One, two, three, four, five, six."
+        },
+        {
+            "start": 2323.0,
+            "end": 2324.0,
+            "text": " I made six guesses."
+        },
+        {
+            "start": 2324.0,
+            "end": 2327.0,
+            "text": " So I did get it under."
+        },
+        {
+            "start": 2327.0,
+            "end": 2328.0,
+            "text": " Under 10."
+        },
+        {
+            "start": 2328.0,
+            "end": 2329.0,
+            "text": " But you know what?"
+        },
+        {
+            "start": 2329.0,
+            "end": 2330.0,
+            "text": " The game was rigged."
+        },
+        {
+            "start": 2330.0,
+            "end": 2333.0,
+            "text": " So you get, see you get the prize anyway."
+        },
+        {
+            "start": 2333.0,
+            "end": 2334.0,
+            "text": " Just because I've been between."
+        },
+        {
+            "start": 2334.0,
+            "end": 2335.0,
+            "text": " Here you go."
+        },
+        {
+            "start": 2335.0,
+            "end": 2336.0,
+            "text": " Thank you."
+        },
+        {
+            "start": 2336.0,
+            "end": 2338.0,
+            "text": " All right."
+        },
+        {
+            "start": 2338.0,
+            "end": 2344.0,
+            "text": " So notice in my section search, what I did was I eliminated half the search space, right?"
+        },
+        {
+            "start": 2344.0,
+            "end": 2347.0,
+            "text": " With every guess, I said, well, she said it's higher lower."
+        },
+        {
+            "start": 2347.0,
+            "end": 2350.0,
+            "text": " So I definitely cannot be in the other search space, right?"
+        },
+        {
+            "start": 2350.0,
+            "end": 2354.0,
+            "text": " If I was doing approximate solution or in this case, guess and check, I would be,"
+        },
+        {
+            "start": 2354.0,
+            "end": 2357.0,
+            "text": " I would be asking Sophie is your number zero."
+        },
+        {
+            "start": 2358.0,
+            "end": 2361.0,
+            "text": " So I would be similar to three, four and so on, right?"
+        },
+        {
+            "start": 2361.0,
+            "end": 2367.0,
+            "text": " So with guess and check, it would have taken me 76 guesses to get to the number,"
+        },
+        {
+            "start": 2367.0,
+            "end": 2375.0,
+            "text": " whereas with this bisection search that I just did, it only took me six, right?"
+        },
+        {
+            "start": 2375.0,
+            "end": 2376.0,
+            "text": " Is that cool?"
+        },
+        {
+            "start": 2376.0,
+            "end": 2384.0,
+            "text": " So that means that the larger the space actually is that I need to search?"
+        },
+        {
+            "start": 2384.0,
+            "end": 2388.0,
+            "text": " to use bisection of this bisection search method."
+        },
+        {
+            "start": 2388.0,
+            "end": 2391.0,
+            "text": " So that's basically what I'm illustrating here."
+        },
+        {
+            "start": 2391.0,
+            "end": 2394.0,
+            "text": " So we have our original search space."
+        },
+        {
+            "start": 2394.0,
+            "end": 2398.0,
+            "text": " We're going to choose a guess halfway and eliminate half of the guesses."
+        },
+        {
+            "start": 2398.0,
+            "end": 2401.0,
+            "text": " Then we're going to choose and look in the remaining interval."
+        },
+        {
+            "start": 2401.0,
+            "end": 2405.0,
+            "text": " Eliminate half the guesses and so on and so on."
+        },
+        {
+            "start": 2407.0,
+            "end": 2412.0,
+            "text": " Okay. So then this is the code for bisection search."
+        },
+        {
+            "start": 2414.0,
+            "end": 2416.0,
+            "text": " It also looks intimidating but it's not so bad."
+        },
+        {
+            "start": 2416.0,
+            "end": 2419.0,
+            "text": " So our initializing a bunch of stuff up here."
+        },
+        {
+            "start": 2419.0,
+            "end": 2422.0,
+            "text": " Most important thing is we're initializing our first of all."
+        },
+        {
+            "start": 2422.0,
+            "end": 2426.0,
+            "text": " This high and this low boundaries."
+        },
+        {
+            "start": 2426.0,
+            "end": 2432.0,
+            "text": " Okay. So with the guessing game, the low boundary was zero and the high boundary was 100."
+        },
+        {
+            "start": 2432.0,
+            "end": 2434.0,
+            "text": " Right."
+        },
+        {
+            "start": 2434.0,
+            "end": 2438.0,
+            "text": " When we're looking at the cube root, the low boundary is going to be zero."
+        },
+        {
+            "start": 2438.0,
+            "end": 2441.0,
+            "text": " And the high boundary is going to be just my cube, right."
+        },
+        {
+            "start": 2441.0,
+            "end": 2447.0,
+            "text": " Because the cube, because a guess to the power of 3 cannot be any greater than cube."
+        },
+        {
+            "start": 2447.0,
+            "end": 2451.0,
+            "text": " And then just going to do the same procedure that I did the guessing game,"
+        },
+        {
+            "start": 2451.0,
+            "end": 2456.0,
+            "text": " which is I'm going to make my guess be halfway in between."
+        },
+        {
+            "start": 2456.0,
+            "end": 2460.0,
+            "text": " So with this guessing game, I had to sort of choose if there were three numbers."
+        },
+        {
+            "start": 2460.0,
+            "end": 2464.0,
+            "text": " If there were four numbers in between, you know, should I go higher or lower?"
+        },
+        {
+            "start": 2464.0,
+            "end": 2468.0,
+            "text": " But when we're doing bisection, bisection search, here we don't care about that."
+        },
+        {
+            "start": 2468.0,
+            "end": 2476.0,
+            "text": " We're just going to do floating point division because we want decimal numbers."
+        },
+        {
+            "start": 2476.0,
+            "end": 2480.0,
+            "text": " Okay. So I have a low boundary and a high boundary."
+        },
+        {
+            "start": 2480.0,
+            "end": 2484.0,
+            "text": " And I figured out my halfway point."
+        },
+        {
+            "start": 2484.0,
+            "end": 2487.0,
+            "text": " Then I have this while we're here."
+        },
+        {
+            "start": 2487.0,
+            "end": 2491.0,
+            "text": " While we're similar to the approximation method,"
+        },
+        {
+            "start": 2492.0,
+            "end": 2497.0,
+            "text": " where as long as I'm not, as long as I don't have a guess that's good enough."
+        },
+        {
+            "start": 2497.0,
+            "end": 2500.0,
+            "text": " So this depicted by this greater equal to epsilon."
+        },
+        {
+            "start": 2500.0,
+            "end": 2504.0,
+            "text": " As long as my guess is not good enough, I'm going to keep guessing."
+        },
+        {
+            "start": 2504.0,
+            "end": 2506.0,
+            "text": " Okay. That's what this while we're saying."
+        },
+        {
+            "start": 2506.0,
+            "end": 2510.0,
+            "text": " So if the guess, the power of 3 minus cube is not good enough, keep guessing."
+        },
+        {
+            "start": 2510.0,
+            "end": 2517.0,
+            "text": " And the way I keep guessing is, this part here says,"
+        },
+        {
+            "start": 2518.0,
+            "end": 2521.0,
+            "text": " my guess was too low."
+        },
+        {
+            "start": 2521.0,
+            "end": 2525.0,
+            "text": " So if my guess was too low, set the low boundary to be the guess, right?"
+        },
+        {
+            "start": 2525.0,
+            "end": 2530.0,
+            "text": " Because I don't care about all of the other numbers that are much lower than me."
+        },
+        {
+            "start": 2530.0,
+            "end": 2535.0,
+            "text": " So set the low to be the guess. That's what that line's doing."
+        },
+        {
+            "start": 2535.0,
+            "end": 2538.0,
+            "text": " And otherwise my guess was too high."
+        },
+        {
+            "start": 2538.0,
+            "end": 2542.0,
+            "text": " That's what this else is doing. So set the high to be the guess."
+        },
+        {
+            "start": 2542.0,
+            "end": 2545.0,
+            "text": " Because I don't care about numbers any higher than my guess."
+        },
+        {
+            "start": 2546.0,
+            "end": 2550.0,
+            "text": " Okay. Once I have these new boundaries, I make another guess."
+        },
+        {
+            "start": 2550.0,
+            "end": 2554.0,
+            "text": " Again, halfway in between the new boundary points."
+        },
+        {
+            "start": 2554.0,
+            "end": 2558.0,
+            "text": " Okay. So essentially I'm just having my interval with every single guess."
+        },
+        {
+            "start": 2558.0,
+            "end": 2560.0,
+            "text": " Okay. And that's what the while I'm doing."
+        },
+        {
+            "start": 2560.0,
+            "end": 2564.0,
+            "text": " And then I print out their meaning part."
+        },
+        {
+            "start": 2564.0,
+            "end": 2567.0,
+            "text": " So notice the search space, right?"
+        },
+        {
+            "start": 2567.0,
+            "end": 2572.0,
+            "text": " Originally being n, we're having it with each guess."
+        },
+        {
+            "start": 2572.0,
+            "end": 2575.0,
+            "text": " So the first guess divides it by two. Second guess divides it by four."
+        },
+        {
+            "start": 2575.0,
+            "end": 2579.0,
+            "text": " And so on. So by the time we get to the cave guess,"
+        },
+        {
+            "start": 2579.0,
+            "end": 2584.0,
+            "text": " and over two k, right? The cave guess, let's say that's the actual answer we're interested in."
+        },
+        {
+            "start": 2584.0,
+            "end": 2587.0,
+            "text": " There's only one value in that little interval."
+        },
+        {
+            "start": 2587.0,
+            "end": 2589.0,
+            "text": " And that's the answer we want."
+        },
+        {
+            "start": 2589.0,
+            "end": 2592.0,
+            "text": " So two to the k is equal to n."
+        },
+        {
+            "start": 2592.0,
+            "end": 2595.0,
+            "text": " And then how many guess did we make?"
+        },
+        {
+            "start": 2595.0,
+            "end": 2599.0,
+            "text": " k is equal to log base two of n."
+        },
+        {
+            "start": 2600.0,
+            "end": 2603.0,
+            "text": " So when we were playing the guessing game of a hundred, right?"
+        },
+        {
+            "start": 2603.0,
+            "end": 2605.0,
+            "text": " My n was a hundred."
+        },
+        {
+            "start": 2605.0,
+            "end": 2609.0,
+            "text": " log base two of a hundred is six point something, I think."
+        },
+        {
+            "start": 2609.0,
+            "end": 2614.0,
+            "text": " So in fact, I could have said if I don't guess it within seven guesses,"
+        },
+        {
+            "start": 2614.0,
+            "end": 2616.0,
+            "text": " you would have won as well."
+        },
+        {
+            "start": 2616.0,
+            "end": 2619.0,
+            "text": " So that's why the game was raked, right?"
+        },
+        {
+            "start": 2619.0,
+            "end": 2624.0,
+            "text": " So the guess, notice it converges on the order of log base n,"
+        },
+        {
+            "start": 2624.0,
+            "end": 2626.0,
+            "text": " instead of just linearly in terms of n."
+        },
+        {
+            "start": 2626.0,
+            "end": 2628.0,
+            "text": " So that's why it's so powerful."
+        },
+        {
+            "start": 2629.0,
+            "end": 2634.0,
+            "text": " One last thing I want to mention is the code I showed only works for positive cubes."
+        },
+        {
+            "start": 2634.0,
+            "end": 2638.0,
+            "text": " And that's because of the following."
+        },
+        {
+            "start": 2638.0,
+            "end": 2641.0,
+            "text": " So I have this zero and one."
+        },
+        {
+            "start": 2641.0,
+            "end": 2644.0,
+            "text": " Let's say I'm trying to find the cube root of zero point five."
+        },
+        {
+            "start": 2644.0,
+            "end": 2648.0,
+            "text": " When I first set my initial boundaries, my low is this one."
+        },
+        {
+            "start": 2648.0,
+            "end": 2651.0,
+            "text": " And my high is this one, right?"
+        },
+        {
+            "start": 2651.0,
+            "end": 2653.0,
+            "text": " But what's the cube root of zero point five?"
+        },
+        {
+            "start": 2653.0,
+            "end": 2656.0,
+            "text": " Is it within this boundary or is it outside this boundary?"
+        },
+        {
+            "start": 2656.0,
+            "end": 2657.0,
+            "text": " I heard outside."
+        },
+        {
+            "start": 2657.0,
+            "end": 2658.0,
+            "text": " It's like 0.7 something."
+        },
+        {
+            "start": 2658.0,
+            "end": 2659.0,
+            "text": " So it's out here."
+        },
+        {
+            "start": 2659.0,
+            "end": 2665.0,
+            "text": " So with this particular code, I'm going to be having my interval in between those numbers."
+        },
+        {
+            "start": 2665.0,
+            "end": 2674.0,
+            "text": " But I'll never get to an answer because the actual cube root of 0.5 or numbers less than one is going to be outside that boundary."
+        },
+        {
+            "start": 2674.0,
+            "end": 2678.0,
+            "text": " So there's a small change you can make to the program, which will fix that."
+        },
+        {
+            "start": 2678.0,
+            "end": 2683.0,
+            "text": " And that's in the code I didn't put it in, but it's a very small change, a small if statement."
+        },
+        {
+            "start": 2683.0,
+            "end": 2686.0,
+            "text": " So that's it."
+        },
+        {
+            "start": 2686.0,
+            "end": 2689.0,
+            "text": " All right."
+        },
+        {
+            "start": 2689.0,
+            "end": 2690.0,
+            "text": " Thank you."
+        },
+        {
+            "start": 2690.0,
+            "end": 2700.0,
+            "text": " Thank you."
+        }
+    ]
+}

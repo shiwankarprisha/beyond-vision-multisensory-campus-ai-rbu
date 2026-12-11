@@ -1,0 +1,3090 @@
+{
+    "text": " The following content is provided under a Creative Commons license. Your support will help MIT OpenCourseWare continue to offer high-quality educational resources for free. To make a donation or view additional materials from hundreds of MIT courses, visit MIT OpenCourseWare at ocw.mit.edu. Alright, let's begin. So as I mentioned before, this lecture will be recorded for ocw. So again, in future lectures, if you don't want to have the back of your head show up, just don't sit in this front area here. So first of all, why would I crowd you guys? We're finally in 2610, 6.1, made it big, huh? So, good afternoon and welcome to the very first class of 6.1 and also 600 this semester. So my name is Anna Bell, first name Anna, last name Bell. I'm a lecturer in the EECS department. And I'll be giving some of the lectures for today, along with later on in the term professor at Crimson, who's sitting right down there. We'll be giving some of the lectures as well. Okay, so today we're going to go over some just basic administrative, a little bit of course information. And then we're going to talk a little bit about what is computation. So we'll discuss that at a very high level what computers do, just to make sure we're all on the same page. And then we're going to dive right into Python basics. We're going to talk a little bit about mathematical operations. You can do with Python. And then we're going to talk about Python variables and types. So as I mentioned in my introductory email, all the slides and code that I'll talk about during lectures will be up before lecture. So I highly encourage you to download them. And to have them open, we're going to go through some in class exercises, which we'll be available on the slides. And it's fun to do. And it's also great if you could take notes on the code just so you just refuse your reference. It's true. This is a really fast-paced course. And we ramp up really quickly. So we do want to position you to succeed in this course. So as I was writing this, I was trying to think about when I was first starting a program, you know, what helped me get through my first very first programming course. And this is really like a good list. So the first thing was I just read the piece that as soon as they came out, made sure that the terminology kind of just sunk in. And then during lectures, you know, if the lecture was talking about something that, you know, suddenly I remembered, oh, I saw that word in the piece that I didn't know what it was. Well, hey, now I know what it is, right? So just give it a read. You don't need to start it. Um, if you're new to programming, I think the keyword is practice. So it's like math, you know, or reading the more you practice, the better you get at it. You're not going to absorb programming, but I'm watching me write programs because I already know how to program, right? You guys need to practice. So download the code before lecture, follow along, whatever I type. You guys can type. And I think also one of the big things is if you're new to programming, you're kind of afraid that you're going to break your computer, right? And you can't really do that just by running an account and typing in some commands. So don't be afraid to just type some stuff in and see what it does. Worst case, you just restart the computer, right? So yeah. Um, yeah. So that's probably the big thing, right there. I should probably highlight it, but don't be afraid. Great. So this is pretty much a roadmap of all of six triple one or six hundred. As I've just explained it. So there's three big things we want you to get out of this course. Okay. The first thing is the knowledge of concepts, which is pretty much true of any class that you'll take, right? Class will teach you something through lectures, exams will test how much you know. This is a class in programming, right? The other thing we need you to get out of it is programming skills. And the last thing, and I think this is what makes this class really great, is we teach you how to solve problems. And we do that through the p-sets. So that's really how I feel the roadmap of this course looks like. And underlying all of these is just practice. So you have to just type some stuff away and code a lot. And you'll succeed in this course, I think. Okay. So what are the things we're going to learn in this class? I feel like the things we're going to learn in this class can be divided into basically three different sections. So the first one is related to these first two items here. So it's really about learning how to program. So learning how to program is part of it is figuring out what objects to create. You'll learn about these later. How do you represent knowledge with data structures? That's sort of the broad term for that. And then as you're writing programs, you need to programs aren't just linear. Sometimes programs jump around. They make decisions. There's some control flow to programs. So that's what the second line is going to be about. The second big part of this course is a little bit more abstract. And it deals with how do you write good code? Good style. Code that's readable. So when you write code, you want to write it such that. You're in big company. Other people will read it. Other people will use it. So it has to be readable and understandable by others. So to that end, you need to write code that's well organized, modular, easy to understand. And not only that, not only will your code be read by other people, but next year. Maybe you'll take another course and you'll want to look back at some of the problems that's you wrote in this class. You kind of want to be able to reread your code, right? If it's a big mess, you might not be able to understand or re-understand what you were doing. So reading readable code and organizing code is also a big part. And the last section is going to deal with. So the first two are actually part of the programming in introduction to programming in computer science and Python. And the last one deals mostly with the computer science part in introduction to programming in computer science and computer science. So we're going to talk about once you've learned how to write programs in Python, how do you compare programs in Python? How do you know that one program is better than the other? How do you know that one program is more efficient than the other? How do you know that one algorithm is better than the other? So that's what we're going to talk about in the last part of the course. Okay, so that's all for the sort of administrative part of the course. So let's start by talking at a high level what does a computer do? So fundamentally, it does two things. One performs calculation. And it performs a lot of calculations. So I computers these days are really, really fast. A billion calculations per second is probably not far off. It performs these calculations and it has to store them somewhere, right? Stores them in computer memory. So a computer also has to remember results. And these days it's not uncommon to find computers with hundreds of gigabytes of storage. Okay. So the kinds of calculations that computers do there are two kinds. So one are calculations that are built into the language. So these are the very low level types of calculations. Things like addition, subtraction, multiplication and so on. And once you have a language that has these sort of primitive calculation types, you as a programmer can put these types together and then define your own calculations. Okay, and create new types of calculations. And the computer will be able to perform those as well. Okay. And I think one thing I want to stress and we're going to come back to this again during this entire lecture actually is computers only know what you tell them. Okay. Computers only do what you tell them to do. They're not magical. They don't have a mind. They just know how to perform calculations really, really quickly. But you have to tell them what calculations to do. Okay. Okay. Computers don't know anything. All right. We've come to that. So let's go into the types of knowledge. Okay. The first type of knowledge is declarative knowledge. And those are things like statements of fact. Okay. And this is where my email came into play. If you read it all the way to the bottom, you would have entered a raffle. Okay. So statement of fact for today's lecture is someone will win a prize before classes. And the prize was a Google cardboard. Right. Google state of the art. Virtual reality glasses and they have the right here. Okay. Yay. Okay. I delivered on my promise. Okay. So that's a statement of fact. But if you support 10 times a machine. Okay. I don't know anything except what you tell me. So I don't know. I know that you tell me the statement. And I'm like, okay. But how is someone going to win a Google cardboard before classes? Right. That's where imperative knowledge comes in. So imperative knowledge is the recipe or the how to or the sequence of steps. Okay. Sorry. That's just my funny for that one. So the sequence of steps is the imperative knowledge. So if I'm a machine. You need to tell me how that someone will win a Google cardboard before class. Right. So if I follow these steps then technically I should I should reach a conclusion. Okay. So step one. I think we've already done that. Whoever wanted to sign up had signed up. So now I'm going to open my IDE. So I'm just basically being a machine and following the steps that you've told me. So the IDE that we're using in this class is called anaconda. I'm just going to scroll down to the bottom. Okay. Hopefully you've installed it in problem set zero. So I've opened my IDE. I'm going to follow the next set of instructions. I'm going to choose a random number between the first and the end responder. Okay. Now I'm going to actually use Python to do this. And this is also an example of how just like a really simple task in your life. You can use computers or programming to do that. Because if I choose a random number it might be bias because for example I might like the number eight. So to choose a random number I'm going to go and say, okay, where's the list of responders? It starts at 15. Actually it starts at 16 because that's me. Okay. So we're going to choose a random number between 16 and the end person to 66. Oh, we just got, oh, okay. Okay. Okay. I'm going to cut it off right here. Okay. Okay. 16 and 271. Perfect. Okay. So I'm going to choose a random number. So I'm going to go to my IDE and you don't need to know how to do this yet. But by the end of this class you will. So I'm just going to use Python. I'm just going to get the random number package. That's going to get me a random number. So I'm going to say random dot random dot random. And I'm going to choose a random number between 16 and 272. Okay. 75. Okay. Great. So I chose a random number and I'm going to find the number in the responders' sheet. What was the number again? Sorry. 75. Okay. Up we go. There we go. Lauren. ZOV. Yeah. Nice. You're here. Awesome. All right. So that's an example of me being a machine. And also at the same time using Python in just my everyday life, just lecturing just to find a random number. So just try to use Python wherever you can and that just gives you practice. Okay. So that was fun. But we're at a my T. We're at my T students, right. And we love numbers here at MIT. Right. So here's a numerical example for that shows the difference between declarative and imperative knowledge. So I want to find the square of, so an example of declarative knowledge is the square of a number X is Y, such that Y times Y is equal to X. Okay. That's just a statement of fact. It's true. So we're going to have to find the square of a number X. Let's say X is originally 16. So if a computer follows this algorithm, it's going to start with the guess G. Let's say three. Right. We're trying to find the square of 16. We're going to have a different example of the same thing. So we're going to have a different example of the same thing. So we're going to have a different example of the same thing. Right. We're trying to find the square of 16. We're going to calculate G times G is nine. Right. And we're going to ask, is if G times G is close enough to X, then stop and say G is the answer. I'm not really happy with nine being really close to 16. Right. So I'm going to say, I'm not stopping here. I'm going to keep going. Okay. So if it's not close enough, then I'm going to make a new guess by averaging G and X over G. So that's X over G here, and that's the average over there. Okay. And the new average is going to be my new guess. Okay. And that's what it says. And then the last step is using the new guess, repeat the process. So then we go back to the beginning and repeat the whole process over and over again. Okay. And that's what the rest of the rows does. And you keep doing this until you decide that you're close enough. Okay. So then, so what we saw for the imperative knowledge in the previous numerical example was the recipe, right, for how to find the spirit of X. So what were the three parts to the recipe? One was a simple sequence of steps, right? There were four steps pretty much. The other was a flow of control. So there were parts where we made decisions, right? Are we close enough? There were parts where we repeated some steps. So at the end, we said repeat steps 1, 2, 3. So that's the flow of control. And the last part of the recipe was a way to stop. You don't want a program that keeps going and going. Or for a recipe, you don't want to keep baking bread forever, right? You want to stop at some point. Like 10 bread's enough, right? Okay. So you have to have a way of stopping. Okay. And in the previous example, the way of stopping was that we decided we were close enough. Close enough was maybe being within 0.01, 0.001, whatever you pick. So this recipe is therefore an algorithm, right? If you're assigned a speak, it's going to be an algorithm. Okay. And that's what we're going to learn about in this class. Okay. So we're dealing with computers and we actually want to capture a recipe inside a computer, a computer being a mechanical process. And historically there were two ways of, sorry, there were two different types of computers. Okay. So originally there were these things called six program computers. And I'm old enough to have used something like this where there's just numbers and plus minus multiplication, divide and equal. But calculators, these days are real lot more complicated. But way back then, an example of a fixed program computer is this calculator. It only knows how to do addition multiplication, subtraction division. If you want to plot something, you can't, if you want to go on the internet, check, you know, set email with it, you can't. It could only do this one thing. Okay. And if you wanted to create a machine that did another thing, then you'd have to create another fixed program computer. That did a completely separate task. Okay. So that's not very great. So that's when stored program computers came into play. And these were machines that could store a sequence of instructions. And these machines could execute the sequence of instructions. And you could change the sequence of instructions and execute a different sequence of instructions. So you could do different tasks in the same machine. And that's the computer as we know at these days. So the central processing unit is where all of these decisions get made. And these are all the peripherals. So the basic machine architecture, so at the heart of every computer, there's just this basic architecture in it contains, I guess, four main parts. So the first is the memory. And put an output is the other one. The ALU is where all of the operations are done. And the operations that the ALU can do are these really primitive operations, subtractions and so on. So what the memory contains is a bunch of data. And your sequence of instructions. Okay. So interacting with the arithmetic logic unit is the control unit. And the control unit contains one program counter. So when you load a sequence of instructions, the program counter starts at the first sequence. It gets what the first starts at the sequence at the first instruction. It gets what the instruction is and it sends it to the ALU. The ALU asks, what are we doing operations on here? What's happening? So it might get some data. If you're adding two numbers, it might get two numbers from memory. It might do some operations and it might store data back into memory. Okay. And after it's done, the ALU is going to go back. And the program counter is going to increase by one, which means that we're going to go to the next sequence in the instruction set. Okay. And it just goes linearly in instruction by instruction. There might be one in one particular instruction that does some sort of test. It's going to say, is this particular value greater or equal to the same as this other particular value? So that's a test, an example of a test. And the test is going to be either return, something either return true or false. And depending on the result of that test, you might either go to the next instruction, or you might set the program counter to go all the way back to the beginning and so on. So you're not just sort of linearly stepping through all the instructions. There might be some control flow involved, where you might skip an instruction or start from the beginning or so on. And after you're done, when you finished executing the last instruction, then you might output something. So that's really the basic way that a computer works. So just to recap, you have the stored program computer that contains these sequences of instructions. The primitive operations that it can do are addition subtraction logic operations, tests, which are something equal to something else, something less than and so on, and moving data, storing data, moving data around and things like that. And the interpreter goes through every instructions, every instruction and decides whether you're going to go to the next instruction. Skip instructions or repeat instructions and so on. Okay, so we've talked about primitives. And in fact, the Alan Turing was a really great computer scientist. He showed that you can compute anything using the six primitives. And the six primitives were our move left, move right, read right, scan, and do nothing. So using those six instructions and the piece of tape, he showed that you can compute anything. And using those six instructions programming languages came about that created a more convenient set of primitives. So you don't have to program only these six commands. And one interesting thing, or one really important thing that came about from this from these six primitives is that if you can compute something in Python, let's say, if you write a program that computes something in Python, then theory you can write a program that computes the exact same thing in any other language. Okay, and that's a really powerful statement. Okay. Think about that today when you review your slides. Think about that again, and that's really powerful. So once you set up your set of primitives, you can set of primitives for particular language. Okay. You can start creating expressions. And these expressions are going to be combinations of the primitives in the programming language. And the expressions are going to have some value, and they're going to have some meaning in the programming language. So let's do a little bit of a parallel with English, just so you see what I mean. So in English, the primitive constructs are going to be words. There's a lot of words in the English language. Python, there are primitives, but there aren't as many of them. So there are floats, booleans. These are numbers, strings, and simple operators like addition, subtraction, and so on. Okay. So we have primitive constructs. Using these primitive constructs, we can start creating in English phrases, right? Sentences. And the same in programming languages. So in English, we can say something like cat dog boy. Okay. That, we say, is not syntactically valid. So that's bad syntax, right? That's down, down, down. That doesn't make sense. What does have good syntax in English is noun verb. Now, so cat hugs boy is syntactically valid. Similarly, in a programming language, something like this, and in Python, in this case, a word, and then number five doesn't really make sense. It's not syntactically valid. But something like operator, operand, operator is okay. So once you've created these phrases, or these expressions that are syntactically valid, you have to think about the static semantics of your phrase. Okay, of your expression. So for example in English, IR hungry is good syntax, okay? But it's kind of weird to say, right? We have a pronoun of verb and magic to answer. Which doesn't really make sense, right? I am hungry as, is better. So this is statically similar. This does not have good static semantics. Similarly in programming languages, and you'll get the hang of this, the more you do it. Something like this, 3.2 times 5 is okay. But what does it mean, right? What's the meaning to have a word added to the number, to a number? There's no meaning behind that, right? It's syntax is okay, because you have operator operand operator, but it doesn't really make sense to add a number to a word, for example. So once you have created these expressions that are syntactically correct and statically correct, in English, for example, you think about the semantics. So that's the meaning of the phrase. And in English, you can actually have more than one meaning to an entire phrase. Okay? So in this case, flying planes are dangerous. Or flying planes can be dangerous. Can have two meanings is the act of flying a plane is dangerous, or the plane that is in the air is dangerous. Right? And this might be a cuter example. This reading lamp hasn't uttered a word since I bought it. What's going on? Right? So that's two meanings, right? So that's not the word reading lamp. In programming, so that's an English, in English, you can have a sentence that has more than one meaning. That's syntactically correct, then statically correct. But in programming languages, the program that you write, set of instructions that you write, only has one meaning. So remember, we're coming back to the fact that the computer only does what you tell it to do. Okay? It's not going to suddenly decide to add another variable for some reason. It's just going to execute whatever statements you put up. Okay? So in programming languages, there's only one meaning, but the problem come, the problem that comes into play in programming languages is it's not the meaning that you might have intended as the programmer. Okay? So that's where things can go wrong. And there's going to be a lecture on debugging a little bit later in the course. But this is here just to tell you that if you see an error pop up in your program, it's just some text that says error notes some, for example, if we do something like this. This is syntactically correct. In correct syntactically incorrect, see? There's some angry text right here, right? What is going on? The more you program, the more you'll get the hang of reading these errors, but this is basically telling me this, this, the line that I wrote is syntactically incorrect. Okay? And it's pointing me to the exact line and says this is wrong. So I can go back and fix it as a programmer. Okay? So syntact's errors are actually really easily caught by Python. Static semantic errors, so that was an example of syntax error. Static semantic errors can also be caught by Python as long as if your program has some decisions to make, as long as you've gone down the branch where the, where the static semantic error happens. And this is probably going to be the most frustrating one, especially as you're starting out. The program might do something different than what you expected it to do, right? And that's not because the program suddenly, you know, for example, you expected the program to give you an output of zero for a certain test case and the output that you got was 10, right? Well, the program didn't suddenly decide to change its answer to 10. It just did executed the program that you wrote, right? So that's the case where the program gave you a difference or the expected. The program's like crash, which means they stop running. That's okay. Just go back to your code and figure out what was wrong. And another example of different meaning than what you intended was maybe the program will stop. It's also okay. There are ways to stop it besides restarting the computer. Okay. So then Python programs are going to be sequences of definitions and commands. We're going to have expressions that are going to be evaluated. Okay. And commands that tell the interpreter to do something. So if you've done promised that zero, you'll see that you can type commands directly in the shell here, which is the part on the right, where I did some really simple things, two plus four. Or you can type commands up and here on the left hand side and then run your program. Notice that, well, we'll talk about this. I won't talk about this now, but these are on the right hand side. Typically, you write very simple commands just if you're testing something out. And on the left hand side here in the editor, you write more lines and more complicated programs. Okay. So now we're going to start talking about Python. And in Python, we're going to come back to this. Everything is an object. And Python programs manipulate these data objects. All objects and Python are going to have a type. And the type is going to tell Python the kinds of operations that you can do on these objects. So if an object is the number five, for example, you can add the number to another number, subtract the number, take it to the power of something and so on. More as a more general example, for example, I am a human, so that's my type. And I can walk speaking, listen, etc. Chubaka is going to be a type woiki, right? So you can walk, do that sound that I can't do, right? So we can do that, but I can't. I'm not even going to try and so on. Okay. So once you have these Python objects, everything is an object and Python. There are actually two types of objects. One are scalar objects. So that means these are very basic objects and Python from which everything can be made. Okay. So these are scalar objects. They can't be subdivided. The other type of object is a non-scaler object. And these are objects that have some internal structure. So for example, the number five is a scalar object because it can't be subdivided. But a list of numbers, for example, 5678 is going to be a non-scaler object because you can subdivid it. You can find parts parts to it. It's made up of a sequence of numbers, right? So here's the list of all of the scalar objects in Python. We have integers. For example, all of the whole numbers floats, which are all of the decimal number, anything with a decimal. Booles are Boolands. There's only two values to the Boolands. That's true and false. Note the capitalization, capital T and capital F. And this other thing called non-type and special. It has only one value called none. It represents the absence of a type. And it sometimes comes in handy for some programs. If you want to find the type of an object, you can use this special command called type. And then in the parentheses, you put down what you want to find the type of. Okay. So you can write into the shell type of 5. And the shell will tell you that's an integer. If you happen to want to convert between two different types, Python allows you to do that. And to do that, you use this. You put the type that you want to convert to right before the object that you want to convert to. So float three will convert the integer three to the float three point zero. And similarly, you can convert any float into an integer and converting to an integer just trunk gates. So it just takes away the decimal and whatever's after it, it does not round and keeps just the integer part. Okay. So for this slide, I'm going to talk about it. But if you'd like, go to if you have this slide up, go to this exercise. And after I'm done talking about this slide, we'll see what people think for that exercise. Okay. So one of the most important things that you can do in programming in basically any programming in Python is also to print things out. So printing out is how you interact with the user. Okay. So to print things out, you use the print command. So if you're in the shell, if you simply type three plus two, you do see a value here five, right? But that's not actually printing something out. And that becomes apparent when you actually type things into the editor. So if you just do three plus two and you run the program, that's this lagoon button here. You see on the right hand side here, it ran my program, but it didn't actually print anything. If you type this into the console, it does show you this value, but that's just sort of like, peaking into the value for you as just for you as a programmer. Okay. It's not actually printing it out to anyone. If you want to print something out, you have to use the print statement like that. So in this case, this is actually going to print this number five to the console. So that's basically what I says. So out just tells you it's an interaction within the shell only. It's not interacting with anyone else. And if you don't have any of that, that means it got printed out to the console. All right. So we talked a little bit about objects. Once you have objects, you can combine objects and operators to form these expressions. And each expression is going to have value. So an expression evaluates to a value. Okay. And the syntax one expression is going to be object operator object like that. And these are some operators you can do on instant floats. So there's the typical ones, addition, subtraction, multiplication, and division. If for the first three you have the answer that you get, the type of the answer that you get is going to depend on the type of your variables. So if both of the variables of the operands are integers, then the result you're going to get is of type integer. But if at least one of them is a float, then the result you're going to get is a float. Divisions a little bit special in that no matter what the operands are, the result is always going to be a float. Okay. The other operations you can do on these are also useful is are the remainder. So the percent sign. If you use the percent sign between two operands, that's going to give you the remainder when you divide i by j. And raising something to the power of something else is using the star star operator. And i star star star j is going to take i to the power of j. Okay. So these operations have the typical precedents that you might expect in math, for example. And if you'd like to put precedents towards some other operations, you can use parentheses to do that. Okay. All right. Okay. So we have ways of creating expressions and we have operations we can do on on on objects. But what's going to be useful is to be able to save values to some name. And the name is going to be something that you can you pick. And it should be a descriptive name. And when you save the value to a name, you're going to be able to access that value later on in your program. Okay. And that's very useful. So to save a value to a variable name, use the equal sign. And the equal sign is the assignment. So it assigns the right hand side, which is a value to the left hand side, which is going to be a variable name. So in this case, I signed the float 3.1459 to the variable pi. And in the second line, I'm going to take this expression 22 divided by 7. So I'm going to evaluate it. It's going to come up with some decimal number. And I'm going to save it into the variable pi underscore of props. Okay. Values are stored in memory. And this assignment in Python, we save the assignment binds the name to the value. So when you use that name later on in your program, you're going to be referring to the value in memory. And if you ever want to refer to the value later on in your code, you just simply type the name of the variable that you've assigned it to. So why do we want to give names to the expressions? Well, you want to reuse the names, right instead of the values. And it makes your code look a lot nicer. So this is a piece of code that calculates the area of a circle. And notice I've assigned a variable pi to 3.149159. I've assigned another variable called radius to be 2.2. And then later on in my code, I have another line that says area. This is another variable is equal to this is an assignment to this expression. And this expression is just going to is referring to these variable names pi and radius. And it's going to look up their values in memory and it's going to replace these variable names with those values and it's going to do the calculation for me. And in the end, this whole expression is going to be replaced by one number and that's going to be the float. Okay. Here's another exercise while I'm talking about the slide. I do want to make a note about programming versus math. So in math, you're often presented with sort of a problem that's a software x. x plus y is equal to something something, software x for example. That's coming back to the fact that computers can't, don't know what to do with that. Computers need to be told what to do. So in programming, if you want to solve for x, you need to tell the computer exactly how to solve for x. You need to figure out what formula you need to give the computer in order to be able to solve for x. Okay. So that means always in programming, the right hand side is going to be an expression. It's something that's going to be evaluated to a value. And the left hand side is always a variable. So it's going to be an assignment. So the equal sign is not, is not like in math, right, where you can have a lot of things to the left and a lot of things to the right of the equal sign. There's only one thing to the left of the equal sign and that's going to be a variable. And the equal sign stands for an assignment. So we've created expressions and we have these assignments. You can re-bind variable names using new assignment statements. Okay. So let's look at an example for that. Let's say this is our memory. Okay. Let's look at, let's type back in the example with finding the radius. Okay. So let's say pi is equal to 3.14. So in memory we're going to create this value 3.14. We're going to bind it to the variable name pi. Okay. Next line. Radius is equal to 2.2. In memory we're creating this variable, this value 2.2, and we're going to bind it to the variable name pi radius. Okay. Then we have this expression here. It's going to substitute the values for pi from memory and the value for radius from memory. It's going to calculate this value that this expression evaluates to. It's going to pop that into the memory and it's going to assign, because we're using the equal sign. It's going to assign that value to that variable area. Okay. So now let's say we rebind the that we rebind radius to be something else. So radius is already in is being is bound to the value 2.2. But when we do this line radius is equal to radius plus one, we're going to take away the binding to 2.2. We're going to make do this calculation. The new values 3.2, and we're going to bind that, that value to that same variable. So in memory notice we're still going to have this value 2.2 floating around. But we've lost sort of the handle for it. Okay. There's no way to get it back. So it's kind of just in memory sitting there. At some point it might get collected by what they call the garbage collector in Python and retrieve. These sort of lost values and it'll reuse them for new values and things like that. But radius now points to the new value. Okay. So we can never get back to point 2. And that's it. Okay. The value of area, notice this is very important. The value of area did not change. Okay. And it did not change because these are all the instructions we told the computer to do. Okay. We told, we just told it to change radius to be radius plus one. We never told it to recalculate the value of area. If I copied that line down here, then the value of area would change. But we never told it to do that. Right. So the computer only does what we tell it to do. That's the last thing. Next lecture we're going to talk about adding control flow to our programs. So how do you tell the computer to do one thing or another? All right.",
+    "segments": [
+        {
+            "start": 0.0,
+            "end": 4.0,
+            "text": " The following content is provided under a Creative Commons license."
+        },
+        {
+            "start": 4.0,
+            "end": 10.0,
+            "text": " Your support will help MIT OpenCourseWare continue to offer high-quality educational resources for free."
+        },
+        {
+            "start": 10.0,
+            "end": 20.0,
+            "text": " To make a donation or view additional materials from hundreds of MIT courses, visit MIT OpenCourseWare at ocw.mit.edu."
+        },
+        {
+            "start": 30.0,
+            "end": 32.0,
+            "text": " Alright, let's begin."
+        },
+        {
+            "start": 32.0,
+            "end": 37.0,
+            "text": " So as I mentioned before, this lecture will be recorded for ocw."
+        },
+        {
+            "start": 37.0,
+            "end": 44.0,
+            "text": " So again, in future lectures, if you don't want to have the back of your head show up, just don't sit in this front area here."
+        },
+        {
+            "start": 44.0,
+            "end": 46.0,
+            "text": " So first of all, why would I crowd you guys?"
+        },
+        {
+            "start": 46.0,
+            "end": 51.0,
+            "text": " We're finally in 2610, 6.1, made it big, huh?"
+        },
+        {
+            "start": 51.0,
+            "end": 58.0,
+            "text": " So, good afternoon and welcome to the very first class of 6.1 and also 600 this semester."
+        },
+        {
+            "start": 58.0,
+            "end": 63.0,
+            "text": " So my name is Anna Bell, first name Anna, last name Bell."
+        },
+        {
+            "start": 63.0,
+            "end": 66.0,
+            "text": " I'm a lecturer in the EECS department."
+        },
+        {
+            "start": 66.0,
+            "end": 74.0,
+            "text": " And I'll be giving some of the lectures for today, along with later on in the term professor at Crimson, who's sitting right down there."
+        },
+        {
+            "start": 74.0,
+            "end": 76.0,
+            "text": " We'll be giving some of the lectures as well."
+        },
+        {
+            "start": 76.0,
+            "end": 83.0,
+            "text": " Okay, so today we're going to go over some just basic administrative, a little bit of course information."
+        },
+        {
+            "start": 83.0,
+            "end": 86.0,
+            "text": " And then we're going to talk a little bit about what is computation."
+        },
+        {
+            "start": 86.0,
+            "end": 91.0,
+            "text": " So we'll discuss that at a very high level what computers do, just to make sure we're all on the same page."
+        },
+        {
+            "start": 91.0,
+            "end": 94.0,
+            "text": " And then we're going to dive right into Python basics."
+        },
+        {
+            "start": 94.0,
+            "end": 96.0,
+            "text": " We're going to talk a little bit about mathematical operations."
+        },
+        {
+            "start": 96.0,
+            "end": 98.0,
+            "text": " You can do with Python."
+        },
+        {
+            "start": 98.0,
+            "end": 101.0,
+            "text": " And then we're going to talk about Python variables and types."
+        },
+        {
+            "start": 101.0,
+            "end": 107.0,
+            "text": " So as I mentioned in my introductory email, all the slides and code that I'll talk about during lectures will be up before lecture."
+        },
+        {
+            "start": 107.0,
+            "end": 110.0,
+            "text": " So I highly encourage you to download them."
+        },
+        {
+            "start": 110.0,
+            "end": 117.0,
+            "text": " And to have them open, we're going to go through some in class exercises, which we'll be available on the slides."
+        },
+        {
+            "start": 117.0,
+            "end": 119.0,
+            "text": " And it's fun to do."
+        },
+        {
+            "start": 119.0,
+            "end": 128.0,
+            "text": " And it's also great if you could take notes on the code just so you just refuse your reference."
+        },
+        {
+            "start": 128.0,
+            "end": 130.0,
+            "text": " It's true."
+        },
+        {
+            "start": 130.0,
+            "end": 132.0,
+            "text": " This is a really fast-paced course."
+        },
+        {
+            "start": 132.0,
+            "end": 134.0,
+            "text": " And we ramp up really quickly."
+        },
+        {
+            "start": 134.0,
+            "end": 137.0,
+            "text": " So we do want to position you to succeed in this course."
+        },
+        {
+            "start": 138.0,
+            "end": 142.0,
+            "text": " So as I was writing this, I was trying to think about when I was first starting a program,"
+        },
+        {
+            "start": 142.0,
+            "end": 146.0,
+            "text": " you know, what helped me get through my first very first programming course."
+        },
+        {
+            "start": 146.0,
+            "end": 149.0,
+            "text": " And this is really like a good list."
+        },
+        {
+            "start": 149.0,
+            "end": 153.0,
+            "text": " So the first thing was I just read the piece that as soon as they came out,"
+        },
+        {
+            "start": 153.0,
+            "end": 157.0,
+            "text": " made sure that the terminology kind of just sunk in."
+        },
+        {
+            "start": 157.0,
+            "end": 162.0,
+            "text": " And then during lectures, you know, if the lecture was talking about something that,"
+        },
+        {
+            "start": 162.0,
+            "end": 165.0,
+            "text": " you know, suddenly I remembered, oh, I saw that word in the piece that I didn't know what it was."
+        },
+        {
+            "start": 165.0,
+            "end": 167.0,
+            "text": " Well, hey, now I know what it is, right?"
+        },
+        {
+            "start": 167.0,
+            "end": 168.0,
+            "text": " So just give it a read."
+        },
+        {
+            "start": 168.0,
+            "end": 170.0,
+            "text": " You don't need to start it."
+        },
+        {
+            "start": 170.0,
+            "end": 174.0,
+            "text": " Um, if you're new to programming, I think the keyword is practice."
+        },
+        {
+            "start": 174.0,
+            "end": 180.0,
+            "text": " So it's like math, you know, or reading the more you practice, the better you get at it."
+        },
+        {
+            "start": 180.0,
+            "end": 185.0,
+            "text": " You're not going to absorb programming, but I'm watching me write programs because I already know how to program, right?"
+        },
+        {
+            "start": 185.0,
+            "end": 187.0,
+            "text": " You guys need to practice."
+        },
+        {
+            "start": 187.0,
+            "end": 191.0,
+            "text": " So download the code before lecture, follow along, whatever I type."
+        },
+        {
+            "start": 191.0,
+            "end": 192.0,
+            "text": " You guys can type."
+        },
+        {
+            "start": 192.0,
+            "end": 199.0,
+            "text": " And I think also one of the big things is if you're new to programming, you're kind of afraid that you're going to break your computer, right?"
+        },
+        {
+            "start": 199.0,
+            "end": 206.0,
+            "text": " And you can't really do that just by running an account and typing in some commands."
+        },
+        {
+            "start": 206.0,
+            "end": 209.0,
+            "text": " So don't be afraid to just type some stuff in and see what it does."
+        },
+        {
+            "start": 209.0,
+            "end": 212.0,
+            "text": " Worst case, you just restart the computer, right?"
+        },
+        {
+            "start": 212.0,
+            "end": 215.0,
+            "text": " So yeah."
+        },
+        {
+            "start": 215.0,
+            "end": 216.0,
+            "text": " Um, yeah."
+        },
+        {
+            "start": 216.0,
+            "end": 218.0,
+            "text": " So that's probably the big thing, right there."
+        },
+        {
+            "start": 218.0,
+            "end": 221.0,
+            "text": " I should probably highlight it, but don't be afraid."
+        },
+        {
+            "start": 221.0,
+            "end": 226.0,
+            "text": " Great. So this is pretty much a roadmap of all of six triple one or six hundred."
+        },
+        {
+            "start": 226.0,
+            "end": 231.0,
+            "text": " As I've just explained it. So there's three big things we want you to get out of this course."
+        },
+        {
+            "start": 231.0,
+            "end": 237.0,
+            "text": " Okay. The first thing is the knowledge of concepts, which is pretty much true of any class that you'll take, right?"
+        },
+        {
+            "start": 237.0,
+            "end": 242.0,
+            "text": " Class will teach you something through lectures, exams will test how much you know."
+        },
+        {
+            "start": 242.0,
+            "end": 245.0,
+            "text": " This is a class in programming, right?"
+        },
+        {
+            "start": 245.0,
+            "end": 250.0,
+            "text": " The other thing we need you to get out of it is programming skills."
+        },
+        {
+            "start": 250.0,
+            "end": 255.0,
+            "text": " And the last thing, and I think this is what makes this class really great, is we teach you how to solve problems."
+        },
+        {
+            "start": 255.0,
+            "end": 258.0,
+            "text": " And we do that through the p-sets."
+        },
+        {
+            "start": 258.0,
+            "end": 261.0,
+            "text": " So that's really how I feel the roadmap of this course looks like."
+        },
+        {
+            "start": 261.0,
+            "end": 264.0,
+            "text": " And underlying all of these is just practice."
+        },
+        {
+            "start": 264.0,
+            "end": 269.0,
+            "text": " So you have to just type some stuff away and code a lot."
+        },
+        {
+            "start": 269.0,
+            "end": 273.0,
+            "text": " And you'll succeed in this course, I think."
+        },
+        {
+            "start": 273.0,
+            "end": 275.0,
+            "text": " Okay."
+        },
+        {
+            "start": 275.0,
+            "end": 278.0,
+            "text": " So what are the things we're going to learn in this class?"
+        },
+        {
+            "start": 278.0,
+            "end": 284.0,
+            "text": " I feel like the things we're going to learn in this class can be divided into basically three different sections."
+        },
+        {
+            "start": 284.0,
+            "end": 289.0,
+            "text": " So the first one is related to these first two items here."
+        },
+        {
+            "start": 289.0,
+            "end": 292.0,
+            "text": " So it's really about learning how to program."
+        },
+        {
+            "start": 292.0,
+            "end": 298.0,
+            "text": " So learning how to program is part of it is figuring out what objects to create."
+        },
+        {
+            "start": 298.0,
+            "end": 300.0,
+            "text": " You'll learn about these later."
+        },
+        {
+            "start": 300.0,
+            "end": 304.0,
+            "text": " How do you represent knowledge with data structures? That's sort of the broad term for that."
+        },
+        {
+            "start": 304.0,
+            "end": 308.0,
+            "text": " And then as you're writing programs, you need to programs aren't just linear."
+        },
+        {
+            "start": 308.0,
+            "end": 310.0,
+            "text": " Sometimes programs jump around. They make decisions."
+        },
+        {
+            "start": 310.0,
+            "end": 313.0,
+            "text": " There's some control flow to programs."
+        },
+        {
+            "start": 313.0,
+            "end": 317.0,
+            "text": " So that's what the second line is going to be about."
+        },
+        {
+            "start": 317.0,
+            "end": 323.0,
+            "text": " The second big part of this course is a little bit more abstract."
+        },
+        {
+            "start": 323.0,
+            "end": 328.0,
+            "text": " And it deals with how do you write good code? Good style."
+        },
+        {
+            "start": 328.0,
+            "end": 330.0,
+            "text": " Code that's readable."
+        },
+        {
+            "start": 330.0,
+            "end": 333.0,
+            "text": " So when you write code, you want to write it such that."
+        },
+        {
+            "start": 333.0,
+            "end": 337.0,
+            "text": " You're in big company. Other people will read it. Other people will use it."
+        },
+        {
+            "start": 337.0,
+            "end": 340.0,
+            "text": " So it has to be readable and understandable by others."
+        },
+        {
+            "start": 340.0,
+            "end": 347.0,
+            "text": " So to that end, you need to write code that's well organized, modular, easy to understand."
+        },
+        {
+            "start": 347.0,
+            "end": 353.0,
+            "text": " And not only that, not only will your code be read by other people, but next year."
+        },
+        {
+            "start": 353.0,
+            "end": 358.0,
+            "text": " Maybe you'll take another course and you'll want to look back at some of the problems that's you wrote in this class."
+        },
+        {
+            "start": 358.0,
+            "end": 366.0,
+            "text": " You kind of want to be able to reread your code, right? If it's a big mess, you might not be able to understand or re-understand what you were doing."
+        },
+        {
+            "start": 366.0,
+            "end": 370.0,
+            "text": " So reading readable code and organizing code is also a big part."
+        },
+        {
+            "start": 370.0,
+            "end": 374.0,
+            "text": " And the last section is going to deal with."
+        },
+        {
+            "start": 374.0,
+            "end": 381.0,
+            "text": " So the first two are actually part of the programming in introduction to programming in computer science and Python."
+        },
+        {
+            "start": 381.0,
+            "end": 387.0,
+            "text": " And the last one deals mostly with the computer science part in introduction to programming in computer science and computer science."
+        },
+        {
+            "start": 387.0,
+            "end": 395.0,
+            "text": " So we're going to talk about once you've learned how to write programs in Python, how do you compare programs in Python?"
+        },
+        {
+            "start": 395.0,
+            "end": 401.0,
+            "text": " How do you know that one program is better than the other? How do you know that one program is more efficient than the other?"
+        },
+        {
+            "start": 401.0,
+            "end": 405.0,
+            "text": " How do you know that one algorithm is better than the other?"
+        },
+        {
+            "start": 405.0,
+            "end": 409.0,
+            "text": " So that's what we're going to talk about in the last part of the course."
+        },
+        {
+            "start": 409.0,
+            "end": 419.0,
+            "text": " Okay, so that's all for the sort of administrative part of the course. So let's start by talking at a high level what does a computer do?"
+        },
+        {
+            "start": 419.0,
+            "end": 423.0,
+            "text": " So fundamentally, it does two things."
+        },
+        {
+            "start": 423.0,
+            "end": 425.0,
+            "text": " One performs calculation."
+        },
+        {
+            "start": 425.0,
+            "end": 427.0,
+            "text": " And it performs a lot of calculations."
+        },
+        {
+            "start": 427.0,
+            "end": 429.0,
+            "text": " So I computers these days are really, really fast."
+        },
+        {
+            "start": 429.0,
+            "end": 435.0,
+            "text": " A billion calculations per second is probably not far off."
+        },
+        {
+            "start": 435.0,
+            "end": 439.0,
+            "text": " It performs these calculations and it has to store them somewhere, right?"
+        },
+        {
+            "start": 439.0,
+            "end": 441.0,
+            "text": " Stores them in computer memory."
+        },
+        {
+            "start": 441.0,
+            "end": 444.0,
+            "text": " So a computer also has to remember results."
+        },
+        {
+            "start": 444.0,
+            "end": 449.0,
+            "text": " And these days it's not uncommon to find computers with hundreds of gigabytes of storage."
+        },
+        {
+            "start": 449.0,
+            "end": 455.0,
+            "text": " Okay. So the kinds of calculations that computers do there are two kinds."
+        },
+        {
+            "start": 455.0,
+            "end": 460.0,
+            "text": " So one are calculations that are built into the language. So these are the very low level types of calculations."
+        },
+        {
+            "start": 460.0,
+            "end": 464.0,
+            "text": " Things like addition, subtraction, multiplication and so on."
+        },
+        {
+            "start": 464.0,
+            "end": 472.0,
+            "text": " And once you have a language that has these sort of primitive calculation types,"
+        },
+        {
+            "start": 472.0,
+            "end": 477.0,
+            "text": " you as a programmer can put these types together and then define your own calculations."
+        },
+        {
+            "start": 477.0,
+            "end": 480.0,
+            "text": " Okay, and create new types of calculations."
+        },
+        {
+            "start": 480.0,
+            "end": 483.0,
+            "text": " And the computer will be able to perform those as well."
+        },
+        {
+            "start": 483.0,
+            "end": 484.0,
+            "text": " Okay."
+        },
+        {
+            "start": 484.0,
+            "end": 492.0,
+            "text": " And I think one thing I want to stress and we're going to come back to this again during this entire lecture actually"
+        },
+        {
+            "start": 492.0,
+            "end": 495.0,
+            "text": " is computers only know what you tell them."
+        },
+        {
+            "start": 495.0,
+            "end": 496.0,
+            "text": " Okay."
+        },
+        {
+            "start": 496.0,
+            "end": 498.0,
+            "text": " Computers only do what you tell them to do."
+        },
+        {
+            "start": 498.0,
+            "end": 500.0,
+            "text": " They're not magical."
+        },
+        {
+            "start": 500.0,
+            "end": 502.0,
+            "text": " They don't have a mind."
+        },
+        {
+            "start": 502.0,
+            "end": 506.0,
+            "text": " They just know how to perform calculations really, really quickly."
+        },
+        {
+            "start": 506.0,
+            "end": 510.0,
+            "text": " But you have to tell them what calculations to do."
+        },
+        {
+            "start": 510.0,
+            "end": 511.0,
+            "text": " Okay."
+        },
+        {
+            "start": 511.0,
+            "end": 512.0,
+            "text": " Okay."
+        },
+        {
+            "start": 513.0,
+            "end": 514.0,
+            "text": " Computers don't know anything."
+        },
+        {
+            "start": 514.0,
+            "end": 515.0,
+            "text": " All right."
+        },
+        {
+            "start": 515.0,
+            "end": 516.0,
+            "text": " We've come to that."
+        },
+        {
+            "start": 516.0,
+            "end": 522.0,
+            "text": " So let's go into the types of knowledge."
+        },
+        {
+            "start": 522.0,
+            "end": 524.0,
+            "text": " Okay."
+        },
+        {
+            "start": 524.0,
+            "end": 527.0,
+            "text": " The first type of knowledge is declarative knowledge."
+        },
+        {
+            "start": 527.0,
+            "end": 530.0,
+            "text": " And those are things like statements of fact."
+        },
+        {
+            "start": 530.0,
+            "end": 533.0,
+            "text": " Okay. And this is where my email came into play."
+        },
+        {
+            "start": 533.0,
+            "end": 537.0,
+            "text": " If you read it all the way to the bottom, you would have entered a raffle."
+        },
+        {
+            "start": 537.0,
+            "end": 538.0,
+            "text": " Okay."
+        },
+        {
+            "start": 538.0,
+            "end": 543.0,
+            "text": " So statement of fact for today's lecture is someone will win a prize before classes."
+        },
+        {
+            "start": 543.0,
+            "end": 546.0,
+            "text": " And the prize was a Google cardboard."
+        },
+        {
+            "start": 546.0,
+            "end": 547.0,
+            "text": " Right."
+        },
+        {
+            "start": 547.0,
+            "end": 548.0,
+            "text": " Google state of the art."
+        },
+        {
+            "start": 548.0,
+            "end": 551.0,
+            "text": " Virtual reality glasses and they have the right here."
+        },
+        {
+            "start": 551.0,
+            "end": 554.0,
+            "text": " Okay."
+        },
+        {
+            "start": 554.0,
+            "end": 555.0,
+            "text": " Yay."
+        },
+        {
+            "start": 555.0,
+            "end": 556.0,
+            "text": " Okay."
+        },
+        {
+            "start": 556.0,
+            "end": 557.0,
+            "text": " I delivered on my promise."
+        },
+        {
+            "start": 557.0,
+            "end": 558.0,
+            "text": " Okay."
+        },
+        {
+            "start": 558.0,
+            "end": 560.0,
+            "text": " So that's a statement of fact."
+        },
+        {
+            "start": 560.0,
+            "end": 562.0,
+            "text": " But if you support 10 times a machine."
+        },
+        {
+            "start": 562.0,
+            "end": 563.0,
+            "text": " Okay."
+        },
+        {
+            "start": 563.0,
+            "end": 566.0,
+            "text": " I don't know anything except what you tell me."
+        },
+        {
+            "start": 566.0,
+            "end": 568.0,
+            "text": " So I don't know."
+        },
+        {
+            "start": 568.0,
+            "end": 570.0,
+            "text": " I know that you tell me the statement."
+        },
+        {
+            "start": 570.0,
+            "end": 571.0,
+            "text": " And I'm like, okay."
+        },
+        {
+            "start": 571.0,
+            "end": 575.0,
+            "text": " But how is someone going to win a Google cardboard before classes?"
+        },
+        {
+            "start": 575.0,
+            "end": 576.0,
+            "text": " Right."
+        },
+        {
+            "start": 576.0,
+            "end": 577.0,
+            "text": " That's where imperative knowledge comes in."
+        },
+        {
+            "start": 577.0,
+            "end": 581.0,
+            "text": " So imperative knowledge is the recipe or the how to or the sequence of steps."
+        },
+        {
+            "start": 581.0,
+            "end": 582.0,
+            "text": " Okay."
+        },
+        {
+            "start": 582.0,
+            "end": 583.0,
+            "text": " Sorry."
+        },
+        {
+            "start": 583.0,
+            "end": 586.0,
+            "text": " That's just my funny for that one."
+        },
+        {
+            "start": 586.0,
+            "end": 593.0,
+            "text": " So the sequence of steps is the imperative knowledge."
+        },
+        {
+            "start": 593.0,
+            "end": 596.0,
+            "text": " So if I'm a machine."
+        },
+        {
+            "start": 596.0,
+            "end": 600.0,
+            "text": " You need to tell me how that someone will win a Google cardboard before class."
+        },
+        {
+            "start": 600.0,
+            "end": 601.0,
+            "text": " Right."
+        },
+        {
+            "start": 601.0,
+            "end": 605.0,
+            "text": " So if I follow these steps then technically I should I should reach a conclusion."
+        },
+        {
+            "start": 605.0,
+            "end": 606.0,
+            "text": " Okay."
+        },
+        {
+            "start": 606.0,
+            "end": 607.0,
+            "text": " So step one."
+        },
+        {
+            "start": 607.0,
+            "end": 608.0,
+            "text": " I think we've already done that."
+        },
+        {
+            "start": 608.0,
+            "end": 611.0,
+            "text": " Whoever wanted to sign up had signed up."
+        },
+        {
+            "start": 611.0,
+            "end": 613.0,
+            "text": " So now I'm going to open my IDE."
+        },
+        {
+            "start": 613.0,
+            "end": 617.0,
+            "text": " So I'm just basically being a machine and following the steps that you've told me."
+        },
+        {
+            "start": 617.0,
+            "end": 621.0,
+            "text": " So the IDE that we're using in this class is called anaconda."
+        },
+        {
+            "start": 622.0,
+            "end": 624.0,
+            "text": " I'm just going to scroll down to the bottom."
+        },
+        {
+            "start": 624.0,
+            "end": 625.0,
+            "text": " Okay."
+        },
+        {
+            "start": 625.0,
+            "end": 628.0,
+            "text": " Hopefully you've installed it in problem set zero."
+        },
+        {
+            "start": 628.0,
+            "end": 630.0,
+            "text": " So I've opened my IDE."
+        },
+        {
+            "start": 630.0,
+            "end": 634.0,
+            "text": " I'm going to follow the next set of instructions."
+        },
+        {
+            "start": 634.0,
+            "end": 638.0,
+            "text": " I'm going to choose a random number between the first and the end responder."
+        },
+        {
+            "start": 638.0,
+            "end": 639.0,
+            "text": " Okay."
+        },
+        {
+            "start": 639.0,
+            "end": 642.0,
+            "text": " Now I'm going to actually use Python to do this."
+        },
+        {
+            "start": 642.0,
+            "end": 646.0,
+            "text": " And this is also an example of how just like a really simple task in your life."
+        },
+        {
+            "start": 646.0,
+            "end": 648.0,
+            "text": " You can use computers or programming to do that."
+        },
+        {
+            "start": 648.0,
+            "end": 653.0,
+            "text": " Because if I choose a random number it might be bias because for example I might like the number eight."
+        },
+        {
+            "start": 653.0,
+            "end": 658.0,
+            "text": " So to choose a random number I'm going to go and say, okay, where's the list of responders?"
+        },
+        {
+            "start": 658.0,
+            "end": 659.0,
+            "text": " It starts at 15."
+        },
+        {
+            "start": 659.0,
+            "end": 662.0,
+            "text": " Actually it starts at 16 because that's me."
+        },
+        {
+            "start": 662.0,
+            "end": 663.0,
+            "text": " Okay."
+        },
+        {
+            "start": 663.0,
+            "end": 669.0,
+            "text": " So we're going to choose a random number between 16 and the end person to 66."
+        },
+        {
+            "start": 669.0,
+            "end": 672.0,
+            "text": " Oh, we just got, oh, okay."
+        },
+        {
+            "start": 672.0,
+            "end": 673.0,
+            "text": " Okay."
+        },
+        {
+            "start": 673.0,
+            "end": 674.0,
+            "text": " Okay."
+        },
+        {
+            "start": 674.0,
+            "end": 675.0,
+            "text": " I'm going to cut it off right here."
+        },
+        {
+            "start": 675.0,
+            "end": 676.0,
+            "text": " Okay."
+        },
+        {
+            "start": 676.0,
+            "end": 677.0,
+            "text": " Okay."
+        },
+        {
+            "start": 677.0,
+            "end": 678.0,
+            "text": " 16 and 271."
+        },
+        {
+            "start": 678.0,
+            "end": 679.0,
+            "text": " Perfect."
+        },
+        {
+            "start": 679.0,
+            "end": 680.0,
+            "text": " Okay."
+        },
+        {
+            "start": 680.0,
+            "end": 681.0,
+            "text": " So I'm going to choose a random number."
+        },
+        {
+            "start": 681.0,
+            "end": 684.0,
+            "text": " So I'm going to go to my IDE and you don't need to know how to do this yet."
+        },
+        {
+            "start": 684.0,
+            "end": 686.0,
+            "text": " But by the end of this class you will."
+        },
+        {
+            "start": 686.0,
+            "end": 689.0,
+            "text": " So I'm just going to use Python."
+        },
+        {
+            "start": 689.0,
+            "end": 691.0,
+            "text": " I'm just going to get the random number package."
+        },
+        {
+            "start": 691.0,
+            "end": 693.0,
+            "text": " That's going to get me a random number."
+        },
+        {
+            "start": 693.0,
+            "end": 696.0,
+            "text": " So I'm going to say random dot random dot random."
+        },
+        {
+            "start": 696.0,
+            "end": 700.0,
+            "text": " And I'm going to choose a random number between 16 and 272."
+        },
+        {
+            "start": 700.0,
+            "end": 701.0,
+            "text": " Okay."
+        },
+        {
+            "start": 701.0,
+            "end": 702.0,
+            "text": " 75."
+        },
+        {
+            "start": 702.0,
+            "end": 703.0,
+            "text": " Okay."
+        },
+        {
+            "start": 703.0,
+            "end": 704.0,
+            "text": " Great."
+        },
+        {
+            "start": 704.0,
+            "end": 708.0,
+            "text": " So I chose a random number and I'm going to find the number in the responders' sheet."
+        },
+        {
+            "start": 708.0,
+            "end": 710.0,
+            "text": " What was the number again?"
+        },
+        {
+            "start": 710.0,
+            "end": 711.0,
+            "text": " Sorry."
+        },
+        {
+            "start": 711.0,
+            "end": 712.0,
+            "text": " 75."
+        },
+        {
+            "start": 712.0,
+            "end": 713.0,
+            "text": " Okay."
+        },
+        {
+            "start": 713.0,
+            "end": 716.0,
+            "text": " Up we go."
+        },
+        {
+            "start": 716.0,
+            "end": 717.0,
+            "text": " There we go."
+        },
+        {
+            "start": 717.0,
+            "end": 718.0,
+            "text": " Lauren."
+        },
+        {
+            "start": 718.0,
+            "end": 720.0,
+            "text": " ZOV."
+        },
+        {
+            "start": 720.0,
+            "end": 721.0,
+            "text": " Yeah."
+        },
+        {
+            "start": 721.0,
+            "end": 722.0,
+            "text": " Nice."
+        },
+        {
+            "start": 722.0,
+            "end": 723.0,
+            "text": " You're here."
+        },
+        {
+            "start": 723.0,
+            "end": 733.0,
+            "text": " Awesome."
+        },
+        {
+            "start": 733.0,
+            "end": 734.0,
+            "text": " All right."
+        },
+        {
+            "start": 734.0,
+            "end": 740.0,
+            "text": " So that's an example of me being a machine."
+        },
+        {
+            "start": 740.0,
+            "end": 748.0,
+            "text": " And also at the same time using Python in just my everyday life, just lecturing just to find a random number."
+        },
+        {
+            "start": 748.0,
+            "end": 752.0,
+            "text": " So just try to use Python wherever you can and that just gives you practice."
+        },
+        {
+            "start": 752.0,
+            "end": 753.0,
+            "text": " Okay."
+        },
+        {
+            "start": 753.0,
+            "end": 756.0,
+            "text": " So that was fun."
+        },
+        {
+            "start": 756.0,
+            "end": 759.0,
+            "text": " But we're at a my T. We're at my T students, right."
+        },
+        {
+            "start": 759.0,
+            "end": 761.0,
+            "text": " And we love numbers here at MIT."
+        },
+        {
+            "start": 761.0,
+            "end": 766.0,
+            "text": " Right. So here's a numerical example for that shows the difference between declarative and"
+        },
+        {
+            "start": 766.0,
+            "end": 768.0,
+            "text": " imperative knowledge."
+        },
+        {
+            "start": 768.0,
+            "end": 773.0,
+            "text": " So I want to find the square of, so an example of declarative knowledge is the square of a number X is Y,"
+        },
+        {
+            "start": 773.0,
+            "end": 776.0,
+            "text": " such that Y times Y is equal to X."
+        },
+        {
+            "start": 776.0,
+            "end": 777.0,
+            "text": " Okay."
+        },
+        {
+            "start": 777.0,
+            "end": 778.0,
+            "text": " That's just a statement of fact."
+        },
+        {
+            "start": 778.0,
+            "end": 781.0,
+            "text": " It's true."
+        },
+        {
+            "start": 781.0,
+            "end": 785.0,
+            "text": " So we're going to have to find the square of a number X."
+        },
+        {
+            "start": 785.0,
+            "end": 787.0,
+            "text": " Let's say X is originally 16."
+        },
+        {
+            "start": 787.0,
+            "end": 793.0,
+            "text": " So if a computer follows this algorithm, it's going to start with the guess G."
+        },
+        {
+            "start": 793.0,
+            "end": 795.0,
+            "text": " Let's say three."
+        },
+        {
+            "start": 795.0,
+            "end": 796.0,
+            "text": " Right."
+        },
+        {
+            "start": 796.0,
+            "end": 798.0,
+            "text": " We're trying to find the square of 16."
+        },
+        {
+            "start": 798.0,
+            "end": 802.0,
+            "text": " We're going to have a different example of the same thing."
+        },
+        {
+            "start": 802.0,
+            "end": 805.0,
+            "text": " So we're going to have a different example of the same thing."
+        },
+        {
+            "start": 805.0,
+            "end": 808.0,
+            "text": " So we're going to have a different example of the same thing."
+        },
+        {
+            "start": 808.0,
+            "end": 809.0,
+            "text": " Right."
+        },
+        {
+            "start": 809.0,
+            "end": 811.0,
+            "text": " We're trying to find the square of 16."
+        },
+        {
+            "start": 811.0,
+            "end": 814.0,
+            "text": " We're going to calculate G times G is nine."
+        },
+        {
+            "start": 814.0,
+            "end": 819.0,
+            "text": " Right. And we're going to ask, is if G times G is close enough to X, then stop and say G is the answer."
+        },
+        {
+            "start": 819.0,
+            "end": 822.0,
+            "text": " I'm not really happy with nine being really close to 16."
+        },
+        {
+            "start": 822.0,
+            "end": 823.0,
+            "text": " Right."
+        },
+        {
+            "start": 823.0,
+            "end": 825.0,
+            "text": " So I'm going to say, I'm not stopping here."
+        },
+        {
+            "start": 825.0,
+            "end": 826.0,
+            "text": " I'm going to keep going."
+        },
+        {
+            "start": 826.0,
+            "end": 827.0,
+            "text": " Okay."
+        },
+        {
+            "start": 827.0,
+            "end": 833.0,
+            "text": " So if it's not close enough, then I'm going to make a new guess by averaging G and X over G."
+        },
+        {
+            "start": 833.0,
+            "end": 836.0,
+            "text": " So that's X over G here, and that's the average over there."
+        },
+        {
+            "start": 836.0,
+            "end": 837.0,
+            "text": " Okay."
+        },
+        {
+            "start": 837.0,
+            "end": 841.0,
+            "text": " And the new average is going to be my new guess."
+        },
+        {
+            "start": 841.0,
+            "end": 844.0,
+            "text": " Okay."
+        },
+        {
+            "start": 844.0,
+            "end": 845.0,
+            "text": " And that's what it says."
+        },
+        {
+            "start": 845.0,
+            "end": 848.0,
+            "text": " And then the last step is using the new guess, repeat the process."
+        },
+        {
+            "start": 848.0,
+            "end": 853.0,
+            "text": " So then we go back to the beginning and repeat the whole process over and over again."
+        },
+        {
+            "start": 853.0,
+            "end": 854.0,
+            "text": " Okay."
+        },
+        {
+            "start": 854.0,
+            "end": 855.0,
+            "text": " And that's what the rest of the rows does."
+        },
+        {
+            "start": 855.0,
+            "end": 859.0,
+            "text": " And you keep doing this until you decide that you're close enough."
+        },
+        {
+            "start": 859.0,
+            "end": 861.0,
+            "text": " Okay."
+        },
+        {
+            "start": 861.0,
+            "end": 870.0,
+            "text": " So then, so what we saw for the imperative knowledge in the previous numerical example was the recipe, right, for how to find the spirit of X."
+        },
+        {
+            "start": 870.0,
+            "end": 873.0,
+            "text": " So what were the three parts to the recipe?"
+        },
+        {
+            "start": 873.0,
+            "end": 876.0,
+            "text": " One was a simple sequence of steps, right?"
+        },
+        {
+            "start": 876.0,
+            "end": 879.0,
+            "text": " There were four steps pretty much."
+        },
+        {
+            "start": 879.0,
+            "end": 881.0,
+            "text": " The other was a flow of control."
+        },
+        {
+            "start": 881.0,
+            "end": 885.0,
+            "text": " So there were parts where we made decisions, right?"
+        },
+        {
+            "start": 885.0,
+            "end": 886.0,
+            "text": " Are we close enough?"
+        },
+        {
+            "start": 886.0,
+            "end": 889.0,
+            "text": " There were parts where we repeated some steps."
+        },
+        {
+            "start": 889.0,
+            "end": 892.0,
+            "text": " So at the end, we said repeat steps 1, 2, 3."
+        },
+        {
+            "start": 892.0,
+            "end": 895.0,
+            "text": " So that's the flow of control."
+        },
+        {
+            "start": 895.0,
+            "end": 898.0,
+            "text": " And the last part of the recipe was a way to stop."
+        },
+        {
+            "start": 898.0,
+            "end": 901.0,
+            "text": " You don't want a program that keeps going and going."
+        },
+        {
+            "start": 901.0,
+            "end": 904.0,
+            "text": " Or for a recipe, you don't want to keep baking bread forever, right?"
+        },
+        {
+            "start": 904.0,
+            "end": 905.0,
+            "text": " You want to stop at some point."
+        },
+        {
+            "start": 905.0,
+            "end": 907.0,
+            "text": " Like 10 bread's enough, right?"
+        },
+        {
+            "start": 907.0,
+            "end": 908.0,
+            "text": " Okay."
+        },
+        {
+            "start": 908.0,
+            "end": 910.0,
+            "text": " So you have to have a way of stopping."
+        },
+        {
+            "start": 910.0,
+            "end": 911.0,
+            "text": " Okay."
+        },
+        {
+            "start": 911.0,
+            "end": 915.0,
+            "text": " And in the previous example, the way of stopping was that we decided we were close enough."
+        },
+        {
+            "start": 915.0,
+            "end": 923.0,
+            "text": " Close enough was maybe being within 0.01, 0.001, whatever you pick."
+        },
+        {
+            "start": 923.0,
+            "end": 926.0,
+            "text": " So this recipe is therefore an algorithm, right?"
+        },
+        {
+            "start": 926.0,
+            "end": 928.0,
+            "text": " If you're assigned a speak, it's going to be an algorithm."
+        },
+        {
+            "start": 928.0,
+            "end": 929.0,
+            "text": " Okay."
+        },
+        {
+            "start": 929.0,
+            "end": 932.0,
+            "text": " And that's what we're going to learn about in this class."
+        },
+        {
+            "start": 932.0,
+            "end": 934.0,
+            "text": " Okay."
+        },
+        {
+            "start": 934.0,
+            "end": 939.0,
+            "text": " So we're dealing with computers and we actually want to capture a recipe inside a computer,"
+        },
+        {
+            "start": 939.0,
+            "end": 941.0,
+            "text": " a computer being a mechanical process."
+        },
+        {
+            "start": 942.0,
+            "end": 945.0,
+            "text": " And historically there were two ways of,"
+        },
+        {
+            "start": 945.0,
+            "end": 952.0,
+            "text": " sorry, there were two different types of computers."
+        },
+        {
+            "start": 952.0,
+            "end": 953.0,
+            "text": " Okay."
+        },
+        {
+            "start": 953.0,
+            "end": 959.0,
+            "text": " So originally there were these things called six program computers."
+        },
+        {
+            "start": 959.0,
+            "end": 966.0,
+            "text": " And I'm old enough to have used something like this where there's just numbers and plus minus"
+        },
+        {
+            "start": 966.0,
+            "end": 968.0,
+            "text": " multiplication, divide and equal."
+        },
+        {
+            "start": 969.0,
+            "end": 972.0,
+            "text": " But calculators, these days are real lot more complicated."
+        },
+        {
+            "start": 972.0,
+            "end": 976.0,
+            "text": " But way back then, an example of a fixed program computer is this calculator."
+        },
+        {
+            "start": 976.0,
+            "end": 980.0,
+            "text": " It only knows how to do addition multiplication, subtraction division."
+        },
+        {
+            "start": 980.0,
+            "end": 985.0,
+            "text": " If you want to plot something, you can't, if you want to go on the internet,"
+        },
+        {
+            "start": 985.0,
+            "end": 987.0,
+            "text": " check, you know, set email with it, you can't."
+        },
+        {
+            "start": 987.0,
+            "end": 989.0,
+            "text": " It could only do this one thing."
+        },
+        {
+            "start": 989.0,
+            "end": 990.0,
+            "text": " Okay."
+        },
+        {
+            "start": 990.0,
+            "end": 993.0,
+            "text": " And if you wanted to create a machine that did another thing,"
+        },
+        {
+            "start": 993.0,
+            "end": 997.0,
+            "text": " then you'd have to create another fixed program computer."
+        },
+        {
+            "start": 997.0,
+            "end": 999.0,
+            "text": " That did a completely separate task."
+        },
+        {
+            "start": 999.0,
+            "end": 1000.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1000.0,
+            "end": 1002.0,
+            "text": " So that's not very great."
+        },
+        {
+            "start": 1002.0,
+            "end": 1005.0,
+            "text": " So that's when stored program computers came into play."
+        },
+        {
+            "start": 1005.0,
+            "end": 1010.0,
+            "text": " And these were machines that could store a sequence of instructions."
+        },
+        {
+            "start": 1010.0,
+            "end": 1014.0,
+            "text": " And these machines could execute the sequence of instructions."
+        },
+        {
+            "start": 1014.0,
+            "end": 1019.0,
+            "text": " And you could change the sequence of instructions and execute a different sequence of instructions."
+        },
+        {
+            "start": 1019.0,
+            "end": 1024.0,
+            "text": " So you could do different tasks in the same machine."
+        },
+        {
+            "start": 1025.0,
+            "end": 1027.0,
+            "text": " And that's the computer as we know at these days."
+        },
+        {
+            "start": 1027.0,
+            "end": 1031.0,
+            "text": " So the central processing unit is where all of these decisions get made."
+        },
+        {
+            "start": 1031.0,
+            "end": 1034.0,
+            "text": " And these are all the peripherals."
+        },
+        {
+            "start": 1036.0,
+            "end": 1040.0,
+            "text": " So the basic machine architecture, so at the heart of every computer,"
+        },
+        {
+            "start": 1040.0,
+            "end": 1046.0,
+            "text": " there's just this basic architecture in it contains,"
+        },
+        {
+            "start": 1046.0,
+            "end": 1048.0,
+            "text": " I guess, four main parts."
+        },
+        {
+            "start": 1048.0,
+            "end": 1050.0,
+            "text": " So the first is the memory."
+        },
+        {
+            "start": 1051.0,
+            "end": 1054.0,
+            "text": " And put an output is the other one."
+        },
+        {
+            "start": 1054.0,
+            "end": 1059.0,
+            "text": " The ALU is where all of the operations are done."
+        },
+        {
+            "start": 1059.0,
+            "end": 1064.0,
+            "text": " And the operations that the ALU can do are these really primitive operations,"
+        },
+        {
+            "start": 1064.0,
+            "end": 1066.0,
+            "text": " subtractions and so on."
+        },
+        {
+            "start": 1066.0,
+            "end": 1072.0,
+            "text": " So what the memory contains is a bunch of data."
+        },
+        {
+            "start": 1072.0,
+            "end": 1075.0,
+            "text": " And your sequence of instructions."
+        },
+        {
+            "start": 1075.0,
+            "end": 1077.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1080.0,
+            "end": 1084.0,
+            "text": " So interacting with the arithmetic logic unit is the control unit."
+        },
+        {
+            "start": 1084.0,
+            "end": 1087.0,
+            "text": " And the control unit contains one program counter."
+        },
+        {
+            "start": 1087.0,
+            "end": 1090.0,
+            "text": " So when you load a sequence of instructions,"
+        },
+        {
+            "start": 1090.0,
+            "end": 1094.0,
+            "text": " the program counter starts at the first sequence."
+        },
+        {
+            "start": 1094.0,
+            "end": 1098.0,
+            "text": " It gets what the first starts at the sequence at the first instruction."
+        },
+        {
+            "start": 1098.0,
+            "end": 1102.0,
+            "text": " It gets what the instruction is and it sends it to the ALU."
+        },
+        {
+            "start": 1102.0,
+            "end": 1106.0,
+            "text": " The ALU asks, what are we doing operations on here?"
+        },
+        {
+            "start": 1106.0,
+            "end": 1107.0,
+            "text": " What's happening?"
+        },
+        {
+            "start": 1107.0,
+            "end": 1109.0,
+            "text": " So it might get some data."
+        },
+        {
+            "start": 1109.0,
+            "end": 1113.0,
+            "text": " If you're adding two numbers, it might get two numbers from memory."
+        },
+        {
+            "start": 1113.0,
+            "end": 1117.0,
+            "text": " It might do some operations and it might store data back into memory."
+        },
+        {
+            "start": 1117.0,
+            "end": 1118.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1118.0,
+            "end": 1122.0,
+            "text": " And after it's done, the ALU is going to go back."
+        },
+        {
+            "start": 1122.0,
+            "end": 1124.0,
+            "text": " And the program counter is going to increase by one,"
+        },
+        {
+            "start": 1124.0,
+            "end": 1129.0,
+            "text": " which means that we're going to go to the next sequence in the instruction set."
+        },
+        {
+            "start": 1129.0,
+            "end": 1130.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1130.0,
+            "end": 1133.0,
+            "text": " And it just goes linearly in instruction by instruction."
+        },
+        {
+            "start": 1133.0,
+            "end": 1136.0,
+            "text": " There might be one in one particular instruction that does"
+        },
+        {
+            "start": 1136.0,
+            "end": 1138.0,
+            "text": " some sort of test."
+        },
+        {
+            "start": 1138.0,
+            "end": 1147.0,
+            "text": " It's going to say, is this particular value greater or equal to"
+        },
+        {
+            "start": 1147.0,
+            "end": 1150.0,
+            "text": " the same as this other particular value?"
+        },
+        {
+            "start": 1150.0,
+            "end": 1153.0,
+            "text": " So that's a test, an example of a test."
+        },
+        {
+            "start": 1153.0,
+            "end": 1155.0,
+            "text": " And the test is going to be either return,"
+        },
+        {
+            "start": 1155.0,
+            "end": 1157.0,
+            "text": " something either return true or false."
+        },
+        {
+            "start": 1157.0,
+            "end": 1160.0,
+            "text": " And depending on the result of that test,"
+        },
+        {
+            "start": 1160.0,
+            "end": 1164.0,
+            "text": " you might either go to the next instruction,"
+        },
+        {
+            "start": 1164.0,
+            "end": 1169.0,
+            "text": " or you might set the program counter to go all the way back to the beginning and so on."
+        },
+        {
+            "start": 1169.0,
+            "end": 1173.0,
+            "text": " So you're not just sort of linearly stepping through all the instructions."
+        },
+        {
+            "start": 1173.0,
+            "end": 1175.0,
+            "text": " There might be some control flow involved,"
+        },
+        {
+            "start": 1175.0,
+            "end": 1179.0,
+            "text": " where you might skip an instruction or start from the beginning or so on."
+        },
+        {
+            "start": 1179.0,
+            "end": 1184.0,
+            "text": " And after you're done, when you finished executing the last instruction,"
+        },
+        {
+            "start": 1184.0,
+            "end": 1186.0,
+            "text": " then you might output something."
+        },
+        {
+            "start": 1186.0,
+            "end": 1192.0,
+            "text": " So that's really the basic way that a computer works."
+        },
+        {
+            "start": 1193.0,
+            "end": 1197.0,
+            "text": " So just to recap, you have the stored program computer that contains these"
+        },
+        {
+            "start": 1197.0,
+            "end": 1199.0,
+            "text": " sequences of instructions."
+        },
+        {
+            "start": 1199.0,
+            "end": 1203.0,
+            "text": " The primitive operations that it can do are addition"
+        },
+        {
+            "start": 1203.0,
+            "end": 1209.0,
+            "text": " subtraction logic operations, tests, which are something equal to something else,"
+        },
+        {
+            "start": 1209.0,
+            "end": 1211.0,
+            "text": " something less than and so on, and moving data,"
+        },
+        {
+            "start": 1211.0,
+            "end": 1214.0,
+            "text": " storing data, moving data around and things like that."
+        },
+        {
+            "start": 1214.0,
+            "end": 1219.0,
+            "text": " And the interpreter goes through every instructions,"
+        },
+        {
+            "start": 1219.0,
+            "end": 1221.0,
+            "text": " every instruction and decides whether you're going to go to the next instruction."
+        },
+        {
+            "start": 1221.0,
+            "end": 1225.0,
+            "text": " Skip instructions or repeat instructions and so on."
+        },
+        {
+            "start": 1225.0,
+            "end": 1229.0,
+            "text": " Okay, so we've talked about primitives."
+        },
+        {
+            "start": 1229.0,
+            "end": 1235.0,
+            "text": " And in fact, the Alan Turing was a really great computer scientist."
+        },
+        {
+            "start": 1235.0,
+            "end": 1238.0,
+            "text": " He showed that you can compute anything using the six primitives."
+        },
+        {
+            "start": 1238.0,
+            "end": 1248.0,
+            "text": " And the six primitives were our move left, move right, read right, scan, and do nothing."
+        },
+        {
+            "start": 1248.0,
+            "end": 1253.0,
+            "text": " So using those six instructions and the piece of tape,"
+        },
+        {
+            "start": 1253.0,
+            "end": 1256.0,
+            "text": " he showed that you can compute anything."
+        },
+        {
+            "start": 1256.0,
+            "end": 1263.0,
+            "text": " And using those six instructions programming languages came about that created a more"
+        },
+        {
+            "start": 1263.0,
+            "end": 1265.0,
+            "text": " convenient set of primitives."
+        },
+        {
+            "start": 1265.0,
+            "end": 1270.0,
+            "text": " So you don't have to program only these six commands."
+        },
+        {
+            "start": 1271.0,
+            "end": 1277.0,
+            "text": " And one interesting thing, or one really important thing that came about from this"
+        },
+        {
+            "start": 1277.0,
+            "end": 1283.0,
+            "text": " from these six primitives is that if you can compute something in Python, let's say,"
+        },
+        {
+            "start": 1283.0,
+            "end": 1286.0,
+            "text": " if you write a program that computes something in Python,"
+        },
+        {
+            "start": 1286.0,
+            "end": 1292.0,
+            "text": " then theory you can write a program that computes the exact same thing in any other language."
+        },
+        {
+            "start": 1292.0,
+            "end": 1295.0,
+            "text": " Okay, and that's a really powerful statement."
+        },
+        {
+            "start": 1295.0,
+            "end": 1296.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1296.0,
+            "end": 1299.0,
+            "text": " Think about that today when you review your slides."
+        },
+        {
+            "start": 1299.0,
+            "end": 1304.0,
+            "text": " Think about that again, and that's really powerful."
+        },
+        {
+            "start": 1304.0,
+            "end": 1311.0,
+            "text": " So once you set up your set of primitives, you can set of primitives for particular language."
+        },
+        {
+            "start": 1311.0,
+            "end": 1312.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1312.0,
+            "end": 1314.0,
+            "text": " You can start creating expressions."
+        },
+        {
+            "start": 1314.0,
+            "end": 1320.0,
+            "text": " And these expressions are going to be combinations of the primitives in the programming language."
+        },
+        {
+            "start": 1320.0,
+            "end": 1327.0,
+            "text": " And the expressions are going to have some value, and they're going to have some meaning in the programming language."
+        },
+        {
+            "start": 1328.0,
+            "end": 1333.0,
+            "text": " So let's do a little bit of a parallel with English, just so you see what I mean."
+        },
+        {
+            "start": 1333.0,
+            "end": 1336.0,
+            "text": " So in English, the primitive constructs are going to be words."
+        },
+        {
+            "start": 1336.0,
+            "end": 1339.0,
+            "text": " There's a lot of words in the English language."
+        },
+        {
+            "start": 1339.0,
+            "end": 1344.0,
+            "text": " Python, there are primitives, but there aren't as many of them."
+        },
+        {
+            "start": 1344.0,
+            "end": 1348.0,
+            "text": " So there are floats, booleans."
+        },
+        {
+            "start": 1348.0,
+            "end": 1354.0,
+            "text": " These are numbers, strings, and simple operators like addition, subtraction, and so on."
+        },
+        {
+            "start": 1354.0,
+            "end": 1355.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1355.0,
+            "end": 1358.0,
+            "text": " So we have primitive constructs."
+        },
+        {
+            "start": 1358.0,
+            "end": 1366.0,
+            "text": " Using these primitive constructs, we can start creating in English phrases, right?"
+        },
+        {
+            "start": 1366.0,
+            "end": 1368.0,
+            "text": " Sentences."
+        },
+        {
+            "start": 1368.0,
+            "end": 1370.0,
+            "text": " And the same in programming languages."
+        },
+        {
+            "start": 1370.0,
+            "end": 1373.0,
+            "text": " So in English, we can say something like cat dog boy."
+        },
+        {
+            "start": 1373.0,
+            "end": 1374.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1374.0,
+            "end": 1378.0,
+            "text": " That, we say, is not syntactically valid."
+        },
+        {
+            "start": 1378.0,
+            "end": 1380.0,
+            "text": " So that's bad syntax, right?"
+        },
+        {
+            "start": 1380.0,
+            "end": 1382.0,
+            "text": " That's down, down, down."
+        },
+        {
+            "start": 1382.0,
+            "end": 1385.0,
+            "text": " That doesn't make sense."
+        },
+        {
+            "start": 1385.0,
+            "end": 1388.0,
+            "text": " What does have good syntax in English is noun verb."
+        },
+        {
+            "start": 1388.0,
+            "end": 1392.0,
+            "text": " Now, so cat hugs boy is syntactically valid."
+        },
+        {
+            "start": 1392.0,
+            "end": 1400.0,
+            "text": " Similarly, in a programming language, something like this, and in Python, in this case, a word, and then number five doesn't really make sense."
+        },
+        {
+            "start": 1400.0,
+            "end": 1402.0,
+            "text": " It's not syntactically valid."
+        },
+        {
+            "start": 1402.0,
+            "end": 1407.0,
+            "text": " But something like operator, operand, operator is okay."
+        },
+        {
+            "start": 1408.0,
+            "end": 1422.0,
+            "text": " So once you've created these phrases, or these expressions that are syntactically valid, you have to think about the static semantics of your phrase."
+        },
+        {
+            "start": 1422.0,
+            "end": 1424.0,
+            "text": " Okay, of your expression."
+        },
+        {
+            "start": 1424.0,
+            "end": 1431.0,
+            "text": " So for example in English, IR hungry is good syntax, okay?"
+        },
+        {
+            "start": 1431.0,
+            "end": 1435.0,
+            "text": " But it's kind of weird to say, right?"
+        },
+        {
+            "start": 1435.0,
+            "end": 1438.0,
+            "text": " We have a pronoun of verb and magic to answer."
+        },
+        {
+            "start": 1438.0,
+            "end": 1440.0,
+            "text": " Which doesn't really make sense, right?"
+        },
+        {
+            "start": 1440.0,
+            "end": 1441.0,
+            "text": " I am hungry as, is better."
+        },
+        {
+            "start": 1441.0,
+            "end": 1443.0,
+            "text": " So this is statically similar."
+        },
+        {
+            "start": 1443.0,
+            "end": 1447.0,
+            "text": " This does not have good static semantics."
+        },
+        {
+            "start": 1447.0,
+            "end": 1452.0,
+            "text": " Similarly in programming languages, and you'll get the hang of this, the more you do it."
+        },
+        {
+            "start": 1452.0,
+            "end": 1455.0,
+            "text": " Something like this, 3.2 times 5 is okay."
+        },
+        {
+            "start": 1455.0,
+            "end": 1457.0,
+            "text": " But what does it mean, right?"
+        },
+        {
+            "start": 1457.0,
+            "end": 1462.0,
+            "text": " What's the meaning to have a word added to the number, to a number?"
+        },
+        {
+            "start": 1462.0,
+            "end": 1464.0,
+            "text": " There's no meaning behind that, right?"
+        },
+        {
+            "start": 1465.0,
+            "end": 1474.0,
+            "text": " It's syntax is okay, because you have operator operand operator, but it doesn't really make sense to add a number to a word, for example."
+        },
+        {
+            "start": 1476.0,
+            "end": 1484.0,
+            "text": " So once you have created these expressions that are syntactically correct and statically correct,"
+        },
+        {
+            "start": 1484.0,
+            "end": 1489.0,
+            "text": " in English, for example, you think about the semantics."
+        },
+        {
+            "start": 1489.0,
+            "end": 1491.0,
+            "text": " So that's the meaning of the phrase."
+        },
+        {
+            "start": 1491.0,
+            "end": 1495.0,
+            "text": " And in English, you can actually have more than one meaning to an entire phrase."
+        },
+        {
+            "start": 1495.0,
+            "end": 1496.0,
+            "text": " Okay?"
+        },
+        {
+            "start": 1496.0,
+            "end": 1499.0,
+            "text": " So in this case, flying planes are dangerous."
+        },
+        {
+            "start": 1499.0,
+            "end": 1501.0,
+            "text": " Or flying planes can be dangerous."
+        },
+        {
+            "start": 1501.0,
+            "end": 1508.0,
+            "text": " Can have two meanings is the act of flying a plane is dangerous, or the plane that is in the air is dangerous."
+        },
+        {
+            "start": 1508.0,
+            "end": 1509.0,
+            "text": " Right?"
+        },
+        {
+            "start": 1509.0,
+            "end": 1511.0,
+            "text": " And this might be a cuter example."
+        },
+        {
+            "start": 1511.0,
+            "end": 1514.0,
+            "text": " This reading lamp hasn't uttered a word since I bought it."
+        },
+        {
+            "start": 1514.0,
+            "end": 1515.0,
+            "text": " What's going on?"
+        },
+        {
+            "start": 1515.0,
+            "end": 1516.0,
+            "text": " Right?"
+        },
+        {
+            "start": 1516.0,
+            "end": 1517.0,
+            "text": " So that's two meanings, right?"
+        },
+        {
+            "start": 1517.0,
+            "end": 1520.0,
+            "text": " So that's not the word reading lamp."
+        },
+        {
+            "start": 1520.0,
+            "end": 1525.0,
+            "text": " In programming, so that's an English, in English, you can have a sentence that has more than one meaning."
+        },
+        {
+            "start": 1525.0,
+            "end": 1528.0,
+            "text": " That's syntactically correct, then statically correct."
+        },
+        {
+            "start": 1528.0,
+            "end": 1534.0,
+            "text": " But in programming languages, the program that you write, set of instructions that you write, only has one meaning."
+        },
+        {
+            "start": 1534.0,
+            "end": 1539.0,
+            "text": " So remember, we're coming back to the fact that the computer only does what you tell it to do."
+        },
+        {
+            "start": 1539.0,
+            "end": 1540.0,
+            "text": " Okay?"
+        },
+        {
+            "start": 1540.0,
+            "end": 1546.0,
+            "text": " It's not going to suddenly decide to add another variable for some reason."
+        },
+        {
+            "start": 1546.0,
+            "end": 1550.0,
+            "text": " It's just going to execute whatever statements you put up."
+        },
+        {
+            "start": 1550.0,
+            "end": 1551.0,
+            "text": " Okay?"
+        },
+        {
+            "start": 1551.0,
+            "end": 1562.0,
+            "text": " So in programming languages, there's only one meaning, but the problem come, the problem that comes into play in programming languages is it's not the meaning that you might have intended as the programmer."
+        },
+        {
+            "start": 1562.0,
+            "end": 1563.0,
+            "text": " Okay?"
+        },
+        {
+            "start": 1563.0,
+            "end": 1566.0,
+            "text": " So that's where things can go wrong."
+        },
+        {
+            "start": 1566.0,
+            "end": 1570.0,
+            "text": " And there's going to be a lecture on debugging a little bit later in the course."
+        },
+        {
+            "start": 1570.0,
+            "end": 1588.0,
+            "text": " But this is here just to tell you that if you see an error pop up in your program, it's just some text that says error notes some, for example, if we do something like this."
+        },
+        {
+            "start": 1588.0,
+            "end": 1591.0,
+            "text": " This is syntactically correct."
+        },
+        {
+            "start": 1591.0,
+            "end": 1593.0,
+            "text": " In correct syntactically incorrect, see?"
+        },
+        {
+            "start": 1593.0,
+            "end": 1596.0,
+            "text": " There's some angry text right here, right?"
+        },
+        {
+            "start": 1596.0,
+            "end": 1597.0,
+            "text": " What is going on?"
+        },
+        {
+            "start": 1597.0,
+            "end": 1605.0,
+            "text": " The more you program, the more you'll get the hang of reading these errors, but this is basically telling me this, this, the line that I wrote is syntactically incorrect."
+        },
+        {
+            "start": 1605.0,
+            "end": 1606.0,
+            "text": " Okay?"
+        },
+        {
+            "start": 1606.0,
+            "end": 1609.0,
+            "text": " And it's pointing me to the exact line and says this is wrong."
+        },
+        {
+            "start": 1609.0,
+            "end": 1612.0,
+            "text": " So I can go back and fix it as a programmer."
+        },
+        {
+            "start": 1612.0,
+            "end": 1614.0,
+            "text": " Okay?"
+        },
+        {
+            "start": 1614.0,
+            "end": 1619.0,
+            "text": " So syntact's errors are actually really easily caught by Python."
+        },
+        {
+            "start": 1619.0,
+            "end": 1623.0,
+            "text": " Static semantic errors, so that was an example of syntax error."
+        },
+        {
+            "start": 1623.0,
+            "end": 1638.0,
+            "text": " Static semantic errors can also be caught by Python as long as if your program has some decisions to make, as long as you've gone down the branch where the, where the static semantic error happens."
+        },
+        {
+            "start": 1638.0,
+            "end": 1644.0,
+            "text": " And this is probably going to be the most frustrating one, especially as you're starting out."
+        },
+        {
+            "start": 1644.0,
+            "end": 1647.0,
+            "text": " The program might do something different than what you expected it to do, right?"
+        },
+        {
+            "start": 1647.0,
+            "end": 1658.0,
+            "text": " And that's not because the program suddenly, you know, for example, you expected the program to give you an output of zero for a certain test case and the output that you got was 10, right?"
+        },
+        {
+            "start": 1658.0,
+            "end": 1662.0,
+            "text": " Well, the program didn't suddenly decide to change its answer to 10."
+        },
+        {
+            "start": 1662.0,
+            "end": 1666.0,
+            "text": " It just did executed the program that you wrote, right?"
+        },
+        {
+            "start": 1666.0,
+            "end": 1673.0,
+            "text": " So that's the case where the program gave you a difference or the expected."
+        },
+        {
+            "start": 1673.0,
+            "end": 1677.0,
+            "text": " The program's like crash, which means they stop running. That's okay."
+        },
+        {
+            "start": 1677.0,
+            "end": 1681.0,
+            "text": " Just go back to your code and figure out what was wrong."
+        },
+        {
+            "start": 1681.0,
+            "end": 1687.0,
+            "text": " And another example of different meaning than what you intended was maybe the program will stop."
+        },
+        {
+            "start": 1687.0,
+            "end": 1692.0,
+            "text": " It's also okay. There are ways to stop it besides restarting the computer."
+        },
+        {
+            "start": 1692.0,
+            "end": 1693.0,
+            "text": " Okay."
+        },
+        {
+            "start": 1693.0,
+            "end": 1700.0,
+            "text": " So then Python programs are going to be sequences of definitions and commands."
+        },
+        {
+            "start": 1700.0,
+            "end": 1704.0,
+            "text": " We're going to have expressions that are going to be evaluated."
+        },
+        {
+            "start": 1704.0,
+            "end": 1712.0,
+            "text": " Okay. And commands that tell the interpreter to do something."
+        },
+        {
+            "start": 1712.0,
+            "end": 1724.0,
+            "text": " So if you've done promised that zero, you'll see that you can type commands directly in the shell here, which is the part on the right, where I did some really simple things, two plus four."
+        },
+        {
+            "start": 1724.0,
+            "end": 1732.0,
+            "text": " Or you can type commands up and here on the left hand side and then run your program."
+        },
+        {
+            "start": 1732.0,
+            "end": 1739.0,
+            "text": " Notice that, well, we'll talk about this. I won't talk about this now, but these are on the right hand side."
+        },
+        {
+            "start": 1739.0,
+            "end": 1743.0,
+            "text": " Typically, you write very simple commands just if you're testing something out."
+        },
+        {
+            "start": 1743.0,
+            "end": 1753.0,
+            "text": " And on the left hand side here in the editor, you write more lines and more complicated programs."
+        },
+        {
+            "start": 1753.0,
+            "end": 1758.0,
+            "text": " Okay. So now we're going to start talking about Python."
+        },
+        {
+            "start": 1758.0,
+            "end": 1763.0,
+            "text": " And in Python, we're going to come back to this. Everything is an object."
+        },
+        {
+            "start": 1763.0,
+            "end": 1767.0,
+            "text": " And Python programs manipulate these data objects."
+        },
+        {
+            "start": 1767.0,
+            "end": 1770.0,
+            "text": " All objects and Python are going to have a type."
+        },
+        {
+            "start": 1770.0,
+            "end": 1776.0,
+            "text": " And the type is going to tell Python the kinds of operations that you can do on these objects."
+        },
+        {
+            "start": 1776.0,
+            "end": 1786.0,
+            "text": " So if an object is the number five, for example, you can add the number to another number, subtract the number, take it to the power of something and so on."
+        },
+        {
+            "start": 1786.0,
+            "end": 1792.0,
+            "text": " More as a more general example, for example, I am a human, so that's my type."
+        },
+        {
+            "start": 1792.0,
+            "end": 1795.0,
+            "text": " And I can walk speaking, listen, etc."
+        },
+        {
+            "start": 1796.0,
+            "end": 1803.0,
+            "text": " Chubaka is going to be a type woiki, right? So you can walk, do that sound that I can't do, right?"
+        },
+        {
+            "start": 1803.0,
+            "end": 1808.0,
+            "text": " So we can do that, but I can't. I'm not even going to try and so on."
+        },
+        {
+            "start": 1808.0,
+            "end": 1814.0,
+            "text": " Okay. So once you have these Python objects, everything is an object and Python."
+        },
+        {
+            "start": 1814.0,
+            "end": 1818.0,
+            "text": " There are actually two types of objects. One are scalar objects."
+        },
+        {
+            "start": 1818.0,
+            "end": 1824.0,
+            "text": " So that means these are very basic objects and Python from which everything can be made."
+        },
+        {
+            "start": 1824.0,
+            "end": 1828.0,
+            "text": " Okay. So these are scalar objects. They can't be subdivided."
+        },
+        {
+            "start": 1828.0,
+            "end": 1831.0,
+            "text": " The other type of object is a non-scaler object."
+        },
+        {
+            "start": 1831.0,
+            "end": 1839.0,
+            "text": " And these are objects that have some internal structure. So for example, the number five is a scalar object because it can't be subdivided."
+        },
+        {
+            "start": 1839.0,
+            "end": 1847.0,
+            "text": " But a list of numbers, for example, 5678 is going to be a non-scaler object because you can subdivid it."
+        },
+        {
+            "start": 1847.0,
+            "end": 1857.0,
+            "text": " You can find parts parts to it. It's made up of a sequence of numbers, right?"
+        },
+        {
+            "start": 1857.0,
+            "end": 1863.0,
+            "text": " So here's the list of all of the scalar objects in Python. We have integers."
+        },
+        {
+            "start": 1863.0,
+            "end": 1871.0,
+            "text": " For example, all of the whole numbers floats, which are all of the decimal number, anything with a decimal."
+        },
+        {
+            "start": 1871.0,
+            "end": 1878.0,
+            "text": " Booles are Boolands. There's only two values to the Boolands. That's true and false."
+        },
+        {
+            "start": 1878.0,
+            "end": 1883.0,
+            "text": " Note the capitalization, capital T and capital F."
+        },
+        {
+            "start": 1883.0,
+            "end": 1889.0,
+            "text": " And this other thing called non-type and special. It has only one value called none."
+        },
+        {
+            "start": 1889.0,
+            "end": 1894.0,
+            "text": " It represents the absence of a type. And it sometimes comes in handy for some programs."
+        },
+        {
+            "start": 1894.0,
+            "end": 1900.0,
+            "text": " If you want to find the type of an object, you can use this special command called type."
+        },
+        {
+            "start": 1900.0,
+            "end": 1904.0,
+            "text": " And then in the parentheses, you put down what you want to find the type of."
+        },
+        {
+            "start": 1904.0,
+            "end": 1912.0,
+            "text": " Okay. So you can write into the shell type of 5. And the shell will tell you that's an integer."
+        },
+        {
+            "start": 1912.0,
+            "end": 1918.0,
+            "text": " If you happen to want to convert between two different types, Python allows you to do that."
+        },
+        {
+            "start": 1918.0,
+            "end": 1925.0,
+            "text": " And to do that, you use this. You put the type that you want to convert to right before the object that you want to convert to."
+        },
+        {
+            "start": 1925.0,
+            "end": 1932.0,
+            "text": " So float three will convert the integer three to the float three point zero."
+        },
+        {
+            "start": 1932.0,
+            "end": 1939.0,
+            "text": " And similarly, you can convert any float into an integer and converting to an integer just trunk gates."
+        },
+        {
+            "start": 1939.0,
+            "end": 1947.0,
+            "text": " So it just takes away the decimal and whatever's after it, it does not round and keeps just the integer part."
+        },
+        {
+            "start": 1948.0,
+            "end": 1956.0,
+            "text": " Okay. So for this slide, I'm going to talk about it. But if you'd like, go to if you have this slide up, go to this exercise."
+        },
+        {
+            "start": 1956.0,
+            "end": 1964.0,
+            "text": " And after I'm done talking about this slide, we'll see what people think for that exercise."
+        },
+        {
+            "start": 1964.0,
+            "end": 1975.0,
+            "text": " Okay. So one of the most important things that you can do in programming in basically any programming in Python is also to print things out."
+        },
+        {
+            "start": 1975.0,
+            "end": 1982.0,
+            "text": " So printing out is how you interact with the user. Okay. So to print things out, you use the print command."
+        },
+        {
+            "start": 1982.0,
+            "end": 1991.0,
+            "text": " So if you're in the shell, if you simply type three plus two, you do see a value here five, right?"
+        },
+        {
+            "start": 1991.0,
+            "end": 1999.0,
+            "text": " But that's not actually printing something out. And that becomes apparent when you actually type things into the editor."
+        },
+        {
+            "start": 1999.0,
+            "end": 2004.0,
+            "text": " So if you just do three plus two and you run the program, that's this lagoon button here."
+        },
+        {
+            "start": 2004.0,
+            "end": 2009.0,
+            "text": " You see on the right hand side here, it ran my program, but it didn't actually print anything."
+        },
+        {
+            "start": 2009.0,
+            "end": 2015.0,
+            "text": " If you type this into the console, it does show you this value, but that's just sort of like,"
+        },
+        {
+            "start": 2015.0,
+            "end": 2021.0,
+            "text": " peaking into the value for you as just for you as a programmer. Okay. It's not actually printing it out to anyone."
+        },
+        {
+            "start": 2021.0,
+            "end": 2027.0,
+            "text": " If you want to print something out, you have to use the print statement like that."
+        },
+        {
+            "start": 2027.0,
+            "end": 2037.0,
+            "text": " So in this case, this is actually going to print this number five to the console."
+        },
+        {
+            "start": 2037.0,
+            "end": 2042.0,
+            "text": " So that's basically what I says. So out just tells you it's an interaction within the shell only."
+        },
+        {
+            "start": 2042.0,
+            "end": 2049.0,
+            "text": " It's not interacting with anyone else. And if you don't have any of that, that means it got printed out to the console."
+        },
+        {
+            "start": 2049.0,
+            "end": 2053.0,
+            "text": " All right. So we talked a little bit about objects."
+        },
+        {
+            "start": 2053.0,
+            "end": 2057.0,
+            "text": " Once you have objects, you can combine objects and operators to form these expressions."
+        },
+        {
+            "start": 2057.0,
+            "end": 2062.0,
+            "text": " And each expression is going to have value. So an expression evaluates to a value."
+        },
+        {
+            "start": 2062.0,
+            "end": 2070.0,
+            "text": " Okay. And the syntax one expression is going to be object operator object like that."
+        },
+        {
+            "start": 2070.0,
+            "end": 2078.0,
+            "text": " And these are some operators you can do on instant floats. So there's the typical ones, addition, subtraction, multiplication, and division."
+        },
+        {
+            "start": 2078.0,
+            "end": 2088.0,
+            "text": " If for the first three you have the answer that you get, the type of the answer that you get is going to depend on the type of your variables."
+        },
+        {
+            "start": 2088.0,
+            "end": 2095.0,
+            "text": " So if both of the variables of the operands are integers, then the result you're going to get is of type integer."
+        },
+        {
+            "start": 2095.0,
+            "end": 2099.0,
+            "text": " But if at least one of them is a float, then the result you're going to get is a float."
+        },
+        {
+            "start": 2099.0,
+            "end": 2107.0,
+            "text": " Divisions a little bit special in that no matter what the operands are, the result is always going to be a float."
+        },
+        {
+            "start": 2107.0,
+            "end": 2119.0,
+            "text": " Okay. The other operations you can do on these are also useful is are the remainder. So the percent sign."
+        },
+        {
+            "start": 2119.0,
+            "end": 2127.0,
+            "text": " If you use the percent sign between two operands, that's going to give you the remainder when you divide i by j."
+        },
+        {
+            "start": 2127.0,
+            "end": 2132.0,
+            "text": " And raising something to the power of something else is using the star star operator."
+        },
+        {
+            "start": 2132.0,
+            "end": 2137.0,
+            "text": " And i star star star j is going to take i to the power of j."
+        },
+        {
+            "start": 2137.0,
+            "end": 2146.0,
+            "text": " Okay. So these operations have the typical precedents that you might expect in math, for example."
+        },
+        {
+            "start": 2146.0,
+            "end": 2157.0,
+            "text": " And if you'd like to put precedents towards some other operations, you can use parentheses to do that."
+        },
+        {
+            "start": 2157.0,
+            "end": 2164.0,
+            "text": " Okay. All right."
+        },
+        {
+            "start": 2164.0,
+            "end": 2173.0,
+            "text": " Okay. So we have ways of creating expressions and we have operations we can do on on on objects."
+        },
+        {
+            "start": 2173.0,
+            "end": 2181.0,
+            "text": " But what's going to be useful is to be able to save values to some name."
+        },
+        {
+            "start": 2181.0,
+            "end": 2188.0,
+            "text": " And the name is going to be something that you can you pick. And it should be a descriptive name."
+        },
+        {
+            "start": 2188.0,
+            "end": 2198.0,
+            "text": " And when you save the value to a name, you're going to be able to access that value later on in your program."
+        },
+        {
+            "start": 2198.0,
+            "end": 2209.0,
+            "text": " Okay. And that's very useful. So to save a value to a variable name, use the equal sign."
+        },
+        {
+            "start": 2209.0,
+            "end": 2219.0,
+            "text": " And the equal sign is the assignment. So it assigns the right hand side, which is a value to the left hand side, which is going to be a variable name."
+        },
+        {
+            "start": 2219.0,
+            "end": 2231.0,
+            "text": " So in this case, I signed the float 3.1459 to the variable pi. And in the second line, I'm going to take this expression 22 divided by 7."
+        },
+        {
+            "start": 2231.0,
+            "end": 2240.0,
+            "text": " So I'm going to evaluate it. It's going to come up with some decimal number. And I'm going to save it into the variable pi underscore of props."
+        },
+        {
+            "start": 2240.0,
+            "end": 2246.0,
+            "text": " Okay. Values are stored in memory. And this assignment in Python, we save the assignment binds the name to the value."
+        },
+        {
+            "start": 2246.0,
+            "end": 2255.0,
+            "text": " So when you use that name later on in your program, you're going to be referring to the value in memory."
+        },
+        {
+            "start": 2255.0,
+            "end": 2264.0,
+            "text": " And if you ever want to refer to the value later on in your code, you just simply type the name of the variable that you've assigned it to."
+        },
+        {
+            "start": 2264.0,
+            "end": 2271.0,
+            "text": " So why do we want to give names to the expressions? Well, you want to reuse the names, right instead of the values."
+        },
+        {
+            "start": 2271.0,
+            "end": 2279.0,
+            "text": " And it makes your code look a lot nicer. So this is a piece of code that calculates the area of a circle."
+        },
+        {
+            "start": 2279.0,
+            "end": 2287.0,
+            "text": " And notice I've assigned a variable pi to 3.149159. I've assigned another variable called radius to be 2.2."
+        },
+        {
+            "start": 2287.0,
+            "end": 2297.0,
+            "text": " And then later on in my code, I have another line that says area. This is another variable is equal to this is an assignment to this expression."
+        },
+        {
+            "start": 2297.0,
+            "end": 2304.0,
+            "text": " And this expression is just going to is referring to these variable names pi and radius."
+        },
+        {
+            "start": 2304.0,
+            "end": 2312.0,
+            "text": " And it's going to look up their values in memory and it's going to replace these variable names with those values and it's going to do the calculation for me."
+        },
+        {
+            "start": 2312.0,
+            "end": 2319.0,
+            "text": " And in the end, this whole expression is going to be replaced by one number and that's going to be the float."
+        },
+        {
+            "start": 2319.0,
+            "end": 2325.0,
+            "text": " Okay. Here's another exercise while I'm talking about the slide."
+        },
+        {
+            "start": 2325.0,
+            "end": 2337.0,
+            "text": " I do want to make a note about programming versus math. So in math, you're often presented with sort of a problem that's a software x."
+        },
+        {
+            "start": 2337.0,
+            "end": 2343.0,
+            "text": " x plus y is equal to something something, software x for example."
+        },
+        {
+            "start": 2343.0,
+            "end": 2350.0,
+            "text": " That's coming back to the fact that computers can't, don't know what to do with that."
+        },
+        {
+            "start": 2350.0,
+            "end": 2358.0,
+            "text": " Computers need to be told what to do. So in programming, if you want to solve for x, you need to tell the computer exactly how to solve for x."
+        },
+        {
+            "start": 2358.0,
+            "end": 2364.0,
+            "text": " You need to figure out what formula you need to give the computer in order to be able to solve for x."
+        },
+        {
+            "start": 2364.0,
+            "end": 2372.0,
+            "text": " Okay. So that means always in programming, the right hand side is going to be an expression."
+        },
+        {
+            "start": 2373.0,
+            "end": 2379.0,
+            "text": " It's something that's going to be evaluated to a value. And the left hand side is always a variable."
+        },
+        {
+            "start": 2379.0,
+            "end": 2387.0,
+            "text": " So it's going to be an assignment. So the equal sign is not, is not like in math, right, where you can have a lot of things to the left and a lot of things to the right of the equal sign."
+        },
+        {
+            "start": 2387.0,
+            "end": 2391.0,
+            "text": " There's only one thing to the left of the equal sign and that's going to be a variable."
+        },
+        {
+            "start": 2391.0,
+            "end": 2394.0,
+            "text": " And the equal sign stands for an assignment."
+        },
+        {
+            "start": 2394.0,
+            "end": 2401.0,
+            "text": " So we've created expressions and we have these assignments. You can re-bind variable names using new assignment statements."
+        },
+        {
+            "start": 2401.0,
+            "end": 2407.0,
+            "text": " Okay. So let's look at an example for that. Let's say this is our memory."
+        },
+        {
+            "start": 2407.0,
+            "end": 2412.0,
+            "text": " Okay. Let's look at, let's type back in the example with finding the radius."
+        },
+        {
+            "start": 2412.0,
+            "end": 2417.0,
+            "text": " Okay. So let's say pi is equal to 3.14."
+        },
+        {
+            "start": 2418.0,
+            "end": 2422.0,
+            "text": " So in memory we're going to create this value 3.14."
+        },
+        {
+            "start": 2422.0,
+            "end": 2427.0,
+            "text": " We're going to bind it to the variable name pi."
+        },
+        {
+            "start": 2427.0,
+            "end": 2431.0,
+            "text": " Okay. Next line. Radius is equal to 2.2."
+        },
+        {
+            "start": 2431.0,
+            "end": 2440.0,
+            "text": " In memory we're creating this variable, this value 2.2, and we're going to bind it to the variable name pi radius."
+        },
+        {
+            "start": 2440.0,
+            "end": 2444.0,
+            "text": " Okay. Then we have this expression here."
+        },
+        {
+            "start": 2444.0,
+            "end": 2450.0,
+            "text": " It's going to substitute the values for pi from memory and the value for radius from memory."
+        },
+        {
+            "start": 2450.0,
+            "end": 2456.0,
+            "text": " It's going to calculate this value that this expression evaluates to."
+        },
+        {
+            "start": 2456.0,
+            "end": 2461.0,
+            "text": " It's going to pop that into the memory and it's going to assign, because we're using the equal sign."
+        },
+        {
+            "start": 2461.0,
+            "end": 2466.0,
+            "text": " It's going to assign that value to that variable area."
+        },
+        {
+            "start": 2467.0,
+            "end": 2474.0,
+            "text": " Okay. So now let's say we rebind the that we rebind radius to be something else."
+        },
+        {
+            "start": 2474.0,
+            "end": 2481.0,
+            "text": " So radius is already in is being is bound to the value 2.2."
+        },
+        {
+            "start": 2481.0,
+            "end": 2487.0,
+            "text": " But when we do this line radius is equal to radius plus one, we're going to take away the binding to 2.2."
+        },
+        {
+            "start": 2487.0,
+            "end": 2489.0,
+            "text": " We're going to make do this calculation."
+        },
+        {
+            "start": 2490.0,
+            "end": 2497.0,
+            "text": " The new values 3.2, and we're going to bind that, that value to that same variable."
+        },
+        {
+            "start": 2497.0,
+            "end": 2503.0,
+            "text": " So in memory notice we're still going to have this value 2.2 floating around."
+        },
+        {
+            "start": 2503.0,
+            "end": 2506.0,
+            "text": " But we've lost sort of the handle for it."
+        },
+        {
+            "start": 2506.0,
+            "end": 2511.0,
+            "text": " Okay. There's no way to get it back. So it's kind of just in memory sitting there."
+        },
+        {
+            "start": 2511.0,
+            "end": 2518.0,
+            "text": " At some point it might get collected by what they call the garbage collector in Python and retrieve."
+        },
+        {
+            "start": 2519.0,
+            "end": 2525.0,
+            "text": " These sort of lost values and it'll reuse them for new values and things like that."
+        },
+        {
+            "start": 2525.0,
+            "end": 2528.0,
+            "text": " But radius now points to the new value."
+        },
+        {
+            "start": 2528.0,
+            "end": 2533.0,
+            "text": " Okay. So we can never get back to point 2."
+        },
+        {
+            "start": 2533.0,
+            "end": 2536.0,
+            "text": " And that's it. Okay."
+        },
+        {
+            "start": 2536.0,
+            "end": 2539.0,
+            "text": " The value of area, notice this is very important."
+        },
+        {
+            "start": 2539.0,
+            "end": 2541.0,
+            "text": " The value of area did not change."
+        },
+        {
+            "start": 2541.0,
+            "end": 2543.0,
+            "text": " Okay."
+        },
+        {
+            "start": 2543.0,
+            "end": 2547.0,
+            "text": " And it did not change because these are all the instructions we told the computer to do."
+        },
+        {
+            "start": 2547.0,
+            "end": 2553.0,
+            "text": " Okay. We told, we just told it to change radius to be radius plus one."
+        },
+        {
+            "start": 2553.0,
+            "end": 2557.0,
+            "text": " We never told it to recalculate the value of area."
+        },
+        {
+            "start": 2557.0,
+            "end": 2562.0,
+            "text": " If I copied that line down here, then the value of area would change."
+        },
+        {
+            "start": 2562.0,
+            "end": 2564.0,
+            "text": " But we never told it to do that."
+        },
+        {
+            "start": 2564.0,
+            "end": 2567.0,
+            "text": " Right. So the computer only does what we tell it to do."
+        },
+        {
+            "start": 2567.0,
+            "end": 2572.0,
+            "text": " That's the last thing. Next lecture we're going to talk about adding control flow to our programs."
+        },
+        {
+            "start": 2572.0,
+            "end": 2575.0,
+            "text": " So how do you tell the computer to do one thing or another?"
+        },
+        {
+            "start": 2575.0,
+            "end": 2576.0,
+            "text": " All right."
+        }
+    ]
+}
