@@ -1,0 +1,211 @@
+[00:00:30] Okay, good morning everybody. I'm glad you could all come. I'm really excited to start this team.
+[00:00:35] I'm just gonna have a little PowerPoint presentation for us for kickoff meeting. My name is Rose Lindgren. I'll be the project manager.
+[00:00:43] Our agenda today is we're gonna do a little opening and then I'm gonna talk a little bit about the project.
+[00:00:48] Then we'll move into acquaintance, so just getting to know each other a little bit, including a tool training exercise.
+[00:00:53] And then we'll move into the project plan, do a little discussion, and close since we only have 25 minutes.
+[00:01:00] First of all, our project aim, we are creating a new remote control which we have three goals
+[00:01:07] about. It needs to be original, trendy, and user-friendly. I'm hoping that we can all work
+[00:01:11] together to achieve all three of those. So we're going to divide this up into three parts.
+[00:01:20] First the functional design, which will be, first we'll do individual work, come into
+[00:01:24] a meeting, the conceptual design, individual work in a meeting, and then the detailed design
+[00:01:29] individual work and a meeting.
+[00:01:32] So that we'll each be doing our own ideas
+[00:01:34] when coming together and collaborating.
+[00:01:39] Okay, we're gonna get to know each other a little bit.
+[00:01:41] So what we're gonna do is start off with,
+[00:01:45] let's start off with Amina.
+[00:01:48] Alima, sorry, Alima.
+[00:01:51] We're gonna do a little tool training.
+[00:01:52] So we're gonna work with that whiteboard behind you.
+[00:01:56] Introduce yourself, say one thing about yourself,
+[00:01:59] and then draw your favorite animal and tell us about it.
+[00:02:01] Okay.
+[00:02:04] I don't know which one of these I have to bring with me.
+[00:02:07] Probably both.
+[00:02:10] Right, so I'm supposed to draw my favorite animal.
+[00:02:13] I have no drawing skills whatsoever,
+[00:02:16] but let's see, introduce myself.
+[00:02:18] My name is Alima Bucintini.
+[00:02:21] I'm from the state of Maine in the US.
+[00:02:24] I'm doing nationalism studies, blah, blah, blah,
+[00:02:27] I have no artistic talent.
+[00:02:29] How do you spell your name?
+[00:02:31] A-L-I-M-A, thanks.
+[00:02:33] Oh, and I guess I'm the industrial designer
+[00:02:36] on this project.
+[00:02:38] So let's see if I can get, here.
+[00:02:43] I will draw a little turtle for you all.
+[00:02:49] Not necessarily because it's my absolute favorite animal,
+[00:02:52] but just that I think they're drawable.
+[00:02:57] You have a pretty little shell going on.
+[00:03:09] There you go. It's a turtle.
+[00:03:12] So what are your favorite characteristics?
+[00:03:15] I like the whole having the shell thing.
+[00:03:18] It's quite cool. Carry your home around where you go.
+[00:03:22] Quite decorative little animals. They can swim.
+[00:03:25] They're very adaptable, they carry everything they need with them, and they're easy to draw.
+[00:03:33] Excellent.
+[00:03:35] Shall we just go around the table?
+[00:03:37] Okay, well my name's Ian.
+[00:03:40] I'm the user of InSpace Designer for the project.
+[00:03:45] I'm trying to format that now.
+[00:03:55] I should leave that one on.
+[00:03:57] No, you can erase the turtledoids.
+[00:03:59] Might be nice to have them all up there at the same time.
+[00:04:02] I'm not going to draw it quite to scare.
+[00:04:25] Is that at least an identity problem?
+[00:04:35] Well, it's a well.
+[00:04:37] Oh my God, it started with an I-mini.
+[00:04:41] Yeah, the reason I like Wales is because they're quite intelligent and also they're kind of mysterious.
+[00:04:51] We don't really know much about them,
+[00:04:53] or understand how they work, how they form groups.
+[00:04:56] It's fine, I'm interested in that.
+[00:05:05] Come on, contraptions with me.
+[00:05:09] Alright, I'm Jessie.
+[00:05:11] I'm from around D.C.
+[00:05:13] I just sort of, in the U.S.
+[00:05:16] And we're gonna keep the deep sea sort of theme going on.
+[00:05:20] I don't really know how to draw this.
+[00:05:27] Just let it in.
+[00:05:38] Maybe I do the water to help sort of give an idea.
+[00:05:43] I have no idea how one would explain this.
+[00:05:47] I'm using some whiskers.
+[00:05:49] Basically it's supposed to be a seal.
+[00:05:53] You can imagine it in the water.
+[00:05:56] I like them because they're like playful and silly sort of.
+[00:06:00] Have a good time.
+[00:06:03] I'm not gonna try and pretend like it can get any better than that.
+[00:06:07] Okay, I'm Rose and I'm project manager from California.
+[00:06:37] It's definitely significantly harder once you're doing it.
+[00:06:53] It's actually a coyote.
+[00:06:54] Let's see.
+[00:06:55] Give it a little bit of a snout.
+[00:06:56] I don't know.
+[00:06:57] Some teeth.
+[00:06:58] Yeah.
+[00:06:59] That's pretty impressive.
+[00:07:00] Oh, dear.
+[00:07:01] Yes.
+[00:07:02] I live in a small town.
+[00:07:03] Oh dear.
+[00:07:05] I live right across the street from an open space in California.
+[00:07:11] We have coyotes all the time.
+[00:07:13] So I really enjoy their singing and their really beautiful animals.
+[00:07:18] Okay.
+[00:07:21] Moving on to slightly more serious stuff.
+[00:07:26] We're going to talk about project finances.
+[00:07:30] We'd like to sell it for about 25 euro with a profit aim of 50 million euro for
+[00:07:40] dollar sales and because this is for television it's a we have a market
+[00:07:44] range of like it's an international market range we don't have to worry
+[00:07:47] about specifics. In order to make a profit of this magnitude we need to be able
+[00:07:54] produce each one at a maximum of 1250 euro. So we're selling it for twice what
+[00:08:02] we'd like to produce it for. Okay, just to generate a little bit of discussion
+[00:08:13] about the project, I'd like to hear about your experiences using remote
+[00:08:17] controls. Your first idea is about creating a new remote control, what would
+[00:08:22] be the best, what are the features that you really like, what are the features that you
+[00:08:27] don't like, etc.
+[00:08:29] I hate when there's like four different buttons and you have to press to actually turn on
+[00:08:36] the TV like you have to do one for the power of the TV and then like another one to get
+[00:08:40] the actual screen on and something else to get it all going.
+[00:08:43] I don't know, now they keep combining all different remotes together and I don't know
+[00:08:48] I feel like you end up with a multimedia overload.
+[00:08:53] I just want to watch the TV.
+[00:08:55] It always gets lost.
+[00:09:00] I'm sort of like, devised to help you find it.
+[00:09:08] I've used the microphones on the TV and the CD player and CD recorder.
+[00:09:16] And I guess they're putting new people at all, so you don't have to get up and walk across the
+[00:09:23] new channel, especially if you're someone really lazy like me.
+[00:09:27] I find that they can be a bit annoying, especially on watching TV.
+[00:09:35] I have to have a set of controls, one for the TV, one for the digital box, one for the video.
+[00:09:43] And also they tend to be a bit confusing.
+[00:09:48] They've got too many buttons on them to sort of complicate things.
+[00:09:54] When all I really want to do is switch on the channel, change the volume.
+[00:09:59] Yeah, I agree with having too many remotes around.
+[00:10:06] My dad has a whole drawer at home of remotes for various things.
+[00:10:10] things, I don't know how to work half of them. What's important for me, I guess, is that
+[00:10:17] it's easy to use and that there's not too many buttons, they're not too small, you know,
+[00:10:24] you need to know what you're doing. And one thing I particularly like is if you're not
+[00:10:32] sort of moving it around to get it to work with the infrared, I think there's a way around
+[00:10:37] that but I know in my residence right now the television you sort of have to
+[00:10:42] walk all around the room to get it to turn on so it's just simpler just to
+[00:10:47] just turn around the TV itself and I think that's if you're gonna make a
+[00:10:50] remote control it should actually work for what it's doing.
+[00:10:55] About like batteries and things like that like are there some remote that don't
+[00:10:59] don't require like batteries or do all our modes require batteries?
+[00:11:04] I would imagine all of them, but it's also we could use a lithium battery that would last a lot longer than double A's.
+[00:11:13] Those are the batteries that are used in a lot of MP3 players now and that kind of thing.
+[00:11:19] Okay, it seems we have a little bit of a conflict over combining all the remotes together versus
+[00:11:32] having five different remotes. So, like you said, you don't like having all the buttons
+[00:11:38] on one remote and yet you don't want to have five remotes. So how do we work with that?
+[00:11:44] Could we get something that just has, you know, doesn't have all the buttons that you
+[00:11:51] need to program the video recorder or programs, other things that I'm not very coherent about,
+[00:11:59] but that just has your major buttons that work for everything, you know, volume control,
+[00:12:05] on off, channel changing.
+[00:12:08] Maybe that spatially divides it, so it's like if you're looking, if you're trying to get
+[00:12:12] the TV on, that's the top thing on the remote.
+[00:12:14] I don't know if it'd be vertical or horizontal
+[00:12:17] in terms of how we're gonna make it,
+[00:12:18] but if it's all the TV stuff is here,
+[00:12:20] then all the DCR stuff is here,
+[00:12:21] all the whatever else we have programmed into it,
+[00:12:24] it's all just in a separate place
+[00:12:26] and not all the on buttons together,
+[00:12:27] because then you're like,
+[00:12:28] I don't even know what I'm turning on.
+[00:12:29] Yeah, and if you'd save the more complicated functions,
+[00:12:34] maybe for separate remotes
+[00:12:36] that you wouldn't need to use every day.
+[00:12:39] Okay, so maybe have one remote
+[00:12:40] that has the main functions on, off, channel changing volume,
+[00:12:44] and another remote with all the special things.
+[00:12:46] Because that is one thing that remotes tend to have buttons
+[00:12:50] that the TVs no longer have as well.
+[00:12:52] So you have to have them somewhere,
+[00:12:54] because you're going to need those special functions
+[00:12:55] occasionally, but not necessarily on the normal remote.
+[00:13:01] Yes.
+[00:13:02] Can we design and remote control the television only?
+[00:13:07] Good question.
+[00:13:08] I don't know that yet.
+[00:13:19] I'll look into it.
+[00:13:24] I think it's just TV.
+[00:13:29] I mean, if we're taking it,
+[00:13:34] I think it's just TV. I mean, if we're taking it just for what it said.
+[00:13:40] New product and new television remote control. It's not like, it doesn't say.
+[00:13:46] You know, things might be more advanced than that.
+[00:13:51] So we should, maybe we should assume that it's just the television that they want them to think of.
+[00:13:56] I suppose it would be nice to have a very long recording stuff that involves it, but I don't know if that's technically my degree in it.
+[00:14:06] So I guess we have to define what we're aiming for, if it's just a television or not.
+[00:14:14] It's a bit simpler because there's less buttons that would even need to be on it.
+[00:14:18] It's an idea that the button is being visible and large.
+[00:14:22] If you have older people or people like me that aren't very coordinated hand-eye,
+[00:14:26] it's really quite important that you're not pressing a small,
+[00:14:29] teeny mobile phone size button if we can help it.
+[00:14:35] Okay, sounds like we've had a good little discussion for our first ideas.
+[00:14:40] Mind if we move on?
+[00:14:42] Okay.
+[00:14:44] Now our next meeting starts in 30 minutes.
+[00:14:48] I believe we've actually been only working on this one for about 20.
+[00:14:53] So we can continue discussing more new ideas if you'd like.
+[00:14:56] But this is just a breakdown of what we'll be doing individually.
+[00:15:01] The industrial design, Alima, we'll be doing the working design.
+[00:15:06] The user interface designer, that's for you.
+[00:15:10] So technical functions, I guess, like keeping in mind the buttons thing, the size of the
+[00:15:15] buttons, user requirements.
+[00:15:18] So you'll be hearing about different trends, about different things that people need.
+[00:15:23] I guess kind of the same discussion that we've been having will get from actual consumers.
+[00:15:33] And you will get specific instructions sent by your personal coach.
+[00:15:36] I realized in this past when we didn't have much,
+[00:15:38] we just wanted to get a little brainstorming done.
+[00:15:42] So, very excited to see all your animals
+[00:15:47] and how wonderful artists we all are.
+[00:15:56] Any questions?
+[00:16:06] I haven't gotten an agenda yet. I'll put that together. I'm sure as we'll each get our
+[00:16:18] own instructions and then because what we're going to do is for sorry individual actions
+[00:16:22] and then we'll come back together. Sure. We'll all have more concrete things to contribute
+[00:16:28] next time. I'm sure we'll be busy. Okay. I'll type up the
+[00:16:37] minutes and probably email those out to all of you, just
+[00:16:40] including all the things that we talked about. Yes, I think I
+[00:16:48] can. I'll just attach it to an email. And your number two,
+[00:16:53] Time to 3, 4. Is that correct? Alright. This one is lovely meeting you all.
+[00:17:10] Make sure to keep checking the company website and the emails.

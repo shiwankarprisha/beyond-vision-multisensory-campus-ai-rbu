@@ -1,0 +1,21 @@
+{
+  "ref_words": 233,
+  "hyp_words": 233,
+  "substitutions": 2,
+  "deletions": 1,
+  "insertions": 1,
+  "WER": 0.0172
+}
+
+WER = 1.7%   (about 98% of words correct)
+-----
+{
+  "ref_words": 277,
+  "hyp_words": 277,
+  "substitutions": 0,
+  "deletions": 0,
+  "insertions": 0,
+  "WER": 0.0
+}
+
+WER = 0.0%   (about 100% of words correct)

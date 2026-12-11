@@ -1,0 +1,6 @@
+openai-whisper
+librosa
+soundfile
+scikit-learn
+sentence-transformers
+numpy
