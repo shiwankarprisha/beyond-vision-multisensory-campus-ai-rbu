@@ -1,0 +1,358 @@
+import React, { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
+import {
+  Activity,
+  AudioLines,
+  BrainCircuit,
+  FileText,
+  Layers,
+  Loader2,
+  Send,
+  Sparkles,
+  Trash2,
+  Video,
+} from "lucide-react";
+import { apiDelete, apiGet, apiPost } from "../lib/api";
+import { Badge, GlassCard, SectionHeader } from "../components/UI";
+
+const MODALITY_OPTIONS = [
+  { id: "audio", label: "Audio", icon: AudioLines, color: "border-cyan-500/50 bg-cyan-500/15 text-cyan-300" },
+  { id: "video", label: "Video", icon: Video, color: "border-blue-500/50 bg-blue-500/15 text-blue-300" },
+  { id: "text", label: "Text", icon: FileText, color: "border-violet-500/50 bg-violet-500/15 text-violet-300" },
+  { id: "sensor", label: "Sensor", icon: Activity, color: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300" },
+];
+
+const SUGGESTED_PROMPTS = [
+  {
+    label: "Audio + Text",
+    modalities: ["audio", "text"],
+    prompt: "Compare the topics explained in the lecture/presentation audio with the official campus documents.",
+  },
+  {
+    label: "Video + Text",
+    modalities: ["video", "text"],
+    prompt: "Compare the MIT 6.0001 lecture video explanations of variables and branching with the lecture PDF slides.",
+  },
+  {
+    label: "Audio + Video",
+    modalities: ["audio", "video"],
+    prompt: "Connect what speakers explain in the audio recordings with the lecture and sports video analysis.",
+  },
+  {
+    label: "Sensor + Text",
+    modalities: ["sensor", "text"],
+    prompt: "Compare the room sensor CO2 and temperature peaks with laboratory safety guidance in OSHA 3404.",
+  },
+  {
+    label: "All 4 Modalities",
+    modalities: ["audio", "video", "text", "sensor"],
+    prompt: "Combine available audio, video, document, and sensor findings to summarize campus activity, lectures, and safety insights.",
+  },
+];
+
+export function AssistantPage() {
+  const location = useLocation();
+  const [selectedModalities, setSelectedModalities] = useState<string[]>([
+    "audio",
+    "video",
+    "text",
+    "sensor",
+  ]);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    apiGet<any[]>("/api/cross-modal/history")
+      .then((hist) => setMessages(hist || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const initialQuery = (location.state as any)?.initialQuery;
+    if (initialQuery) {
+      setInput(initialQuery);
+    }
+  }, [location.state]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  const allSelected = selectedModalities.length === 4;
+
+  const toggleModality = (id: string) => {
+    setSelectedModalities((prev) => {
+      if (prev.includes(id)) {
+        return prev.length === 1 ? prev : prev.filter((m) => m !== id);
+      }
+      return [...prev, id];
+    });
+  };
+
+  const selectAll = () => {
+    setSelectedModalities(["audio", "video", "text", "sensor"]);
+  };
+
+  const handleSend = async (promptOverride?: string, modsOverride?: string[]) => {
+    const q = (promptOverride ?? input).trim();
+    const mods = modsOverride ?? selectedModalities;
+    if (!q || loading) return;
+
+    if (modsOverride) setSelectedModalities(modsOverride);
+    if (!promptOverride) setInput("");
+
+    const optimisticUser = {
+      id: `tmp_${Date.now()}`,
+      role: "user",
+      content: q,
+      modalities: mods,
+      timestamp: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimisticUser]);
+    setLoading(true);
+
+    try {
+      const reply = await apiPost<any>("/api/cross-modal/ask", {
+        question: q,
+        modalities: mods,
+      });
+      setMessages((prev) => [...prev, reply]);
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err_${Date.now()}`,
+          role: "assistant",
+          content: `Error retrieving cross-modal evidence: ${err.message}`,
+          modalities: mods,
+          sources: {},
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleClear = async () => {
+    await apiDelete("/api/cross-modal/history").catch(() => {});
+    setMessages([]);
+  };
+
+  return (
+    <div className="space-y-5">
+      <SectionHeader
+        title="Beyond Vision AI Assistant"
+        subtitle="Ask anything. Connect everything."
+        right={
+          <button
+            onClick={handleClear}
+            disabled={messages.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-rose-300 disabled:opacity-40 cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Clear Conversation
+          </button>
+        }
+      />
+
+      {/* Modality Multi-Selector */}
+      <GlassCard glow className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+            <Layers className="h-4 w-4 text-violet-400" />
+            Select Modalities to Fuse
+          </div>
+          <button
+            onClick={selectAll}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+              allSelected
+                ? "border-violet-400 bg-violet-600 text-white"
+                : "border-[var(--border-glass)] bg-white/5 text-[var(--text-secondary)]"
+            }`}
+          >
+            All Sources ({selectedModalities.length}/4)
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2.5">
+          {MODALITY_OPTIONS.map((m) => {
+            const Icon = m.icon;
+            const active = selectedModalities.includes(m.id);
+            return (
+              <button
+                key={m.id}
+                onClick={() => toggleModality(m.id)}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? m.color
+                    : "border-[var(--border-glass)] bg-white/5 text-[var(--text-muted)]"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Suggested Cross-Modal Prompts */}
+        <div className="pt-2 border-t border-[var(--border-glass)]">
+          <div className="text-[11px] font-medium text-[var(--text-muted)] mb-2">
+            Suggested Cross-Modal Reasoning Queries:
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTED_PROMPTS.map((sp) => (
+              <button
+                key={sp.label}
+                onClick={() => handleSend(sp.prompt, sp.modalities)}
+                className="rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-1.5 text-left text-[11px] text-[var(--text-secondary)] hover:border-violet-400/50 hover:text-[var(--text-primary)] transition cursor-pointer"
+              >
+                <span className="font-semibold text-violet-300">{sp.label}: </span>
+                {sp.prompt.slice(0, 68)}...
+              </button>
+            ))}
+          </div>
+        </div>
+      </GlassCard>
+
+      {/* Conversation Feed */}
+      <GlassCard className="flex flex-col min-h-[430px] max-h-[600px]">
+        <div className="flex-1 overflow-y-auto space-y-4 pr-1 pb-4">
+          {messages.length === 0 ? (
+            <div className="flex h-72 flex-col items-center justify-center text-center px-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 text-white shadow-xl shadow-violet-500/25 mb-3">
+                <BrainCircuit className="h-7 w-7" />
+              </div>
+              <h3 className="text-base font-bold text-[var(--text-primary)]">
+                Cross-Modal Campus Reasoning Ready
+              </h3>
+              <p className="mt-1 max-w-md text-xs text-[var(--text-secondary)]">
+                Select any combination of Audio, Video, Text, and Sensor sources above and ask a question—or pick a suggested cross-modal prompt.
+              </p>
+            </div>
+          ) : (
+            messages.map((msg) => (
+              <motion.div
+                key={msg.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+              >
+                <div
+                  className={`max-w-3xl rounded-2xl p-4 text-sm ${
+                    msg.role === "user"
+                      ? "bg-gradient-to-r from-violet-600/85 to-indigo-600/85 text-white shadow-lg"
+                      : "border border-[var(--border-glass)] bg-white/5 text-[var(--text-primary)]"
+                  }`}
+                >
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="font-bold flex items-center gap-1">
+                      {msg.role === "assistant" && <Sparkles className="h-3.5 w-3.5 text-cyan-400" />}
+                      {msg.role === "user" ? "You" : "Beyond Vision AI"}
+                    </span>
+                    {(msg.modalities || []).map((m: string) => (
+                      <Badge key={m} variant={msg.role === "user" ? "neutral" : "purple"}>
+                        {m}
+                      </Badge>
+                    ))}
+                    {msg.latency_sec && (
+                      <span className="ml-auto text-[10px] text-[var(--text-muted)]">
+                        {msg.latency_sec}s
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm">
+                    {msg.content}
+                  </div>
+
+                  {/* Grounded Source References */}
+                  {msg.role === "assistant" && msg.sources && Object.keys(msg.sources).length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-[var(--border-glass)] grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+                      {msg.sources.audio?.length > 0 && (
+                        <div className="rounded-xl bg-cyan-500/10 border border-cyan-500/25 p-2.5">
+                          <div className="font-semibold text-cyan-300 mb-1">
+                            Audio References ({msg.sources.audio.length})
+                          </div>
+                          {msg.sources.audio.map((a: any, i: number) => (
+                            <div key={i} className="text-[var(--text-secondary)] truncate">
+                              • {a.recording_id} [{a.time}] (score {a.score})
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {msg.sources.video?.length > 0 && (
+                        <div className="rounded-xl bg-blue-500/10 border border-blue-500/25 p-2.5">
+                          <div className="font-semibold text-blue-300 mb-1">
+                            Video References ({msg.sources.video.length})
+                          </div>
+                          {msg.sources.video.map((v: any, i: number) => (
+                            <div key={i} className="text-[var(--text-secondary)] truncate">
+                              • {v.title} [{v.time_range}]
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {msg.sources.text?.length > 0 && (
+                        <div className="rounded-xl bg-violet-500/10 border border-violet-500/25 p-2.5">
+                          <div className="font-semibold text-violet-300 mb-1">
+                            Text References ({msg.sources.text.length})
+                          </div>
+                          {msg.sources.text.map((t: any, i: number) => (
+                            <div key={i} className="text-[var(--text-secondary)] truncate">
+                              • {t.document_name} (p. {t.page_number})
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {msg.sources.sensor?.summary_findings?.length > 0 && (
+                        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-2.5">
+                          <div className="font-semibold text-emerald-300 mb-1">
+                            Sensor Dataset Evidence
+                          </div>
+                          <div className="text-[var(--text-secondary)] truncate">
+                            • {msg.sources.sensor.summary_findings[0]}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            ))
+          )}
+
+          {loading && (
+            <div className="flex items-center gap-2.5 rounded-2xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-xs text-violet-200 max-w-md">
+              <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+              Retrieving & fusing evidence across {selectedModalities.join(", ")}...
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+
+        {/* Input Bar */}
+        <div className="mt-3 flex gap-2.5 border-t border-[var(--border-glass)] pt-3">
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSend()}
+            placeholder="Ask anything across Audio, Video, Text, and Sensor data..."
+            className="flex-1 rounded-xl border border-[var(--border-glass)] bg-white/5 px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-violet-500/60 focus:outline-none"
+          />
+          <button
+            onClick={() => handleSend()}
+            disabled={loading || !input.trim()}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-5 py-3 text-sm font-semibold text-white shadow-lg disabled:opacity-50 cursor-pointer"
+          >
+            <Send className="h-4 w-4" />
+            Send
+          </button>
+        </div>
+      </GlassCard>
+    </div>
+  );
+}
