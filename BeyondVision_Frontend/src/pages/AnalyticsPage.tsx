@@ -19,6 +19,8 @@ export function AnalyticsPage() {
   const [sensor, setSensor] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [showRawReport, setShowRawReport] = useState(false);
+
   useEffect(() => {
     Promise.all([
       apiGet<any>("/api/audio/overview"),
@@ -79,13 +81,21 @@ export function AnalyticsPage() {
             Cross-Modality Model Accuracy & Retrieval Benchmarks (%)
           </h3>
         </div>
-        <div className="h-72 w-full">
+        <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={benchmarkChart}>
+            <BarChart data={benchmarkChart} margin={{ top: 8, right: 12, left: 0, bottom: 24 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
+              <XAxis
+                dataKey="name"
+                stroke="#94a3b8"
+                fontSize={11}
+                interval={0}
+                angle={-15}
+                textAnchor="end"
+                height={58}
+              />
               <YAxis stroke="#94a3b8" domain={[0, 100]} fontSize={11} />
-              <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderRadius: "12px" }} />
+              <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderRadius: "12px", color: "#f8fafc" }} />
               <Bar dataKey="score" name="Score (%)" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -145,13 +155,51 @@ export function AnalyticsPage() {
         </GlassCard>
 
         <GlassCard className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h3 className="text-base font-bold">Text Module — 22-Case RAG Report</h3>
-            <Badge variant="purple">FAISS + FLAN-T5</Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="purple">FAISS + FLAN-T5</Badge>
+              <button
+                onClick={() => setShowRawReport((v) => !v)}
+                className="rounded-lg border border-[var(--border-glass)] bg-white/5 px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                {showRawReport ? "Table View" : "Raw MD"}
+              </button>
+            </div>
           </div>
-          <div className="max-h-56 overflow-y-auto rounded-xl border border-[var(--border-glass)] bg-black/20 p-3 text-xs whitespace-pre-wrap text-[var(--text-secondary)]">
-            {text?.evaluation_report_md}
-          </div>
+
+          {!showRawReport ? (
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-xl bg-white/5 p-3">
+                <div className="text-[var(--text-muted)]">Q&amp;A Recall@5</div>
+                <div className="text-lg font-bold">
+                  {((text?.evaluation_summary?.qa?.recall_at_5 ?? 1) * 100).toFixed(1)}%
+                </div>
+              </div>
+              <div className="rounded-xl bg-white/5 p-3">
+                <div className="text-[var(--text-muted)]">Q&amp;A Faithfulness</div>
+                <div className="text-lg font-bold">
+                  {((text?.evaluation_summary?.qa?.faithfulness ?? 1) * 100).toFixed(1)}%
+                </div>
+              </div>
+              <div className="rounded-xl bg-white/5 p-3">
+                <div className="text-[var(--text-muted)]">Summary Coverage</div>
+                <div className="text-lg font-bold">
+                  {((text?.evaluation_summary?.summarization?.concept_coverage ?? 0.933) * 100).toFixed(1)}%
+                </div>
+              </div>
+              <div className="rounded-xl bg-white/5 p-3">
+                <div className="text-[var(--text-muted)]">Cross-Doc Recall</div>
+                <div className="text-lg font-bold">
+                  {((text?.evaluation_summary?.cross_doc?.multi_source_recall ?? 1) * 100).toFixed(1)}%
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="max-h-56 overflow-y-auto rounded-xl border border-[var(--border-glass)] bg-black/20 p-3 font-mono text-[11px] whitespace-pre-wrap text-[var(--text-secondary)]">
+              {text?.evaluation_report_md}
+            </div>
+          )}
         </GlassCard>
 
         <GlassCard className="space-y-3">

@@ -8,11 +8,13 @@ import {
   BrainCircuit,
   ChevronDown,
   FileText,
+  LogIn,
   Moon,
   Sparkles,
   Sun,
   Video,
 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 const NODES = [
   {
@@ -84,6 +86,7 @@ export function LandingPage({
   toggleTheme: () => void;
 }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [activeNode, setActiveNode] = useState<string>("audio");
   const selected = NODES.find((n) => n.id === activeNode) || NODES[0];
 
@@ -122,6 +125,13 @@ export function LandingPage({
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
           <button
+            onClick={() => navigate(user ? "/dashboard" : "/login")}
+            className="inline-flex items-center gap-2 rounded-xl border border-cyan-500/35 bg-cyan-500/15 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 transition"
+          >
+            <LogIn className="h-4 w-4" />
+            {user ? "Dashboard" : "Sign In"}
+          </button>
+          <button
             onClick={() => navigate("/dashboard/assistant")}
             className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-violet-500/35 bg-violet-500/15 px-4 py-2 text-xs font-semibold text-violet-300 hover:bg-violet-500/25 transition"
           >
@@ -145,7 +155,7 @@ export function LandingPage({
             Multi-Sensory Campus Intelligence Platform
           </div>
 
-          <h1 className="text-5xl font-extrabold tracking-tight sm:text-6xl lg:text-7xl bg-gradient-to-r from-white via-violet-200 to-cyan-300 bg-clip-text text-transparent">
+          <h1 className="bv-hero-title text-5xl font-extrabold tracking-tight sm:text-6xl lg:text-7xl bg-gradient-to-r from-white via-violet-200 to-cyan-300 bg-clip-text text-transparent">
             BEYOND VISION
           </h1>
 
@@ -246,6 +256,7 @@ export function LandingPage({
                   />
                   {/* Traveling luminous pulse dot from node to core */}
                   <motion.circle
+                    initial={{ cx: n.lineEnd.x, cy: n.lineEnd.y, opacity: 0 }}
                     r={activeNode === n.id ? 4.5 : 3}
                     fill="#38bdf8"
                     animate={{

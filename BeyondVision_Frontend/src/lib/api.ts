@@ -1,44 +1,49 @@
-export async function apiGet<T>(path: string): Promise<T> {
-  const res = await fetch(path);
+async function safeFetch(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(path, {
+      credentials: "include",
+      ...init,
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the Beyond Vision backend server. Please verify the API is running."
+    );
+  }
+}
+
+async function parseResponse<T>(res: Response, fallbackMsg: string): Promise<T> {
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || `Request failed (${res.status})`);
+    throw new Error(err.detail || `${fallbackMsg} (${res.status})`);
   }
   return res.json();
 }
 
+export async function apiGet<T>(path: string): Promise<T> {
+  const res = await safeFetch(path);
+  return parseResponse<T>(res, "Request failed");
+}
+
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(path, {
+  const res = await safeFetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || `Request failed (${res.status})`);
-  }
-  return res.json();
+  return parseResponse<T>(res, "Request failed");
 }
 
 export async function apiDelete<T>(path: string): Promise<T> {
-  const res = await fetch(path, { method: "DELETE" });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || `Request failed (${res.status})`);
-  }
-  return res.json();
+  const res = await safeFetch(path, { method: "DELETE" });
+  return parseResponse<T>(res, "Request failed");
 }
 
 export async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
-  const res = await fetch(path, {
+  const res = await safeFetch(path, {
     method: "POST",
     body: formData,
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || `Upload failed (${res.status})`);
-  }
-  return res.json();
+  return parseResponse<T>(res, "Upload failed");
 }
 
 export function formatBytes(bytes?: number | null): string {

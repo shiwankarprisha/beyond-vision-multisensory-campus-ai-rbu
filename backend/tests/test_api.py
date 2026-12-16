@@ -1,0 +1,382 @@
+"""Comprehensive backend API + Authentication/OTP tests using FastAPI TestClient."""
+
+from __future__ import annotations
+
+import io
+import json
+import sys
+import time
+import unittest
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from fastapi import HTTPException  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from app.api.routes import auth as auth_routes  # noqa: E402
+from app.main import app  # noqa: E402
+from app.services import auth_service  # noqa: E402
+from app.utils.rate_limiter import SlidingWindowLimiter  # noqa: E402
+
+
+class BeyondVisionAPITests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = TestClient(app)
+
+    def _login_demo(self, identifier: str = "demo@beyondvision.ai", password: str = "BeyondVision@123", remember_me: bool = True):
+        return self.client.post(
+            "/api/auth/login",
+            json={"identifier": identifier, "password": password, "remember_me": remember_me},
+        )
+
+    def test_00_auth_protected_routes_and_login_flows(self) -> None:
+        # 1. Public health works; protected dashboard routes reject unauthenticated calls
+        self.assertEqual(self.client.get("/api/health").status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 401)
+        self.assertEqual(self.client.get("/api/overview").status_code, 401)
+        self.assertEqual(self.client.post("/api/text/ask", json={"question": "test", "top_k": 3}).status_code, 401)
+
+        # 2. Invalid credentials (wrong password / unknown account) return generic 401
+        bad_pw = self._login_demo("demo@beyondvision.ai", "WrongPass@999")
+        self.assertEqual(bad_pw.status_code, 401)
+        bad_user = self._login_demo("nobody_user", "BeyondVision@123")
+        self.assertEqual(bad_user.status_code, 401)
+        self.assertEqual(bad_pw.json()["detail"], bad_user.json()["detail"])
+
+        # 3. Login via email
+        ok_email = self._login_demo("DEMO@BEYONDVISION.AI", "BeyondVision@123", remember_me=True)
+        self.assertEqual(ok_email.status_code, 200)
+        self.assertEqual(ok_email.json()["user"]["username"], "beyondvision")
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
+
+        # 4. Logout clears session and blocks /api/auth/me
+        self.assertEqual(self.client.post("/api/auth/logout").status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 401)
+
+        # 5. Login via username
+        ok_user = self._login_demo("beyondvision", "BeyondVision@123", remember_me=False)
+        self.assertEqual(ok_user.status_code, 200)
+        self.assertEqual(ok_user.json()["user"]["email"], "demo@beyondvision.ai")
+        self.assertEqual(self.client.post("/api/auth/logout").status_code, 200)
+
+    def test_00b_forgot_password_otp_and_reset_flows(self) -> None:
+        # Reset limiters and challenge state for deterministic test
+        auth_routes.otp_request_limiter.reset()
+        auth_routes.otp_verify_limiter.reset()
+        auth_routes.login_limiter.reset()
+        auth_service.OTP_FILE.unlink(missing_ok=True)
+
+        # 1. Invalid email format -> 422
+        bad_email = self.client.post("/api/auth/forgot-password", json={"email": "not-an-email"})
+        self.assertEqual(bad_email.status_code, 422)
+
+        # 2. Unknown email -> neutral response with NO demo_otp leaked
+        unk = self.client.post("/api/auth/forgot-password", json={"email": "unknown@campus.edu"})
+        self.assertEqual(unk.status_code, 200)
+        self.assertIsNone(unk.json().get("demo_otp"))
+
+        # 3. Valid email -> demo OTP returned + no-email notice
+        fp = self.client.post("/api/auth/forgot-password", json={"email": "demo@beyondvision.ai"})
+        self.assertEqual(fp.status_code, 200)
+        fp_body = fp.json()
+        self.assertTrue(fp_body["demo_mode"])
+        self.assertIn("No actual email was sent", fp_body["demo_notice"])
+        otp = fp_body["demo_otp"]
+        self.assertEqual(len(otp), 6)
+        self.assertTrue(otp.isdigit())
+
+        # 4. Immediate resend blocked by 30s cooldown -> 429
+        resend_fast = self.client.post("/api/auth/forgot-password", json={"email": "demo@beyondvision.ai"})
+        self.assertEqual(resend_fast.status_code, 429)
+
+        # 5. Wrong OTP increments attempts and locks after 5 tries -> 429
+        for attempt in range(4):
+            bad_otp = self.client.post(
+                "/api/auth/verify-otp",
+                json={"email": "demo@beyondvision.ai", "otp": "000000" if otp != "000000" else "999999"},
+            )
+            self.assertEqual(bad_otp.status_code, 400)
+        locked = self.client.post(
+            "/api/auth/verify-otp",
+            json={"email": "demo@beyondvision.ai", "otp": "000000" if otp != "000000" else "999999"},
+        )
+        self.assertEqual(locked.status_code, 429)
+
+        # 6. Simulate expired OTP in state file -> 400 expired
+        ch = json.loads(auth_service.OTP_FILE.read_text(encoding="utf-8"))
+        ch["demo@beyondvision.ai"]["attempts"] = 0
+        ch["demo@beyondvision.ai"]["expires_at"] = time.time() - 5
+        auth_service.OTP_FILE.write_text(json.dumps(ch), encoding="utf-8")
+        exp_resp = self.client.post("/api/auth/verify-otp", json={"email": "demo@beyondvision.ai", "otp": otp})
+        self.assertEqual(exp_resp.status_code, 400)
+        self.assertIn("expired", exp_resp.json()["detail"].lower())
+
+        # 7. Simulate cooldown elapsed -> Resend OTP succeeds and issues fresh OTP
+        ch["demo@beyondvision.ai"]["last_sent_at"] = time.time() - 40
+        auth_service.OTP_FILE.write_text(json.dumps(ch), encoding="utf-8")
+        fp2 = self.client.post("/api/auth/forgot-password", json={"email": "demo@beyondvision.ai"})
+        self.assertEqual(fp2.status_code, 200)
+        otp2 = fp2.json()["demo_otp"]
+
+        # 8. Valid OTP verification -> returns single-use reset_token
+        ver = self.client.post("/api/auth/verify-otp", json={"email": "demo@beyondvision.ai", "otp": otp2})
+        self.assertEqual(ver.status_code, 200)
+        reset_token = ver.json()["reset_token"]
+        self.assertTrue(ver.json()["verified"])
+
+        # 9. Log in with old password before reset so we can verify session invalidation
+        old_session = TestClient(app)
+        self.assertEqual(
+            old_session.post(
+                "/api/auth/login",
+                json={"identifier": "demo@beyondvision.ai", "password": "BeyondVision@123", "remember_me": False},
+            ).status_code,
+            200,
+        )
+        self.assertEqual(old_session.get("/api/auth/me").status_code, 200)
+
+        # 10. Password mismatch -> 400
+        mismatch = self.client.post(
+            "/api/auth/reset-password",
+            json={
+                "email": "demo@beyondvision.ai",
+                "reset_token": reset_token,
+                "new_password": "NewCampus@2026",
+                "confirm_password": "Different@2026",
+            },
+        )
+        self.assertEqual(mismatch.status_code, 400)
+
+        # 11. Valid password reset succeeds
+        rst = self.client.post(
+            "/api/auth/reset-password",
+            json={
+                "email": "demo@beyondvision.ai",
+                "reset_token": reset_token,
+                "new_password": "NewCampus@2026",
+                "confirm_password": "NewCampus@2026",
+            },
+        )
+        self.assertEqual(rst.status_code, 200)
+        self.assertTrue(rst.json()["reset"])
+
+        # 12. Old session cookie was invalidated by token_version bump -> 401
+        self.assertEqual(old_session.get("/api/auth/me").status_code, 401)
+
+        # 13. Reuse of consumed reset token blocked -> 400
+        reuse = self.client.post(
+            "/api/auth/reset-password",
+            json={
+                "email": "demo@beyondvision.ai",
+                "reset_token": reset_token,
+                "new_password": "Another@2026",
+                "confirm_password": "Another@2026",
+            },
+        )
+        self.assertEqual(reuse.status_code, 400)
+
+        # 14. Old password rejected, new password works
+        self.assertEqual(self._login_demo("demo@beyondvision.ai", "BeyondVision@123").status_code, 401)
+        self.assertEqual(self._login_demo("beyondvision", "NewCampus@2026").status_code, 200)
+
+        # Restore demo account back to BeyondVision@123 for clean local demo state
+        auth_service.OTP_FILE.unlink(missing_ok=True)
+        auth_service.USERS_FILE.unlink(missing_ok=True)
+        auth_routes.login_limiter.reset()
+        self.client.post("/api/auth/logout")
+
+    def test_01_health_and_settings(self) -> None:
+        self.assertEqual(self._login_demo().status_code, 200)
+        r = self.client.get("/api/health")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["status"], "ok")
+
+        s = self.client.get("/api/settings")
+        self.assertEqual(s.status_code, 200)
+        data = s.json()
+        self.assertIn("whisper_model", data)
+
+        u = self.client.post("/api/settings", json=data)
+        self.assertEqual(u.status_code, 200)
+
+    def test_02_overview_and_search(self) -> None:
+        self.assertEqual(self._login_demo().status_code, 200)
+        r = self.client.get("/api/overview")
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        for mod in ("audio", "video", "text", "sensor"):
+            self.assertIn(mod, body["modalities"])
+        self.assertGreater(body["modalities"]["text"]["chunks"], 200)
+        self.assertGreater(body["modalities"]["sensor"]["records"], 10000)
+
+        sr = self.client.get("/api/search", params={"q": "python"})
+        self.assertEqual(sr.status_code, 200)
+        sdata = sr.json()
+        self.assertEqual(sdata["query"], "python")
+        self.assertIn("text", sdata)
+        self.assertIn("video", sdata)
+
+    def test_03_sensor_endpoints_and_validation(self) -> None:
+        self.assertEqual(self._login_demo().status_code, 200)
+        ov = self.client.get("/api/sensor/overview", params={"test_pct": 20})
+        self.assertEqual(ov.status_code, 200)
+        d = ov.json()
+        self.assertGreater(d["evaluation"]["accuracy"], 0.9)
+        self.assertEqual(len(d["evaluation"]["confusion_matrix"]), 2)
+
+        pred = self.client.post(
+            "/api/sensor/predict",
+            json={
+                "temp_avg": 26.8,
+                "light_avg": 180.0,
+                "sound_avg": 1.8,
+                "S5_CO2": 950.0,
+                "S5_CO2_Slope": 2.5,
+                "pir_any": True,
+                "hour": 11,
+            },
+        )
+        self.assertEqual(pred.status_code, 200)
+        p = pred.json()
+        self.assertIn(p["label"], ("Occupied", "Empty"))
+        self.assertIn("count_probabilities", p)
+
+        bad = self.client.post(
+            "/api/sensor/predict",
+            json={
+                "temp_avg": 25.0,
+                "light_avg": 0.0,
+                "sound_avg": 0.1,
+                "S5_CO2": 400.0,
+                "S5_CO2_Slope": 0.0,
+                "pir_any": False,
+                "hour": 99,
+            },
+        )
+        self.assertEqual(bad.status_code, 422)
+
+    def test_04_audio_endpoints_and_validation(self) -> None:
+        self.assertEqual(self._login_demo().status_code, 200)
+        ov = self.client.get("/api/audio/overview")
+        self.assertEqual(ov.status_code, 200)
+        self.assertGreaterEqual(ov.json()["counts"]["transcripts"], 4)
+
+        det = self.client.get("/api/audio/recordings/Interview_Audio")
+        self.assertEqual(det.status_code, 200)
+        self.assertIsNotNone(det.json()["transcript"])
+
+        wer_res = self.client.post(
+            "/api/audio/evaluate-wer",
+            json={"stem": "Interview_Audio", "start": 0, "end": 90},
+        )
+        self.assertEqual(wer_res.status_code, 200)
+        self.assertLess(wer_res.json()["wer_percent"], 10.0)
+
+        ask = self.client.post(
+            "/api/audio/ask",
+            json={"stem": "Interview_Audio", "question": "What degree did Ayesha complete?", "top_k": 3},
+        )
+        self.assertEqual(ask.status_code, 200)
+        self.assertIn("answer", ask.json())
+
+        exp = self.client.get("/api/audio/export/Interview_Audio", params={"fmt": "txt"})
+        self.assertEqual(exp.status_code, 200)
+
+        bad_up = self.client.post(
+            "/api/audio/upload",
+            files={"file": ("malware.exe", io.BytesIO(b"MZ"), "application/octet-stream")},
+        )
+        self.assertEqual(bad_up.status_code, 400)
+
+    def test_05_video_endpoints_and_media(self) -> None:
+        self.assertEqual(self._login_demo().status_code, 200)
+        ov = self.client.get("/api/video/overview")
+        self.assertEqual(ov.status_code, 200)
+        d = ov.json()
+        self.assertEqual(d["counts"]["processed_lectures"], 3)
+        self.assertGreater(len(d["yolo_metrics"]["history"]), 0)
+
+        ask = self.client.post(
+            "/api/video/ask",
+            json={"question": "What is a variable in Python?", "lecture": "Lecture_01", "k": 3},
+        )
+        self.assertEqual(ask.status_code, 200)
+        self.assertEqual(ask.json()["mode"], "lecture_rag")
+        self.assertTrue(len(ask.json()["sources"]) > 0)
+
+        plot = self.client.get("/media/yolo_plots/sports_detection/results.png")
+        self.assertEqual(plot.status_code, 200)
+
+        bad_up = self.client.post(
+            "/api/video/upload",
+            files={"file": ("bad.txt", io.BytesIO(b"hello"), "text/plain")},
+        )
+        self.assertEqual(bad_up.status_code, 400)
+
+    def test_06_text_endpoints_and_upload(self) -> None:
+        self.assertEqual(self._login_demo().status_code, 200)
+        ov = self.client.get("/api/text/overview")
+        self.assertEqual(ov.status_code, 200)
+        self.assertGreaterEqual(ov.json()["counts"]["dataset_documents"], 5)
+
+        det = self.client.get("/api/text/document", params={"name": "OSHA 3404 Laboratory Safety Guidance"})
+        self.assertEqual(det.status_code, 200)
+        self.assertGreater(len(det.json()["keywords"]), 0)
+
+        ask = self.client.post(
+            "/api/text/ask",
+            json={"question": "What should a coach do if an athlete has a possible concussion?", "top_k": 3},
+        )
+        self.assertEqual(ask.status_code, 200)
+        self.assertTrue(len(ask.json()["citations"]) > 0)
+
+        cross = self.client.post(
+            "/api/text/cross-reason",
+            json={"question": "Compare laboratory safety precautions with sports safety precautions."},
+        )
+        self.assertEqual(cross.status_code, 200)
+        self.assertGreaterEqual(len(cross.json()["supporting_documents"]), 2)
+
+        bad_up = self.client.post(
+            "/api/text/upload",
+            files={"file": ("script.bat", io.BytesIO(b"echo hi"), "text/plain")},
+        )
+        self.assertEqual(bad_up.status_code, 400)
+
+    def test_07_cross_modal_assistant(self) -> None:
+        self.assertEqual(self._login_demo().status_code, 200)
+        res = self.client.post(
+            "/api/cross-modal/ask",
+            json={
+                "question": "Compare room CO2 levels with OSHA laboratory safety guidance.",
+                "modalities": ["sensor", "text"],
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["role"], "assistant")
+        self.assertIn("sensor", body["sources"])
+        self.assertIn("text", body["sources"])
+
+        hist = self.client.get("/api/cross-modal/history")
+        self.assertEqual(hist.status_code, 200)
+        self.assertGreaterEqual(len(hist.json()), 2)
+
+        clr = self.client.delete("/api/cross-modal/history")
+        self.assertEqual(clr.status_code, 200)
+        self.assertTrue(clr.json()["cleared"])
+
+    def test_08_rate_limiter_enforces_429(self) -> None:
+        limiter = SlidingWindowLimiter(max_requests=2, window_seconds=60)
+        limiter.check("127.0.0.1")
+        limiter.check("127.0.0.1")
+        with self.assertRaises(HTTPException) as ctx:
+            limiter.check("127.0.0.1")
+        self.assertEqual(ctx.exception.status_code, 429)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

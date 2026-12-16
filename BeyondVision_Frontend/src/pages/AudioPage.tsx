@@ -87,6 +87,17 @@ export function AudioPage() {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+    if (![".wav", ".mp3", ".m4a", ".flac", ".ogg", ".aac"].includes(ext)) {
+      setErrorMsg(`Unsupported audio format '${ext}'. Allowed: WAV, MP3, M4A, FLAC, OGG, AAC.`);
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setErrorMsg("Audio file exceeds the 100 MB upload limit.");
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     setErrorMsg(null);
     setStatusMsg(null);
@@ -144,6 +155,10 @@ export function AudioPage() {
 
   const handleRunWer = async () => {
     if (!selectedId) return;
+    if (werStart < 0 || werEnd <= werStart) {
+      setErrorMsg("WER evaluation window requires End (s) to be greater than Start (s), with Start >= 0.");
+      return;
+    }
     setWerLoading(true);
     setErrorMsg(null);
     try {
@@ -194,7 +209,7 @@ export function AudioPage() {
       />
 
       {errorMsg && (
-        <GlassCard className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
+        <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
           {errorMsg}
         </GlassCard>
       )}

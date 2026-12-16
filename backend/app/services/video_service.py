@@ -1,0 +1,500 @@
+"""Video Intelligence service wrapping YOLOv11n sports detection & MIT Lecture Video RAG."""
+
+from __future__ import annotations
+
+import csv
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from fastapi import HTTPException, UploadFile
+
+from app.core.config import (
+    VIDEO_MODULE_DIR,
+    VIDEO_UPLOAD_DIR,
+    YOLO_FRAMES_DIR,
+)
+from app.core.state import (
+    add_video_analysis,
+    get_video_analyses,
+    log_activity,
+)
+from app.utils.file_validation import save_validated_upload
+
+LECTURE_SYS_DIR = VIDEO_MODULE_DIR / "lecture_system"
+YOLO_RUN_DIR = VIDEO_MODULE_DIR / "runs" / "detect" / "BeyondVision" / "sports_detection"
+YOLO_WEIGHTS = YOLO_RUN_DIR / "weights" / "best.pt"
+YOLO_RESULTS_CSV = YOLO_RUN_DIR / "results.csv"
+
+_YOLO_CACHE: dict[str, Any] = {}
+_LECTURE_INDEX_CACHE: dict[str, Any] = {}
+
+
+def _fmt_time(sec: float) -> str:
+    s = int(sec)
+    h, rem = divmod(s, 3600)
+    m, sec_rem = divmod(rem, 60)
+    return f"{h}:{m:02d}:{sec_rem:02d}" if h else f"{m:02d}:{sec_rem:02d}"
+
+
+def _parse_yolo_metrics() -> dict[str, Any]:
+    if not YOLO_RESULTS_CSV.exists():
+        return {"final_metrics": {}, "history": []}
+
+    history: list[dict[str, Any]] = []
+    with YOLO_RESULTS_CSV.open("r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            cleaned = {k.strip(): v.strip() for k, v in row.items() if k}
+            try:
+                history.append(
+                    {
+                        "epoch": int(float(cleaned.get("epoch", 0))),
+                        "precision": round(float(cleaned.get("metrics/precision(B)", 0)), 4),
+                        "recall": round(float(cleaned.get("metrics/recall(B)", 0)), 4),
+                        "mAP50": round(float(cleaned.get("metrics/mAP50(B)", 0)), 4),
+                        "mAP50_95": round(float(cleaned.get("metrics/mAP50-95(B)", 0)), 4),
+                    }
+                )
+            except ValueError:
+                continue
+
+    final_metrics = history[-1] if history else {}
+    return {"final_metrics": final_metrics, "history": history}
+
+
+def _list_yolo_sample_images(limit: int = 36) -> tuple[int, list[dict[str, Any]]]:
+    img_root = VIDEO_MODULE_DIR / "dataset" / "images"
+    if not img_root.exists():
+        return 0, []
+
+    total_count = sum(
+        1
+        for p in img_root.rglob("*")
+        if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"}
+    )
+    samples: list[dict[str, Any]] = []
+    for split in ("test", "val"):
+        split_dir = img_root / split
+        if not split_dir.exists():
+            continue
+        for p in sorted(split_dir.iterdir()):
+            if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"}:
+                rel = f"{split}/{p.name}"
+                samples.append(
+                    {
+                        "rel_path": rel,
+                        "split": split,
+                        "name": p.name,
+                        "url": f"/media/yolo_dataset/{split}/{p.name}",
+                    }
+                )
+                if len(samples) >= limit:
+                    return total_count, samples
+    return total_count, samples
+
+
+def _list_evaluation_artifacts() -> list[dict[str, str]]:
+    artifacts: list[dict[str, str]] = []
+    wanted = [
+        ("Training Curves (results.png)", YOLO_RUN_DIR / "results.png", "sports_detection/results.png"),
+        ("Confusion Matrix", YOLO_RUN_DIR / "confusion_matrix.png", "sports_detection/confusion_matrix.png"),
+        ("PR Curve", YOLO_RUN_DIR / "BoxPR_curve.png", "sports_detection/BoxPR_curve.png"),
+        ("F1 Curve", YOLO_RUN_DIR / "BoxF1_curve.png", "sports_detection/BoxF1_curve.png"),
+        ("Validation Batch Predictions", YOLO_RUN_DIR / "val_batch0_pred.jpg", "sports_detection/val_batch0_pred.jpg"),
+        ("Labels Distribution", YOLO_RUN_DIR / "labels.jpg", "sports_detection/labels.jpg"),
+    ]
+    for title, path, rel_url in wanted:
+        if path.exists():
+            artifacts.append({"title": title, "url": f"/media/yolo_plots/{rel_url}"})
+    return artifacts
+
+
+def _list_lectures() -> list[dict[str, Any]]:
+    t_dir = LECTURE_SYS_DIR / "transcripts"
+    c_dir = LECTURE_SYS_DIR / "chunks"
+    s_dir = LECTURE_SYS_DIR / "summaries"
+    if not t_dir.exists():
+        return []
+
+    lectures: list[dict[str, Any]] = []
+    for tp in sorted(t_dir.glob("*.json")):
+        lec_id = tp.stem
+        tr = json.loads(tp.read_text(encoding="utf-8"))
+        segs = tr.get("segments", [])
+        duration_s = round(float(segs[-1]["end"]), 1) if segs else 0.0
+        word_count = len((tr.get("text") or "").split())
+
+        cp = c_dir / f"{lec_id}_chunks.json"
+        chunk_count = len(json.loads(cp.read_text(encoding="utf-8"))) if cp.exists() else 0
+
+        sp = s_dir / f"{lec_id}.md"
+        summary_md = sp.read_text(encoding="utf-8") if sp.exists() else ""
+
+        lectures.append(
+            {
+                "id": lec_id,
+                "title": f"MIT 6.0001 {lec_id.replace('_', ' ')}",
+                "chunk_count": chunk_count,
+                "duration_s": duration_s,
+                "word_count": word_count,
+                "summary_markdown": summary_md,
+                "transcript_segments": segs[:120],
+            }
+        )
+    return lectures
+
+
+def get_overview() -> dict[str, Any]:
+    total_yolo_imgs, sample_imgs = _list_yolo_sample_images()
+    lectures = _list_lectures()
+    analyses = get_video_analyses()
+    uploaded = [
+        {"filename": p.name, "size_bytes": p.stat().st_size}
+        for p in sorted(VIDEO_UPLOAD_DIR.iterdir())
+        if p.is_file()
+    ]
+    runtime_frames = sum(
+        1 for p in YOLO_FRAMES_DIR.rglob("*.jpg") if p.is_file()
+    )
+    return {
+        "models": {
+            "yolo_weights_present": YOLO_WEIGHTS.exists(),
+            "ultralytics_installed": importlib.util.find_spec("ultralytics") is not None,
+            "cv2_installed": importlib.util.find_spec("cv2") is not None,
+            "lecture_faiss_ready": (LECTURE_SYS_DIR / "vector_db" / "lectures.index").exists(),
+        },
+        "counts": {
+            "yolo_dataset_images": total_yolo_imgs,
+            "processed_lectures": len(lectures),
+            "extracted_frames_runtime": runtime_frames,
+            "yolo_analyses_run": len(analyses),
+            "uploaded_videos": len(uploaded),
+        },
+        "yolo_metrics": _parse_yolo_metrics(),
+        "yolo_dataset": {"sample_images": sample_imgs},
+        "evaluation_artifacts": _list_evaluation_artifacts(),
+        "uploaded_videos": uploaded,
+        "analyses": analyses,
+        "lectures": lectures,
+    }
+
+
+async def handle_upload(upload: UploadFile) -> dict[str, Any]:
+    dest, size = await save_validated_upload(
+        upload,
+        dest_dir=VIDEO_UPLOAD_DIR,
+        allowed_extensions={".mp4", ".avi", ".mov", ".jpg", ".jpeg", ".png"},
+    )
+    log_activity("video", "upload", f"Uploaded {dest.name} ({size} bytes)")
+    return {"filename": dest.name, "size_bytes": size}
+
+
+def _get_yolo_model():
+    if importlib.util.find_spec("ultralytics") is None or importlib.util.find_spec("cv2") is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Live YOLOv11 inference requires 'ultralytics' and 'opencv-python'. Install them to run detection.",
+        )
+    if not YOLO_WEIGHTS.exists():
+        raise HTTPException(status_code=503, detail=f"YOLO weights not found at {YOLO_WEIGHTS}")
+    if "model" not in _YOLO_CACHE:
+        from ultralytics import YOLO
+        _YOLO_CACHE["model"] = YOLO(str(YOLO_WEIGHTS))
+    return _YOLO_CACHE["model"]
+
+
+def _extract_detections(result, model_names: dict[int, str]) -> list[dict[str, Any]]:
+    dets: list[dict[str, Any]] = []
+    if result.boxes is None:
+        return dets
+    for box in result.boxes:
+        cls_id = int(box.cls[0])
+        conf_val = round(float(box.conf[0]), 4)
+        label = model_names.get(cls_id, str(cls_id))
+        dets.append(
+            {
+                "label": label,
+                "confidence": conf_val,
+                "bbox": [round(float(v), 1) for v in box.xyxy[0].tolist()],
+            }
+        )
+    return dets
+
+
+def analyze_yolo_media(
+    filename: str,
+    conf: float = 0.4,
+    interval_s: float = 2.0,
+    max_frames: int = 24,
+) -> dict[str, Any]:
+    media_path = VIDEO_UPLOAD_DIR / Path(filename).name
+    if not media_path.exists():
+        raise HTTPException(status_code=404, detail=f"Uploaded media '{filename}' not found.")
+
+    model = _get_yolo_model()
+    import cv2
+
+    analysis_id = f"yolo_{uuid4().hex[:8]}"
+    out_dir = YOLO_FRAMES_DIR / analysis_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    frames_out: list[dict[str, Any]] = []
+    class_counts: dict[str, int] = {}
+
+    if media_path.suffix.lower() in {".jpg", ".jpeg", ".png"}:
+        res = model.predict(source=str(media_path), conf=conf, verbose=False)[0]
+        frame_img = res.plot()
+        out_img = out_dir / "frame_000.jpg"
+        cv2.imwrite(str(out_img), frame_img)
+        dets = _extract_detections(res, model.names)
+        for d in dets:
+            class_counts[d["label"]] = class_counts.get(d["label"], 0) + 1
+        frames_out.append(
+            {
+                "frame_index": 0,
+                "timestamp": "Image",
+                "annotated_url": f"/media/yolo_frames/{analysis_id}/frame_000.jpg",
+                "detections": dets,
+            }
+        )
+    else:
+        cap = cv2.VideoCapture(str(media_path))
+        if not cap.isOpened():
+            raise HTTPException(status_code=400, detail=f"Unable to open video '{filename}'.")
+        fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+        step_frames = max(1, int(round(fps * interval_s)))
+        frame_idx = 0
+        saved_idx = 0
+        while saved_idx < max_frames:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, frame_idx)
+            ok, frame = cap.read()
+            if not ok:
+                break
+            res = model.predict(source=frame, conf=conf, verbose=False)[0]
+            out_img = out_dir / f"frame_{saved_idx:03d}.jpg"
+            cv2.imwrite(str(out_img), res.plot())
+            dets = _extract_detections(res, model.names)
+            for d in dets:
+                class_counts[d["label"]] = class_counts.get(d["label"], 0) + 1
+            frames_out.append(
+                {
+                    "frame_index": saved_idx,
+                    "timestamp": _fmt_time(frame_idx / fps),
+                    "annotated_url": f"/media/yolo_frames/{analysis_id}/frame_{saved_idx:03d}.jpg",
+                    "detections": dets,
+                }
+            )
+            saved_idx += 1
+            frame_idx += step_frames
+        cap.release()
+
+    total_dets = sum(class_counts.values())
+    summary = (
+        f"Processed {len(frames_out)} frame(s) at conf>={conf}. "
+        f"Total detections: {total_dets} ({class_counts or 'none'})."
+    )
+    record = {
+        "analysis_id": analysis_id,
+        "source": media_path.name,
+        "summary": summary,
+        "class_counts": class_counts,
+        "total_detections": total_dets,
+        "frames": frames_out,
+    }
+    add_video_analysis(record)
+    log_activity("video", "yolo", f"YOLOv11 on {media_path.name}: {total_dets} detections")
+    return record
+
+
+def analyze_dataset_image(rel_path: str, conf: float = 0.4) -> dict[str, Any]:
+    img_root = (VIDEO_MODULE_DIR / "dataset" / "images").resolve()
+    target = (img_root / rel_path).resolve()
+    if img_root not in target.parents or not target.exists():
+        raise HTTPException(status_code=404, detail=f"Dataset image '{rel_path}' not found.")
+
+    model = _get_yolo_model()
+    import cv2
+
+    analysis_id = f"yolo_{uuid4().hex[:8]}"
+    out_dir = YOLO_FRAMES_DIR / analysis_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    res = model.predict(source=str(target), conf=conf, verbose=False)[0]
+    out_img = out_dir / "frame_000.jpg"
+    cv2.imwrite(str(out_img), res.plot())
+    dets = _extract_detections(res, model.names)
+    class_counts: dict[str, int] = {}
+    for d in dets:
+        class_counts[d["label"]] = class_counts.get(d["label"], 0) + 1
+    total_dets = sum(class_counts.values())
+
+    record = {
+        "analysis_id": analysis_id,
+        "source": f"dataset/{rel_path}",
+        "summary": f"YOLOv11n inference on {target.name} (conf>={conf}): {total_dets} detection(s).",
+        "class_counts": class_counts,
+        "total_detections": total_dets,
+        "frames": [
+            {
+                "frame_index": 0,
+                "timestamp": target.name,
+                "annotated_url": f"/media/yolo_frames/{analysis_id}/frame_000.jpg",
+                "detections": dets,
+            }
+        ],
+    }
+    add_video_analysis(record)
+    log_activity("video", "yolo", f"Dataset image {target.name}: {total_dets} detections")
+    return record
+
+
+def process_lecture_video(filename: str) -> dict[str, Any]:
+    video_path = VIDEO_UPLOAD_DIR / Path(filename).name
+    if not video_path.exists():
+        raise HTTPException(status_code=404, detail=f"Uploaded video '{filename}' not found.")
+    if importlib.util.find_spec("whisper") is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Lecture video processing requires 'openai-whisper'. Pre-indexed MIT Lectures 1-3 are already available.",
+        )
+    if str(LECTURE_SYS_DIR) not in sys.path:
+        sys.path.insert(0, str(LECTURE_SYS_DIR))
+    from pipeline import process_video
+
+    lecture_id = process_video(video_path)
+    log_activity("video", "process_lecture", f"Indexed lecture video '{lecture_id}'")
+    return {"lecture_id": lecture_id, "status": "ok"}
+
+
+def retrieve_lecture_chunks(question: str, k: int = 5, lecture: str | None = None) -> list[dict[str, Any]]:
+    """Query MIT Lecture Video chunks via FAISS/MiniLM or TF-IDF fallback."""
+    c_dir = LECTURE_SYS_DIR / "chunks"
+    if not c_dir.exists():
+        return []
+
+    all_chunks: list[dict[str, Any]] = []
+    for cp in sorted(c_dir.glob("*_chunks.json")):
+        for item in json.loads(cp.read_text(encoding="utf-8")):
+            if lecture and lecture.lower() not in item.get("lecture", "").lower():
+                continue
+            all_chunks.append(item)
+
+    if not all_chunks:
+        return []
+
+    # Try FAISS + SentenceTransformer if cached locally without forcing network fail
+    idx_path = LECTURE_SYS_DIR / "vector_db" / "lectures.index"
+    meta_path = LECTURE_SYS_DIR / "vector_db" / "metadata.json"
+    if idx_path.exists() and meta_path.exists():
+        try:
+            import faiss
+            from sentence_transformers import SentenceTransformer
+
+            if "index" not in _LECTURE_INDEX_CACHE:
+                _LECTURE_INDEX_CACHE["index"] = faiss.read_index(str(idx_path))
+                _LECTURE_INDEX_CACHE["meta"] = json.loads(meta_path.read_text(encoding="utf-8"))
+                try:
+                    _LECTURE_INDEX_CACHE["model"] = SentenceTransformer(
+                        "sentence-transformers/all-MiniLM-L6-v2", local_files_only=True
+                    )
+                except Exception:
+                    _LECTURE_INDEX_CACHE["model"] = SentenceTransformer(
+                        "sentence-transformers/all-MiniLM-L6-v2"
+                    )
+
+            q_vec = _LECTURE_INDEX_CACHE["model"].encode(
+                [question], normalize_embeddings=True
+            ).astype("float32")
+            index = _LECTURE_INDEX_CACHE["index"]
+            meta = _LECTURE_INDEX_CACHE["meta"]
+            scores, ids = index.search(q_vec, index.ntotal if lecture else min(k, index.ntotal))
+            hits: list[dict[str, Any]] = []
+            for sc, idx in zip(scores[0], ids[0]):
+                if idx < 0:
+                    continue
+                c = meta[int(idx)]
+                if lecture and lecture.lower() not in c.get("lecture", "").lower():
+                    continue
+                hits.append(
+                    {
+                        **c,
+                        "title": c.get("lecture", "Lecture"),
+                        "time_range": f"{_fmt_time(c['start'])} - {_fmt_time(c['end'])}",
+                        "score": round(float(sc), 3),
+                    }
+                )
+                if len(hits) >= k:
+                    break
+            return hits
+        except Exception:
+            pass
+
+    # Reliable TF-IDF fallback over lecture chunks if MiniLM isn't cached
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+
+    vec = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
+    mat = vec.fit_transform([c["text"] for c in all_chunks])
+    sims = cosine_similarity(vec.transform([question]), mat).ravel()
+    ranked = sims.argsort()[::-1][:k]
+    return [
+        {
+            **all_chunks[int(i)],
+            "title": all_chunks[int(i)].get("lecture", "Lecture"),
+            "time_range": f"{_fmt_time(all_chunks[int(i)]['start'])} - {_fmt_time(all_chunks[int(i)]['end'])}",
+            "score": round(float(sims[int(i)]), 3),
+        }
+        for i in ranked
+        if sims[int(i)] > 0.01
+    ]
+
+
+def ask_video(
+    question: str,
+    lecture: str | None = None,
+    analysis_id: str | None = None,
+    k: int = 5,
+) -> dict[str, Any]:
+    if analysis_id:
+        analyses = {a["analysis_id"]: a for a in get_video_analyses()}
+        an = analyses.get(analysis_id)
+        if not an:
+            raise HTTPException(status_code=404, detail=f"YOLO analysis '{analysis_id}' not found.")
+        lines = [
+            f"Source: {an['source']}",
+            f"Summary: {an['summary']}",
+            f"Total detections: {an['total_detections']} | Class breakdown: {an['class_counts']}",
+        ]
+        for fr in an.get("frames", [])[:8]:
+            det_str = ", ".join(
+                f"{d['label']} ({d['confidence'] * 100:.0f}%)" for d in fr.get("detections", [])
+            ) or "none"
+            lines.append(f"- Frame {fr['frame_index']} [{fr['timestamp']}]: {det_str}")
+        log_activity("video", "ask", f"YOLO Q&A on {analysis_id}")
+        return {
+            "mode": "yolo_detections",
+            "answer": "\n".join(lines),
+            "sources": [],
+        }
+
+    hits = retrieve_lecture_chunks(question=question, k=k, lecture=lecture)
+    if not hits:
+        return {
+            "mode": "lecture_rag",
+            "answer": "No matching lecture video segments were found for this question.",
+            "sources": [],
+        }
+    formatted = "\n\n".join(
+        f"[{h['lecture']} {h['time_range']} | score={h['score']}]\n{h['text'][:420]}"
+        for h in hits[:3]
+    )
+    log_activity("video", "ask", f"Lecture video RAG: {question[:60]}")
+    return {
+        "mode": "lecture_rag",
+        "answer": f"Top matching MIT 6.0001 lecture video segments:\n\n{formatted}",
+        "sources": hits,
+    }
