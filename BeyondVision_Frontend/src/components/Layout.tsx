@@ -14,11 +14,13 @@ import {
   Settings,
   Sparkles,
   Sun,
+  LogOut,
   User,
   Video,
   X,
 } from "lucide-react";
 import { apiGet } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard, end: true },
@@ -44,7 +46,19 @@ export function Layout({
   const [searching, setSearching] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [signingOut, setSigningOut] = useState(false);
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
+  const handleLogout = async () => {
+    setSigningOut(true);
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   useEffect(() => {
     apiGet<any>("/api/overview")
@@ -351,15 +365,29 @@ export function Layout({
                 {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
 
-              {/* Profile */}
+              {/* Profile & Sign Out */}
               <div className="hidden sm:flex items-center gap-2 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-1.5">
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 text-white">
                   <User className="h-3.5 w-3.5" />
                 </div>
-                <span className="text-xs font-medium text-[var(--text-primary)]">
-                  RBU Campus AI
+                <span
+                  className="max-w-[130px] truncate text-xs font-medium text-[var(--text-primary)]"
+                  title={user?.email || user?.username || "RBU Campus AI"}
+                >
+                  {user?.username || user?.display_name || "RBU Campus AI"}
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={signingOut}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 transition disabled:opacity-60"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">{signingOut ? "Signing out..." : "Sign Out"}</span>
+              </button>
             </div>
           </div>
         </header>

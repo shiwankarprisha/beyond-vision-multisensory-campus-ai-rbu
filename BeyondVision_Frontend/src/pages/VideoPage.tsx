@@ -69,6 +69,17 @@ export function VideoPage() {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+    if (![".mp4", ".avi", ".mov", ".jpg", ".jpeg", ".png"].includes(ext)) {
+      setErrorMsg(`Unsupported media format '${ext}'. Please upload MP4, AVI, MOV, JPG, or PNG.`);
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setErrorMsg("File exceeds the 100 MB upload limit.");
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     setErrorMsg(null);
     try {
@@ -196,7 +207,7 @@ export function VideoPage() {
       />
 
       {errorMsg && (
-        <GlassCard className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
+        <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
           {errorMsg}
         </GlassCard>
       )}
@@ -361,7 +372,8 @@ export function VideoPage() {
                   >
                     <img
                       src={img.url}
-                      alt={img.name}
+                      alt={`${img.split} sample frame ${img.name.split("_mp4")[0]}`}
+                      loading="lazy"
                       className="h-28 w-full object-cover transition group-hover:scale-105"
                     />
                     <div className="p-2 flex items-center justify-between gap-1 text-[10px]">
@@ -411,7 +423,8 @@ export function VideoPage() {
                   >
                     <img
                       src={fr.annotated_url}
-                      alt={`Frame ${fr.frame_index}`}
+                      alt={`YOLOv11 detection frame ${fr.frame_index} at ${fr.timestamp}`}
+                      loading="lazy"
                       className="h-40 w-full object-cover"
                     />
                     <div className="p-2.5 text-xs space-y-1">
@@ -480,7 +493,12 @@ export function VideoPage() {
                     onClick={() => setLightboxFrame({ annotated_url: art.url, timestamp: art.title, detections: [] })}
                     className="cursor-pointer overflow-hidden rounded-xl border border-[var(--border-glass)] bg-black/25 hover:border-blue-400/50"
                   >
-                    <img src={art.url} alt={art.title} className="h-28 w-full object-cover" />
+                    <img
+                      src={art.url}
+                      alt={`YOLOv11n validation chart: ${art.title}`}
+                      loading="lazy"
+                      className="h-28 w-full object-cover"
+                    />
                     <div className="p-2 text-[11px] font-medium text-[var(--text-secondary)]">
                       {art.title}
                     </div>

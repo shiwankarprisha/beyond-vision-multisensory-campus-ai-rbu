@@ -73,6 +73,17 @@ export function TextPage() {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+    if (![".pdf", ".txt", ".docx", ".csv"].includes(ext)) {
+      setErrorMsg(`Unsupported document type '${ext}'. Allowed: PDF, TXT, DOCX, CSV.`);
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setErrorMsg("Document exceeds the 100 MB upload limit.");
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     setErrorMsg(null);
     setUploadStatus(null);
@@ -110,8 +121,12 @@ export function TextPage() {
   };
 
   const handleAsk = async (qOverride?: string, forceCross?: boolean) => {
+    if (asking) return;
     const q = (qOverride ?? question).trim();
-    if (!q) return;
+    if (q.length < 3) {
+      setErrorMsg("Please enter a question of at least 3 characters.");
+      return;
+    }
     setAsking(true);
     setErrorMsg(null);
     const useCross = forceCross ?? crossMode;
@@ -151,7 +166,7 @@ export function TextPage() {
       />
 
       {errorMsg && (
-        <GlassCard className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
+        <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
           {errorMsg}
         </GlassCard>
       )}

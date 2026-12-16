@@ -1,0 +1,1 @@
+"""Beyond Vision FastAPI Backend."""

@@ -72,6 +72,17 @@ export function SensorPage() {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+    if (![".csv", ".xlsx", ".xls"].includes(ext)) {
+      setErrorMsg(`Unsupported sensor dataset format '${ext}'. Allowed: CSV, XLSX, XLS.`);
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setErrorMsg("Sensor file exceeds the 100 MB upload limit.");
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     setErrorMsg(null);
     try {
@@ -121,7 +132,7 @@ export function SensorPage() {
       />
 
       {errorMsg && (
-        <GlassCard className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
+        <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
           {errorMsg}
         </GlassCard>
       )}

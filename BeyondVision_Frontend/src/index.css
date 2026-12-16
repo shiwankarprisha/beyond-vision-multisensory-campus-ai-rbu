@@ -8,8 +8,8 @@
   --border-glass: rgba(148, 163, 184, 0.14);
   --border-glow: rgba(124, 58, 237, 0.35);
   --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
   --accent-purple: #8b5cf6;
   --accent-blue: #3b82f6;
   --accent-cyan: #06b6d4;
@@ -18,16 +18,45 @@
 html.light {
   --bg-primary: #f4f6fb;
   --bg-secondary: #ffffff;
-  --bg-glass: rgba(255, 255, 255, 0.84);
-  --bg-glass-strong: rgba(255, 255, 255, 0.96);
-  --border-glass: rgba(15, 23, 42, 0.1);
-  --border-glow: rgba(99, 102, 241, 0.32);
+  --bg-glass: rgba(255, 255, 255, 0.9);
+  --bg-glass-strong: rgba(255, 255, 255, 0.98);
+  --border-glass: rgba(15, 23, 42, 0.14);
+  --border-glow: rgba(99, 102, 241, 0.36);
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --accent-purple: #7c3aed;
-  --accent-blue: #2563eb;
-  --accent-cyan: #0891b2;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --accent-purple: #6d28d9;
+  --accent-blue: #1d4ed8;
+  --accent-cyan: #0e7490;
+}
+
+/* Ensure readable WCAG AA contrast in light mode for dark-first utility classes */
+html.light .bv-hero-title {
+  background-image: linear-gradient(to right, #1e1b4b, #5b21b6, #0e7490);
+}
+html.light .text-violet-300,
+html.light .text-violet-200 { color: #5b21b6; }
+html.light .text-violet-400 { color: #6d28d9; }
+html.light .text-cyan-300,
+html.light .text-cyan-200,
+html.light .text-cyan-400 { color: #0e7490; }
+html.light .text-emerald-300,
+html.light .text-emerald-200,
+html.light .text-emerald-400 { color: #047857; }
+html.light .text-blue-300,
+html.light .text-blue-400 { color: #1d4ed8; }
+html.light .text-amber-300,
+html.light .text-amber-400 { color: #b45309; }
+html.light .text-rose-300 { color: #be123c; }
+html.light .bg-black\/20,
+html.light .bg-black\/25,
+html.light .bg-black\/30 {
+  background-color: rgba(15, 23, 42, 0.05);
+}
+
+:focus-visible {
+  outline: 2px solid #06b6d4;
+  outline-offset: 2px;
 }
 
 body {
