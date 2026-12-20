@@ -50,7 +50,14 @@ def analyze_dataset_image(req: VideoAnalyzeDatasetImageRequest):
 
 @router.post("/process-lecture", dependencies=[Depends(enforce_heavy_rate_limit)])
 def process_lecture(req: VideoProcessLectureRequest):
-    return video_service.process_lecture_video(filename=req.filename)
+    return video_service.process_lecture_video(
+        filename=req.filename,
+        clean_audio=req.clean_audio,
+        highpass_hz=req.highpass_hz,
+        hum_freq_hz=req.hum_freq_hz,
+        denoise_mode=req.denoise_mode,
+        vad_filter=req.vad_filter,
+    )
 
 
 @router.post("/ask")

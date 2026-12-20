@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import mimetypes
 import re
 import shutil
 import sys
 import wave
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import HTTPException, UploadFile
 
@@ -190,15 +191,85 @@ def _parse_wer_results() -> list[dict[str, Any]]:
     return parsed
 
 
+def _find_preprocess_meta_path(stem: str) -> Path | None:
+    p = AUDIO_PROCESSED_DIR / "meta" / f"{stem}.json"
+    return p if p.exists() else None
+
+
+def _safe_validate_stem(stem: str) -> str:
+    clean = (stem or "").strip()
+    if not clean or not re.fullmatch(r"[A-Za-z0-9_.\-]+", clean) or ".." in clean:
+        raise HTTPException(status_code=400, detail="Invalid audio identifier.")
+    return clean
+
+
+def _find_source_audio_safe(stem: str) -> Path | None:
+    safe_stem = _safe_validate_stem(stem)
+    for p in AUDIO_UPLOAD_DIR.iterdir():
+        if p.is_file() and p.stem == safe_stem and p.suffix.lower() in SUPPORTED_AUDIO_EXTS:
+            return p
+    raw_root = AUDIO_MODULE_DIR / "Audio_Dataset"
+    if raw_root.exists():
+        for p in raw_root.rglob("*"):
+            if p.is_file() and p.stem == safe_stem and p.suffix.lower() in SUPPORTED_AUDIO_EXTS:
+                return p
+    return None
+
+
+def get_audio_media_path(stem: str, kind: Literal["raw", "processed"] = "raw") -> tuple[Path, str]:
+    """Safely resolve raw or processed audio path for authenticated playback without traversal."""
+    safe_stem = _safe_validate_stem(stem)
+    processed_roots = [
+        (AUDIO_PROCESSED_DIR / "audio_16k").resolve(),
+        (AUDIO_MODULE_DIR / "processed" / "audio_16k").resolve(),
+    ]
+    raw_roots = [
+        AUDIO_UPLOAD_DIR.resolve(),
+        (AUDIO_MODULE_DIR / "Audio_Dataset").resolve(),
+        *processed_roots,
+    ]
+    if kind == "processed":
+        allowed_roots = processed_roots
+        candidate = _find_preprocessed_wav(safe_stem)
+        if not candidate:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Preprocessed audio not found for '{safe_stem}'.",
+            )
+    else:
+        allowed_roots = raw_roots
+        candidate = _find_source_audio_safe(safe_stem) or _find_preprocessed_wav(safe_stem)
+        if not candidate:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Original audio not found for '{safe_stem}'.",
+            )
+
+    resolved = candidate.resolve()
+    if (
+        not resolved.is_file()
+        or resolved.suffix.lower() not in SUPPORTED_AUDIO_EXTS
+        or not any(resolved.is_relative_to(root) for root in allowed_roots)
+    ):
+        raise HTTPException(status_code=403, detail="Access to requested file path is denied.")
+
+    mime, _ = mimetypes.guess_type(str(resolved))
+    return resolved, (mime or "audio/wav")
+
+
 def get_overview() -> dict[str, Any]:
     recs = _discover_recordings()
     proc_wavs = sum(1 for r in recs if r["preprocessed"])
     transcripts = sum(1 for r in recs if r["has_transcript"])
     summaries = sum(1 for r in recs if r["has_summary"])
+    has_fw = importlib.util.find_spec("faster_whisper") is not None
+    has_oai = importlib.util.find_spec("whisper") is not None
     return {
         "models": {
-            "whisper_installed": importlib.util.find_spec("whisper") is not None,
+            "whisper_installed": has_fw or has_oai,
+            "faster_whisper_installed": has_fw,
             "librosa_installed": importlib.util.find_spec("librosa") is not None,
+            "noisereduce_installed": importlib.util.find_spec("noisereduce") is not None,
             "ffmpeg_available": shutil.which("ffmpeg") is not None,
         },
         "counts": {
@@ -214,22 +285,31 @@ def get_overview() -> dict[str, Any]:
 
 
 def get_recording_detail(stem: str) -> dict[str, Any]:
+    safe_stem = _safe_validate_stem(stem)
     recs = {r["id"]: r for r in _discover_recordings()}
-    if stem not in recs:
-        raise HTTPException(status_code=404, detail=f"Audio recording '{stem}' not found.")
+    if safe_stem not in recs:
+        raise HTTPException(status_code=404, detail=f"Audio recording '{safe_stem}' not found.")
 
-    t_path = _find_transcript_path(stem)
-    s_path = _find_summary_path(stem)
-    ref_path = AUDIO_MODULE_DIR / "refs" / f"{stem}.txt"
+    t_path = _find_transcript_path(safe_stem)
+    s_path = _find_summary_path(safe_stem)
+    m_path = _find_preprocess_meta_path(safe_stem)
+    ref_path = AUDIO_MODULE_DIR / "refs" / f"{safe_stem}.txt"
 
     transcript = json.loads(t_path.read_text(encoding="utf-8")) if t_path else None
     summary = json.loads(s_path.read_text(encoding="utf-8")) if s_path else None
+    preprocess_info = json.loads(m_path.read_text(encoding="utf-8")) if m_path else None
     ref_text = ref_path.read_text(encoding="utf-8") if ref_path.exists() else None
 
+    raw_src = _find_source_audio_safe(safe_stem)
+    proc_wav = _find_preprocessed_wav(safe_stem)
+
     return {
-        "recording": recs[stem],
+        "recording": recs[safe_stem],
         "transcript": transcript,
         "summary": summary,
+        "preprocess_info": preprocess_info,
+        "raw_media_url": f"/api/audio/media/{safe_stem}?kind=raw" if raw_src else None,
+        "processed_media_url": f"/api/audio/media/{safe_stem}?kind=processed" if proc_wav else None,
         "reference_text": ref_text,
     }
 
@@ -271,37 +351,70 @@ def process_recording(
     denoise: bool = False,
     steps: list[str] | None = None,
     force: bool = True,
+    highpass_hz: int = 85,
+    hum_freq_hz: int | str | None = "auto",
+    denoise_mode: str = "off",
+    vad_filter: bool = True,
 ) -> dict[str, Any]:
     import audio_pipeline
 
+    safe_stem = _safe_validate_stem(stem)
     steps = steps or ["preprocess", "transcribe", "summarize"]
-    # Point runtime outputs to backend/runtime/audio_processed
+    # Point runtime outputs to backend/runtime/audio_processed so original datasets stay untouched
     audio_pipeline.OUT_ROOT = AUDIO_PROCESSED_DIR
 
-    src = _find_source_audio(stem)
-    clean_dst = AUDIO_PROCESSED_DIR / "audio_16k" / f"{stem}.wav"
-    t_json_dst = AUDIO_PROCESSED_DIR / "transcripts" / f"{stem}.json"
-    t_txt_dst = AUDIO_PROCESSED_DIR / "transcripts" / f"{stem}.txt"
-    s_json_dst = AUDIO_PROCESSED_DIR / "summaries" / f"{stem}.json"
+    eff_denoise = (denoise_mode or "off").strip().lower()
+    if denoise and eff_denoise == "off":
+        eff_denoise = "light"
+
+    src = _find_source_audio(safe_stem)
+    clean_dst = AUDIO_PROCESSED_DIR / "audio_16k" / f"{safe_stem}.wav"
+    meta_dst = AUDIO_PROCESSED_DIR / "meta" / f"{safe_stem}.json"
+    t_json_dst = AUDIO_PROCESSED_DIR / "transcripts" / f"{safe_stem}.json"
+    t_txt_dst = AUDIO_PROCESSED_DIR / "transcripts" / f"{safe_stem}.txt"
+    s_json_dst = AUDIO_PROCESSED_DIR / "summaries" / f"{safe_stem}.json"
+
+    preprocess_info: dict[str, Any] | None = None
 
     if "preprocess" in steps:
         if importlib.util.find_spec("librosa") is None or importlib.util.find_spec("soundfile") is None:
             raise HTTPException(
                 status_code=503,
-                detail="Audio preprocessing requires 'librosa' and 'soundfile'. Install them to run live preprocessing.",
+                detail="Audio preprocessing requires 'librosa' and 'soundfile'.",
+            )
+        if eff_denoise in ("light", "adaptive") and importlib.util.find_spec("noisereduce") is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Noise reduction mode requires 'noisereduce'.",
             )
         if shutil.which("ffmpeg") is None:
             raise HTTPException(status_code=503, detail="FFmpeg executable not found on PATH.")
-        audio_pipeline.standardize(src, clean_dst, denoise=denoise)
+        hum_val: int | str | None = (
+            "auto"
+            if str(hum_freq_hz).strip().lower() == "auto"
+            else (None if not hum_freq_hz else int(hum_freq_hz))
+        )
+        preprocess_info = audio_pipeline.standardize(
+            src,
+            clean_dst,
+            denoise=denoise,
+            highpass_hz=highpass_hz,
+            hum_freq_hz=hum_val,
+            denoise_mode=eff_denoise,
+        )
+        meta_dst.parent.mkdir(parents=True, exist_ok=True)
+        meta_dst.write_text(json.dumps(preprocess_info, indent=2), encoding="utf-8")
 
     if "transcribe" in steps:
-        if importlib.util.find_spec("whisper") is None:
+        has_fw = importlib.util.find_spec("faster_whisper") is not None
+        has_oai = importlib.util.find_spec("whisper") is not None
+        if not has_fw and not has_oai:
             raise HTTPException(
                 status_code=503,
-                detail="Live Whisper transcription requires 'openai-whisper'. Precomputed transcripts remain available.",
+                detail="Live transcription requires 'faster-whisper' or 'openai-whisper'. Precomputed transcripts remain available.",
             )
-        wav_input = _find_preprocessed_wav(stem) or src
-        tr = audio_pipeline.transcribe(wav_input, model_name=model_name)
+        wav_input = _find_preprocessed_wav(safe_stem) or src
+        tr = audio_pipeline.transcribe(wav_input, model_name=model_name, vad_filter=vad_filter)
         t_json_dst.parent.mkdir(parents=True, exist_ok=True)
         t_json_dst.write_text(json.dumps(tr, indent=2, ensure_ascii=False), encoding="utf-8")
         t_txt_dst.write_text(
@@ -310,19 +423,28 @@ def process_recording(
         )
 
     if "summarize" in steps:
-        t_path = _find_transcript_path(stem)
+        t_path = _find_transcript_path(safe_stem)
         if not t_path:
             raise HTTPException(
                 status_code=400,
-                detail=f"No transcript available for '{stem}'. Run transcription first.",
+                detail=f"No transcript available for '{safe_stem}'. Run transcription first.",
             )
         tr = json.loads(t_path.read_text(encoding="utf-8"))
         summ = audio_pipeline.summarize(tr)
         s_json_dst.parent.mkdir(parents=True, exist_ok=True)
         s_json_dst.write_text(json.dumps(summ, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    log_activity("audio", "process", f"Ran {steps} on '{stem}' (model={model_name})")
-    return {"id": stem, "steps_completed": steps, "status": "ok"}
+    log_activity(
+        "audio",
+        "process",
+        f"Ran {steps} on '{safe_stem}' (model={model_name}, hum={hum_freq_hz}Hz, denoise={eff_denoise}, vad={vad_filter})",
+    )
+    return {
+        "id": safe_stem,
+        "steps_completed": steps,
+        "preprocess_info": preprocess_info,
+        "status": "ok",
+    }
 
 
 def ask_recording(stem: str, question: str, top_k: int = 4) -> dict[str, Any]:

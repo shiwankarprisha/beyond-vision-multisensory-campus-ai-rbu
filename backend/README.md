@@ -39,18 +39,36 @@ backend/
 ```
 
 ## 2. Setup Instructions
-1. **Install backend dependencies** (from `Beyond_Vision/backend/`):
+1. **System prerequisites:**
+   - **Python 3.11 – 3.13** and **Node.js 18+**
+   - **FFmpeg** installed and available on `PATH` (required by `audio_pipeline.py` and `extract_audio.py` to decode `.wav`, `.mp3`, `.m4a`, `.flac`, `.ogg`, `.aac`, and `.mp4` streams; verify with `ffmpeg -version`).
+
+2. **Create and activate a Python virtual environment (recommended):**
+   ```powershell
+   cd Beyond_Vision\backend
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+3. **Install backend dependencies** (from `Beyond_Vision/backend/`):
    ```powershell
    pip install -r requirements.txt
    ```
-   *(Optional for live runtime Video YOLO & Audio Whisper processing: `pip install ultralytics opencv-python openai-whisper librosa soundfile`)*
+   Core Phase 1 audio dependencies included in `requirements.txt`: `faster-whisper>=1.0.3` (CPU `int8` + Silero VAD), `librosa>=0.10.2`, `soundfile>=0.12.1`, `noisereduce>=3.0.0`, and `scipy>=1.13.0`.  
+   *(Optional for live runtime Video YOLOv11 detection: `pip install ultralytics opencv-python`)*
 
-2. **Ensure the IoT Sensor Random Forest model exists:**
+4. **Model download requirements (first run):**
+   On first startup / first audio transcription, the backend automatically downloads and caches models from Hugging Face (`HF_TOKEN` optional for faster downloads):
+   - Text embeddings & RAG LLM: `BAAI/bge-small-en-v1.5`, `google/flan-t5-small`
+   - Video lecture embeddings: `sentence-transformers/all-MiniLM-L6-v2`
+   - Audio ASR (CPU `int8` + Silero VAD): `Systran/faster-whisper-small` (and/or `tiny`, `base`, `medium`)
+
+5. **Ensure the IoT Sensor Random Forest model exists:**
    ```powershell
    python "..\IoT sensor\train_occupancy.py" "..\IoT sensor\Occupancy_Estimation.csv"
    ```
 
-3. **Configure environment variables (optional):**
+6. **Configure environment variables (optional):**
    Copy `.env.example` to `.env` inside `backend/`. Defaults work out of the box on `127.0.0.1:8000` with CORS allowed for `http://localhost:5173`.
 
 ## 3. Running Backend + Frontend Together
@@ -72,7 +90,7 @@ npm run dev
 ## 4. API Endpoints Implemented
 - **Auth (Public):** `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/forgot-password`, `POST /api/auth/verify-otp`, `POST /api/auth/reset-password`
 - **System:** `GET /api/health` (public), `GET /api/overview`, `GET /api/search?q=`, `GET /api/settings`, `POST /api/settings` (authenticated)
-- **Audio:** `GET /api/audio/overview`, `GET /api/audio/recordings/{stem}`, `POST /api/audio/upload`, `POST /api/audio/process`, `POST /api/audio/ask`, `POST /api/audio/evaluate-wer`, `GET /api/audio/export/{stem}?fmt=txt|json`
+- **Audio:** `GET /api/audio/overview`, `GET /api/audio/recordings/{stem}`, `GET /api/audio/media/{stem}?kind=raw|processed` (authenticated raw/processed comparison stream), `POST /api/audio/upload`, `POST /api/audio/process`, `POST /api/audio/ask`, `POST /api/audio/evaluate-wer`, `GET /api/audio/export/{stem}?fmt=txt|json`
 - **Video:** `GET /api/video/overview`, `POST /api/video/upload`, `POST /api/video/analyze-yolo`, `POST /api/video/analyze-dataset-image`, `POST /api/video/process-lecture`, `POST /api/video/ask`
 - **Text:** `GET /api/text/overview`, `GET /api/text/document?name=`, `POST /api/text/upload`, `POST /api/text/summarize`, `POST /api/text/ask`, `POST /api/text/cross-reason`
 - **Sensor:** `GET /api/sensor/overview?dataset_id=&test_pct=`, `POST /api/sensor/upload`, `POST /api/sensor/predict`
@@ -92,8 +110,12 @@ All `/api/*` endpoints except `/api/health` and `/api/auth/*` require an authent
   - Wire `SMTPEmailProvider` (or a transactional email provider) in `app/services/email_service.py` so OTP codes are never returned in API responses.
   - Never commit `.env`, `backend/runtime/`, or `.auth_secret` to Git.
 
-## 6. Testing
+## 6. Testing & Evaluation
 Run the automated backend integration tests from `Beyond_Vision/backend/`:
 ```powershell
 python tests/test_api.py
+```
+Run the Phase 1 audio DSP, automatic `50/60 Hz` hum detection, and before/after WER benchmark:
+```powershell
+python tests/evaluate_phase1_audio.py
 ```

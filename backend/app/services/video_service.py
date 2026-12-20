@@ -352,21 +352,41 @@ def analyze_dataset_image(rel_path: str, conf: float = 0.4) -> dict[str, Any]:
     return record
 
 
-def process_lecture_video(filename: str) -> dict[str, Any]:
+def process_lecture_video(
+    filename: str,
+    clean_audio: bool = True,
+    highpass_hz: int = 85,
+    hum_freq_hz: int | str | None = "auto",
+    denoise_mode: str = "off",
+    vad_filter: bool = True,
+) -> dict[str, Any]:
     video_path = VIDEO_UPLOAD_DIR / Path(filename).name
     if not video_path.exists():
         raise HTTPException(status_code=404, detail=f"Uploaded video '{filename}' not found.")
-    if importlib.util.find_spec("whisper") is None:
+    has_fw = importlib.util.find_spec("faster_whisper") is not None
+    has_oai = importlib.util.find_spec("whisper") is not None
+    if not has_fw and not has_oai:
         raise HTTPException(
             status_code=503,
-            detail="Lecture video processing requires 'openai-whisper'. Pre-indexed MIT Lectures 1-3 are already available.",
+            detail="Lecture video processing requires 'faster-whisper' or 'openai-whisper'. Pre-indexed MIT Lectures 1-3 are already available.",
         )
     if str(LECTURE_SYS_DIR) not in sys.path:
         sys.path.insert(0, str(LECTURE_SYS_DIR))
     from pipeline import process_video
 
-    lecture_id = process_video(video_path)
-    log_activity("video", "process_lecture", f"Indexed lecture video '{lecture_id}'")
+    lecture_id = process_video(
+        video_path,
+        clean_audio=clean_audio,
+        highpass_hz=highpass_hz,
+        hum_freq_hz=hum_freq_hz,
+        denoise_mode=denoise_mode,
+        vad_filter=vad_filter,
+    )
+    log_activity(
+        "video",
+        "process_lecture",
+        f"Indexed lecture video '{lecture_id}' (clean_audio={clean_audio}, hum={hum_freq_hz}Hz, vad={vad_filter})",
+    )
     return {"lecture_id": lecture_id, "status": "ok"}
 
 

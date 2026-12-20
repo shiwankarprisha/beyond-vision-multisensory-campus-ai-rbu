@@ -33,7 +33,10 @@ export function AudioPage() {
   const [uploadedInfo, setUploadedInfo] = useState<any | null>(null);
   const [processing, setProcessing] = useState(false);
   const [whisperModel, setWhisperModel] = useState("small");
-  const [denoise, setDenoise] = useState(false);
+  const [highpassHz, setHighpassHz] = useState<number>(85);
+  const [humFreqHz, setHumFreqHz] = useState<"auto" | 0 | 50 | 60>("auto");
+  const [denoiseMode, setDenoiseMode] = useState<"off" | "light" | "adaptive">("off");
+  const [vadFilter, setVadFilter] = useState<boolean>(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -119,12 +122,18 @@ export function AudioPage() {
     if (!selectedId) return;
     setProcessing(true);
     setErrorMsg(null);
-    setStatusMsg(`Running [${steps.join(", ")}] on ${selectedId} with Whisper '${whisperModel}'...`);
+    setStatusMsg(
+      `Running [${steps.join(", ")}] on ${selectedId} (Whisper '${whisperModel}' int8, hum=${humFreqHz === "auto" ? "Auto" : humFreqHz ? `${humFreqHz}Hz` : "Off"}, denoise=${denoiseMode})...`
+    );
     try {
       await apiPost<any>("/api/audio/process", {
         stem: selectedId,
         model_name: whisperModel,
-        denoise,
+        denoise: denoiseMode !== "off",
+        highpass_hz: highpassHz,
+        hum_freq_hz: humFreqHz,
+        denoise_mode: denoiseMode,
+        vad_filter: vadFilter,
         steps,
         force: true,
       });
@@ -200,7 +209,9 @@ export function AudioPage() {
         subtitle="16 kHz audio standardization, OpenAI Whisper ASR, topic summarization, timestamped Q&A, and WER evaluation."
         right={
           <div className="flex flex-wrap gap-2">
-            <Badge variant="cyan">Whisper: {whisperModel}</Badge>
+            <Badge variant="cyan">
+              {overview.models.faster_whisper_installed ? "Faster-Whisper (int8)" : "Whisper"}: {whisperModel}
+            </Badge>
             <Badge variant={overview.models.ffmpeg_available ? "emerald" : "amber"}>
               FFmpeg: {overview.models.ffmpeg_available ? "Available" : "Missing"}
             </Badge>
@@ -361,14 +372,52 @@ export function AudioPage() {
                 <option value="medium">medium</option>
               </select>
             </div>
-            <div className="flex items-end">
-              <label className="flex items-center gap-2 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-2 w-full cursor-pointer">
+            <div>
+              <label className="block text-[var(--text-muted)] mb-1">Buzz / Hum Notch</label>
+              <select
+                value={humFreqHz}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setHumFreqHz(val === "auto" ? "auto" : (Number(val) as 0 | 50 | 60));
+                }}
+                className="w-full rounded-xl border border-[var(--border-glass)] bg-[var(--bg-secondary)] px-3 py-2 text-[var(--text-primary)]"
+              >
+                <option value="auto">Auto (Conservative 50/60 Hz)</option>
+                <option value={50}>50 Hz (Manual India)</option>
+                <option value={60}>60 Hz (Manual US / NTSC)</option>
+                <option value={0}>Off</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[var(--text-muted)] mb-1">Noise Reduction</label>
+              <select
+                value={denoiseMode}
+                onChange={(e) =>
+                  setDenoiseMode(e.target.value as "off" | "light" | "adaptive")
+                }
+                className="w-full rounded-xl border border-[var(--border-glass)] bg-[var(--bg-secondary)] px-3 py-2 text-[var(--text-primary)]"
+              >
+                <option value="off">Off (Preserve Natural)</option>
+                <option value="light">Light (Stationary Hum)</option>
+                <option value="adaptive">Adaptive (Campus Noise)</option>
+              </select>
+            </div>
+            <div className="flex flex-col justify-end gap-1.5">
+              <label className="flex items-center gap-2 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-1.5 w-full cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={denoise}
-                  onChange={(e) => setDenoise(e.target.checked)}
+                  checked={highpassHz > 0}
+                  onChange={(e) => setHighpassHz(e.target.checked ? 85 : 0)}
                 />
-                <span className="text-[var(--text-primary)]">Denoise (--denoise)</span>
+                <span className="text-[var(--text-primary)]">High-Pass (85 Hz)</span>
+              </label>
+              <label className="flex items-center gap-2 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-1.5 w-full cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={vadFilter}
+                  onChange={(e) => setVadFilter(e.target.checked)}
+                />
+                <span className="text-[var(--text-primary)]">Silero VAD</span>
               </label>
             </div>
           </div>
@@ -399,6 +448,70 @@ export function AudioPage() {
           </div>
         </GlassCard>
       </div>
+
+      {/* Original vs Preprocessed Audio A/B Comparison */}
+      {detail && (detail.raw_media_url || detail.processed_media_url) && (
+        <GlassCard className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                Original vs Preprocessed Audio Comparison — {detail.recording.id}
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Compare the unmodified original recording against the standardized 16 kHz cleaned track
+              </p>
+            </div>
+            {detail.preprocess_info?.filters_applied?.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {detail.preprocess_info.hum_detected_hz ? (
+                  <Badge variant="amber">
+                    Detected {detail.preprocess_info.hum_detected_hz} Hz Hum
+                  </Badge>
+                ) : detail.preprocess_info.hum_freq_hz === "auto" ? (
+                  <Badge variant="emerald">Auto Hum: Clean</Badge>
+                ) : null}
+                {detail.preprocess_info.filters_applied.map((f: string) => (
+                  <Badge key={f} variant="cyan">{f}</Badge>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-[var(--border-glass)] bg-white/5 p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[var(--text-primary)]">Original Input Audio</span>
+                {detail.preprocess_info?.rms_db_before !== undefined && (
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    RMS {detail.preprocess_info.rms_db_before} dBFS · {detail.preprocess_info.duration_before_s}s
+                  </span>
+                )}
+              </div>
+              {detail.raw_media_url ? (
+                <audio controls preload="metadata" src={detail.raw_media_url} className="w-full h-9" />
+              ) : (
+                <div className="text-xs text-[var(--text-muted)]">Original raw file not available.</div>
+              )}
+            </div>
+            <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-cyan-200">Processed 16 kHz WAV</span>
+                {detail.preprocess_info?.rms_db_after !== undefined && (
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    RMS {detail.preprocess_info.rms_db_after} dBFS · {detail.preprocess_info.duration_after_s}s
+                  </span>
+                )}
+              </div>
+              {detail.processed_media_url ? (
+                <audio controls preload="metadata" src={detail.processed_media_url} className="w-full h-9" />
+              ) : (
+                <div className="text-xs text-[var(--text-muted)]">
+                  Run Preprocess or Full Pipeline to generate cleaned 16 kHz audio.
+                </div>
+              )}
+            </div>
+          </div>
+        </GlassCard>
+      )}
 
       {/* Transcript + Summary */}
       {detail && (
