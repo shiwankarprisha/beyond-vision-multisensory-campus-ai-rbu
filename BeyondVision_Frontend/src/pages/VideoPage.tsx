@@ -42,6 +42,8 @@ export function VideoPage() {
   // Lecture tab state
   const [selectedLecture, setSelectedLecture] = useState<string>("Lecture_01");
   const [processingLecture, setProcessingLecture] = useState(false);
+  const [lectureHumHz, setLectureHumHz] = useState<"auto" | 0 | 50 | 60>("auto");
+  const [lectureDenoiseMode, setLectureDenoiseMode] = useState<"off" | "light" | "adaptive">("off");
 
   // Video Q&A
   const [qaQuestion, setQaQuestion] = useState("");
@@ -140,7 +142,14 @@ export function VideoPage() {
     setProcessingLecture(true);
     setErrorMsg(null);
     try {
-      await apiPost<any>("/api/video/process-lecture", { filename: selectedUpload });
+      await apiPost<any>("/api/video/process-lecture", {
+        filename: selectedUpload,
+        clean_audio: true,
+        highpass_hz: 85,
+        hum_freq_hz: lectureHumHz,
+        denoise_mode: lectureDenoiseMode,
+        vad_filter: true,
+      });
       await loadOverview();
     } catch (err: any) {
       setErrorMsg(err.message);
@@ -549,6 +558,32 @@ export function VideoPage() {
                 onChange={handleUpload}
                 className="block w-full text-xs text-[var(--text-secondary)]"
               />
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <select
+                  value={lectureHumHz}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setLectureHumHz(val === "auto" ? "auto" : (Number(val) as 0 | 50 | 60));
+                  }}
+                  className="rounded-xl border border-[var(--border-glass)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                >
+                  <option value="auto">Hum Notch: Auto</option>
+                  <option value={50}>50 Hz Hum Notch</option>
+                  <option value={60}>60 Hz Hum Notch</option>
+                  <option value={0}>Hum Notch Off</option>
+                </select>
+                <select
+                  value={lectureDenoiseMode}
+                  onChange={(e) =>
+                    setLectureDenoiseMode(e.target.value as "off" | "light" | "adaptive")
+                  }
+                  className="rounded-xl border border-[var(--border-glass)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                >
+                  <option value="off">Denoise: Off</option>
+                  <option value="light">Denoise: Light</option>
+                  <option value="adaptive">Denoise: Adaptive</option>
+                </select>
+              </div>
               <button
                 onClick={handleProcessLecture}
                 disabled={processingLecture || !selectedUpload}

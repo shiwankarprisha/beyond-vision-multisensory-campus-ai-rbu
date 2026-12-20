@@ -75,6 +75,10 @@ class AudioProcessRequest(BaseModel):
     stem: str = Field(..., min_length=1)
     model_name: Literal["tiny", "base", "small", "medium"] = "small"
     denoise: bool = False
+    highpass_hz: int = Field(85, ge=0, le=300)
+    hum_freq_hz: Literal["auto", 0, 50, 60] = "auto"
+    denoise_mode: Literal["off", "light", "adaptive"] = "off"
+    vad_filter: bool = True
     steps: list[Literal["preprocess", "transcribe", "summarize"]] = [
         "preprocess",
         "transcribe",
@@ -110,6 +114,11 @@ class VideoAnalyzeDatasetImageRequest(BaseModel):
 
 class VideoProcessLectureRequest(BaseModel):
     filename: str = Field(..., min_length=1)
+    clean_audio: bool = True
+    highpass_hz: int = Field(85, ge=0, le=300)
+    hum_freq_hz: Literal["auto", 0, 50, 60] = "auto"
+    denoise_mode: Literal["off", "light", "adaptive"] = "off"
+    vad_filter: bool = True
 
 
 class VideoAskRequest(BaseModel):

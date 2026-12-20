@@ -259,14 +259,165 @@ class BeyondVisionAPITests(unittest.TestCase):
         self.assertEqual(bad.status_code, 422)
 
     def test_04_audio_endpoints_and_validation(self) -> None:
+        from app.core.config import AUDIO_PROCESSED_DIR, AUDIO_UPLOAD_DIR
+
+        # Unauthenticated streaming access must fail
+        unauth_client = TestClient(app)
+        self.assertEqual(unauth_client.get("/api/audio/media/Interview_Audio").status_code, 401)
+
         self.assertEqual(self._login_demo().status_code, 200)
         ov = self.client.get("/api/audio/overview")
         self.assertEqual(ov.status_code, 200)
-        self.assertGreaterEqual(ov.json()["counts"]["transcripts"], 4)
+        ov_data = ov.json()
+        self.assertGreaterEqual(ov_data["counts"]["transcripts"], 4)
+        self.assertTrue(ov_data["models"]["faster_whisper_installed"])
+        self.assertTrue(ov_data["models"]["noisereduce_installed"])
 
         det = self.client.get("/api/audio/recordings/Interview_Audio")
         self.assertEqual(det.status_code, 200)
-        self.assertIsNotNone(det.json()["transcript"])
+        det_json = det.json()
+        self.assertIsNotNone(det_json["transcript"])
+        self.assertIsNotNone(det_json["raw_media_url"])
+        self.assertIsNotNone(det_json["processed_media_url"])
+
+        # Authenticated media playback & strict directory/non-audio blocking
+        self.assertEqual(
+            self.client.get("/api/audio/media/Interview_Audio", params={"kind": "raw"}).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get("/api/audio/media/Interview_Audio", params={"kind": "processed"}).status_code,
+            200,
+        )
+        for bad_target in (
+            "..%2Fconfig",
+            "bad$name",
+            "auth_users",
+            "..%2Fstate%2Fauth_users",
+            "..%2Fmeta%2FInterview_Audio",
+            "Interview_Audio.json",
+            "meta",
+            "transcripts",
+        ):
+            self.assertIn(
+                self.client.get(f"/api/audio/media/{bad_target}", params={"kind": "processed"}).status_code,
+                (400, 403, 404),
+            )
+
+        # Verify unit-level guard blocks runtime non-audio_16k files (meta/transcripts)
+        from unittest.mock import patch
+        from fastapi import HTTPException
+        from app.services import audio_service
+
+        fake_meta = AUDIO_PROCESSED_DIR / "meta" / "Interview_Audio.json"
+        fake_meta.parent.mkdir(parents=True, exist_ok=True)
+        was_meta = fake_meta.exists()
+        if not was_meta:
+            fake_meta.write_text("{}", encoding="utf-8")
+        try:
+            with patch.object(audio_service, "_find_preprocessed_wav", return_value=fake_meta):
+                with self.assertRaises(HTTPException) as ctx:
+                    audio_service.get_audio_media_path("Interview_Audio", kind="processed")
+                self.assertEqual(ctx.exception.status_code, 403)
+        finally:
+            if not was_meta:
+                fake_meta.unlink(missing_ok=True)
+
+        # Upload & preprocess clean vs 50 Hz-hummed temporary clips testing 'auto' hum detection
+        import numpy as np
+        import soundfile as sf
+
+        sr = 16000
+        t = np.linspace(0.0, 2.0, sr * 2, endpoint=False, dtype=np.float32)
+
+        clean_buf = io.BytesIO()
+        clean_sig = 0.25 * np.sin(2.0 * np.pi * 440.0 * t)
+        sf.write(clean_buf, clean_sig, sr, format="WAV", subtype="PCM_16")
+        clean_buf.seek(0)
+
+        hum_buf = io.BytesIO()
+        hum_sig = 0.25 * np.sin(2.0 * np.pi * 440.0 * t) + 0.12 * np.sin(2.0 * np.pi * 50.0 * t)
+        sf.write(hum_buf, hum_sig, sr, format="WAV", subtype="PCM_16")
+        hum_buf.seek(0)
+
+        clean_stem = "phase1_clean_clip"
+        tmp_stem = "phase1_test_clip"
+        try:
+            # 1) Clean clip with hum_freq_hz="auto" must NOT trigger notch filtering
+            self.assertEqual(
+                self.client.post(
+                    "/api/audio/upload",
+                    files={"file": (f"{clean_stem}.wav", clean_buf, "audio/wav")},
+                ).status_code,
+                200,
+            )
+            c_proc = self.client.post(
+                "/api/audio/process",
+                json={
+                    "stem": clean_stem,
+                    "model_name": "tiny",
+                    "highpass_hz": 85,
+                    "hum_freq_hz": "auto",
+                    "denoise_mode": "off",
+                    "vad_filter": True,
+                    "steps": ["preprocess"],
+                    "force": True,
+                },
+            )
+            self.assertEqual(c_proc.status_code, 200)
+            c_info = c_proc.json()["preprocess_info"]
+            self.assertIsNone(c_info["hum_detected_hz"])
+            self.assertIn("hum_auto_none", c_info["filters_applied"])
+            self.assertFalse(any("notch_" in f for f in c_info["filters_applied"]))
+
+            # 2) 50 Hz-hummed clip with hum_freq_hz="auto" must detect 50 Hz & apply notch
+            up = self.client.post(
+                "/api/audio/upload",
+                files={"file": (f"{tmp_stem}.wav", hum_buf, "audio/wav")},
+            )
+            self.assertEqual(up.status_code, 200)
+
+            proc = self.client.post(
+                "/api/audio/process",
+                json={
+                    "stem": tmp_stem,
+                    "model_name": "tiny",
+                    "highpass_hz": 85,
+                    "hum_freq_hz": "auto",
+                    "denoise_mode": "light",
+                    "vad_filter": True,
+                    "steps": ["preprocess", "transcribe"],
+                    "force": True,
+                },
+            )
+            self.assertEqual(proc.status_code, 200)
+            pdata = proc.json()
+            self.assertEqual(pdata["status"], "ok")
+            self.assertEqual(pdata["preprocess_info"]["hum_detected_hz"], 50)
+            self.assertIn("highpass_85Hz", pdata["preprocess_info"]["filters_applied"])
+            self.assertIn("auto_notch_50Hz", pdata["preprocess_info"]["filters_applied"])
+            self.assertIn("noisereduce_light", pdata["preprocess_info"]["filters_applied"])
+
+            self.assertEqual(
+                self.client.get(f"/api/audio/media/{tmp_stem}", params={"kind": "raw"}).status_code,
+                200,
+            )
+            self.assertEqual(
+                self.client.get(f"/api/audio/media/{tmp_stem}", params={"kind": "processed"}).status_code,
+                200,
+            )
+            # Confirm saved meta file in runtime/audio_processed/meta/ cannot be fetched via media endpoint
+            self.assertIn(
+                self.client.get(f"/api/audio/media/{tmp_stem}.json", params={"kind": "processed"}).status_code,
+                (400, 403, 404),
+            )
+        finally:
+            for s_name in (clean_stem, tmp_stem):
+                (AUDIO_UPLOAD_DIR / f"{s_name}.wav").unlink(missing_ok=True)
+                (AUDIO_PROCESSED_DIR / "audio_16k" / f"{s_name}.wav").unlink(missing_ok=True)
+                (AUDIO_PROCESSED_DIR / "meta" / f"{s_name}.json").unlink(missing_ok=True)
+                (AUDIO_PROCESSED_DIR / "transcripts" / f"{s_name}.json").unlink(missing_ok=True)
+                (AUDIO_PROCESSED_DIR / "transcripts" / f"{s_name}.txt").unlink(missing_ok=True)
 
         wer_res = self.client.post(
             "/api/audio/evaluate-wer",

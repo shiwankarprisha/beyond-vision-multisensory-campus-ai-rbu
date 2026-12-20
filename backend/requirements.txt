@@ -14,9 +14,12 @@ faiss-cpu>=1.8.0
 sentence-transformers>=3.0.0
 transformers>=4.45.0
 accelerate>=0.34.0
-# Optional for live runtime Video YOLO & Audio Whisper processing:
+# Audio preprocessing & CPU int8 Whisper ASR:
+faster-whisper>=1.0.3
+librosa>=0.10.2
+soundfile>=0.12.1
+noisereduce>=3.0.0
+scipy>=1.13.0
+# Optional for live runtime Video YOLO detection:
 # ultralytics>=8.3.0
 # opencv-python>=4.10.0
-# openai-whisper>=20240930
-# librosa>=0.10.2
-# soundfile>=0.12.1

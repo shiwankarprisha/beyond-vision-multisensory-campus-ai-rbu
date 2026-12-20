@@ -22,11 +22,13 @@ Usage
   python audio_pipeline.py batch    Audio_Dataset/            # every audio file in a folder
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -48,57 +50,323 @@ def stop_words() -> list:
     from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
     return list(ENGLISH_STOP_WORDS | SPOKEN_STOP)
 OUT_ROOT = Path("processed")
+_ASR_CACHE: dict[str, object] = {}
+_ASR_LOCK = threading.Lock()
+
+
+def _rms_db(y: np.ndarray) -> float:
+    rms = float(np.sqrt(np.mean(np.square(y, dtype=np.float64)) + 1e-12))
+    return round(20.0 * float(np.log10(max(rms, 1e-9))), 2)
+
+
+def _tonal_prominence_db(
+    y: np.ndarray,
+    sr: int,
+    f0: float,
+) -> tuple[float, float]:
+    """Return (narrowband prominence dB over local shoulders, peak-to-mean spectrum dB)."""
+    from scipy.signal import welch
+
+    if len(y) < 4096:
+        return 0.0, -120.0
+    nperseg = min(16384, len(y))
+    freqs, psd = welch(
+        y.astype(np.float64),
+        fs=sr,
+        nperseg=nperseg,
+        noverlap=nperseg // 2,
+    )
+    peak_mask = (freqs >= f0 - 1.5) & (freqs <= f0 + 1.5)
+    sh_mask = ((freqs >= f0 - 12.0) & (freqs <= f0 - 4.0)) | (
+        (freqs >= f0 + 4.0) & (freqs <= f0 + 12.0)
+    )
+    if not np.any(peak_mask) or not np.any(sh_mask):
+        return 0.0, -120.0
+    peak = float(np.max(psd[peak_mask]))
+    med = float(np.median(psd[sh_mask]))
+    total = float(np.mean(psd) + 1e-18)
+    prom_db = 10.0 * float(np.log10((peak + 1e-18) / (med + 1e-18)))
+    rel_db = 10.0 * float(np.log10((peak + 1e-18) / total))
+    return round(prom_db, 2), round(rel_db, 2)
+
+
+def detect_mains_hum(y: np.ndarray, sr: int = SR) -> int | None:
+    """Conservatively detect persistent 50 Hz or 60 Hz tonal mains hum before filtering.
+
+    Requires both >=14 dB narrowband prominence above neighboring frequencies and >=6 dB
+    above mean PSD so natural vocal fundamentals in clean speech are never clipped.
+    """
+    best_freq: int | None = None
+    best_prom = 0.0
+    for cand in (50, 60):
+        prom_db, rel_db = _tonal_prominence_db(y, sr, float(cand))
+        if prom_db >= 14.0 and rel_db >= 6.0 and prom_db > best_prom:
+            best_prom = prom_db
+            best_freq = cand
+    return best_freq
+
+
+def apply_audio_filters(
+    y: np.ndarray,
+    sr: int = SR,
+    highpass_hz: int = 85,
+    hum_freq_hz: int | str | None = "auto",
+    denoise_mode: str = "off",
+) -> tuple[np.ndarray, list[str]]:
+    """Apply configurable DSP filters (high-pass, auto/manual 50/60 Hz hum notch, optional denoise)."""
+    from scipy.signal import butter, iirnotch, filtfilt, sosfiltfilt
+
+    out = np.asarray(y, dtype=np.float32)
+    applied: list[str] = []
+    if out.size < 32:
+        return out, applied
+
+    # Detect genuine tonal hum on the raw signal BEFORE high-pass attenuation
+    hum_str = str(hum_freq_hz).strip().lower() if hum_freq_hz is not None else "0"
+    auto_mode = hum_str == "auto"
+    if auto_mode:
+        detected_hum = detect_mains_hum(out, sr)
+        harmonic_checks: dict[int, bool] = {}
+        if detected_hum in (50, 60):
+            for mult in (2, 3):
+                h_prom, h_rel = _tonal_prominence_db(out, sr, float(detected_hum * mult))
+                harmonic_checks[mult] = h_prom >= 10.0 and h_rel >= 4.0
+        hum_target = detected_hum
+    elif hum_str in ("50", "60"):
+        hum_target = int(hum_str)
+        harmonic_checks = {2: True, 3: True}
+    else:
+        hum_target = None
+        harmonic_checks = {}
+
+    # 1. Sub-vocal / HVAC / mic handling rumble high-pass filter
+    if highpass_hz and 20 <= int(highpass_hz) < sr // 2 - 100:
+        sos = butter(4, int(highpass_hz), btype="highpass", fs=sr, output="sos")
+        if out.size > 32:
+            out = sosfiltfilt(sos, out).astype(np.float32)
+            applied.append(f"highpass_{int(highpass_hz)}Hz")
+
+    # 2. Electrical mains buzz / hum notch filter (detected automatically or requested manually)
+    if hum_target in (50, 60):
+        base = float(hum_target)
+        notched_harmonics = False
+        for mult, q in ((1, 35.0), (2, 40.0), (3, 45.0)):
+            if mult > 1 and not harmonic_checks.get(mult, False):
+                continue
+            freq = base * mult
+            if freq < (sr / 2.0) - 50.0 and out.size > 32:
+                b, a = iirnotch(w0=freq, Q=q, fs=sr)
+                out = filtfilt(b, a, out).astype(np.float32)
+                if mult > 1:
+                    notched_harmonics = True
+        prefix = "auto_" if auto_mode else ""
+        suffix = "_harmonics" if notched_harmonics else ""
+        applied.append(f"{prefix}notch_{hum_target}Hz{suffix}")
+    elif auto_mode:
+        applied.append("hum_auto_none")
+
+    # 3. Optional gentle / adaptive spectral gating noise reduction
+    mode = (denoise_mode or "off").strip().lower()
+    if mode in ("light", "adaptive"):
+        if importlib.util.find_spec("noisereduce") is None:
+            raise ImportError(
+                "Noise reduction requested but 'noisereduce' is not installed."
+            )
+        import noisereduce as nr
+
+        is_stationary = mode == "light"
+        prop_dec = 0.55 if is_stationary else 0.70
+        out = nr.reduce_noise(
+            y=out,
+            sr=sr,
+            stationary=is_stationary,
+            prop_decrease=prop_dec,
+        ).astype(np.float32)
+        applied.append(f"noisereduce_{mode}")
+
+    return out, applied
 
 
 # ----------------------------------------------------------------------------
 # 1. Preprocessing
 # ----------------------------------------------------------------------------
-def standardize(src: Path, dst: Path, denoise: bool = False, trim_db: int = 30) -> dict:
-    """Any supported format -> mono / 16 kHz / 16-bit WAV, normalised and trimmed."""
+def standardize(
+    src: Path,
+    dst: Path,
+    denoise: bool = False,
+    trim_db: int = 30,
+    highpass_hz: int = 85,
+    hum_freq_hz: int | str | None = "auto",
+    denoise_mode: str = "off",
+) -> dict:
+    """Any supported format -> mono / 16 kHz / 16-bit WAV with configurable cleanup filters."""
     import librosa
     import soundfile as sf
 
-    if src.suffix.lower() not in SUPPORTED:
+    ext = src.suffix.lower()
+    if ext not in SUPPORTED and ext not in {".mp4", ".mov", ".avi"}:
         raise ValueError(f"Unsupported format: {src.suffix}")
     dst.parent.mkdir(parents=True, exist_ok=True)
 
-    # FFmpeg does the decoding/resampling so MP3/M4A work the same as WAV
+    # Backwards compatibility: denoise=True activates gentle stationary denoising
+    eff_denoise = (denoise_mode or "off").strip().lower()
+    if denoise and eff_denoise == "off":
+        eff_denoise = "light"
+
+    # FFmpeg decodes/resamples any audio or video container without touching the original file
     tmp = dst.with_suffix(".tmp.wav")
     subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-vn",
          "-ac", "1", "-ar", str(SR), "-sample_fmt", "s16", str(tmp)],
         check=True,
     )
     y, _ = librosa.load(tmp, sr=SR, mono=True)
     tmp.unlink(missing_ok=True)
     original_len = len(y) / SR
+    rms_before = _rms_db(y)
+    hum_detected = detect_mains_hum(y, SR)
 
-    if denoise:
-        import noisereduce as nr
-        y = nr.reduce_noise(y=y, sr=SR, stationary=True, prop_decrease=0.6)  # gentle
+    y, filters_applied = apply_audio_filters(
+        y,
+        sr=SR,
+        highpass_hz=highpass_hz,
+        hum_freq_hz=hum_freq_hz,
+        denoise_mode=eff_denoise,
+    )
 
-    y, _ = librosa.effects.trim(y, top_db=trim_db)       # leading/trailing silence
-    peak = np.max(np.abs(y)) or 1.0
-    y = y / peak * 0.95                                  # peak-normalise
+    if trim_db and trim_db > 0 and len(y) > 0:
+        y_trimmed, _ = librosa.effects.trim(y, top_db=trim_db)
+        if len(y_trimmed) > int(SR * 0.25):
+            y = y_trimmed
+            filters_applied.append(f"trim_{trim_db}dB")
+
+    peak = float(np.max(np.abs(y))) if len(y) else 1.0
+    if peak > 1e-6:
+        y = (y / peak * 0.95).astype(np.float32)
+    rms_after = _rms_db(y)
     sf.write(dst, y, SR, subtype="PCM_16")
 
-    return {"source": str(src), "clean": str(dst),
-            "duration_before_s": round(original_len, 1),
-            "duration_after_s": round(len(y) / SR, 1)}
+    return {
+        "source": str(src),
+        "clean": str(dst),
+        "sample_rate": SR,
+        "duration_before_s": round(original_len, 1),
+        "duration_after_s": round(len(y) / SR, 1),
+        "rms_db_before": rms_before,
+        "rms_db_after": rms_after,
+        "highpass_hz": highpass_hz,
+        "hum_freq_hz": hum_freq_hz,
+        "hum_detected_hz": hum_detected,
+        "denoise_mode": eff_denoise,
+        "filters_applied": filters_applied,
+    }
+
+
+def _get_faster_whisper(model_name: str):
+    key = f"fw:{model_name}:cpu:int8"
+    with _ASR_LOCK:
+        if key not in _ASR_CACHE:
+            from faster_whisper import WhisperModel
+            _ASR_CACHE[key] = WhisperModel(model_name, device="cpu", compute_type="int8")
+        return _ASR_CACHE[key]
+
+
+def _load_pcm16k(wav: Path) -> np.ndarray:
+    """Decode audio into 16 kHz mono float32 array without relying on PyAV open(metadata_errors=...)."""
+    try:
+        import soundfile as sf
+
+        data, sr = sf.read(str(wav), dtype="float32", always_2d=False)
+        if getattr(data, "ndim", 1) > 1:
+            data = np.mean(data, axis=1, dtype=np.float32)
+        if sr == SR:
+            return np.asarray(data, dtype=np.float32)
+    except Exception:
+        pass
+
+    import tempfile
+    import soundfile as sf
+
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+        tmp_path = Path(tf.name)
+    try:
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-vn",
+             "-ac", "1", "-ar", str(SR), "-sample_fmt", "s16", str(tmp_path)],
+            check=True,
+        )
+        data, _ = sf.read(str(tmp_path), dtype="float32", always_2d=False)
+        return np.asarray(data, dtype=np.float32)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 # ----------------------------------------------------------------------------
 # 2. Speech-to-text
 # ----------------------------------------------------------------------------
-def transcribe(wav: Path, model_name: str = "small", language: str | None = None) -> dict:
+def transcribe(
+    wav: Path,
+    model_name: str = "small",
+    language: str | None = None,
+    vad_filter: bool = True,
+    engine: str = "auto",
+) -> dict:
+    has_fw = importlib.util.find_spec("faster_whisper") is not None
+    has_oai = importlib.util.find_spec("whisper") is not None
+
+    use_fw = (engine == "faster_whisper") or (engine == "auto" and has_fw)
+    if use_fw:
+        if not has_fw:
+            raise ImportError("faster-whisper is not installed.")
+        model = _get_faster_whisper(model_name)
+        audio_arr = _load_pcm16k(Path(wav))
+        fw_kwargs = {
+            "language": language,
+            "vad_filter": bool(vad_filter),
+            "condition_on_previous_text": False,
+        }
+        if vad_filter:
+            fw_kwargs["vad_parameters"] = {"min_silence_duration_ms": 500}
+        segments_iter, info = model.transcribe(audio_arr, **fw_kwargs)
+        segs = [
+            {
+                "start": round(float(s.start), 2),
+                "end": round(float(s.end), 2),
+                "text": s.text.strip(),
+            }
+            for s in segments_iter
+            if s.text.strip()
+        ]
+        return {
+            "language": getattr(info, "language", language) or "en",
+            "engine": "faster-whisper-int8",
+            "vad_filter": bool(vad_filter),
+            "text": " ".join(s["text"] for s in segs),
+            "segments": segs,
+        }
+
+    if not has_oai:
+        raise ImportError("Neither 'faster-whisper' nor 'openai-whisper' is installed.")
     import whisper
     model = whisper.load_model(model_name)
-    res = model.transcribe(str(wav), language=language, verbose=False,
-                           condition_on_previous_text=False)   # reduces repetition loops
-    segs = [{"start": round(s["start"], 2), "end": round(s["end"], 2),
-             "text": s["text"].strip()} for s in res["segments"] if s["text"].strip()]
-    return {"language": res.get("language"), "text": " ".join(s["text"] for s in segs),
-            "segments": segs}
+    res = model.transcribe(
+        str(wav),
+        language=language,
+        verbose=False,
+        condition_on_previous_text=False,
+    )
+    segs = [
+        {"start": round(s["start"], 2), "end": round(s["end"], 2), "text": s["text"].strip()}
+        for s in res["segments"]
+        if s["text"].strip()
+    ]
+    return {
+        "language": res.get("language"),
+        "engine": "openai-whisper",
+        "vad_filter": False,
+        "text": " ".join(s["text"] for s in segs),
+        "segments": segs,
+    }
 
 
 def clean_text(t: str) -> str:
@@ -284,19 +552,36 @@ def answer(transcript: dict, question: str, top_k: int = 3) -> dict:
 # ----------------------------------------------------------------------------
 # Orchestration
 # ----------------------------------------------------------------------------
-def process_file(path: Path, model="small", denoise=False, language=None, force=False) -> dict:
+def process_file(
+    path: Path,
+    model="small",
+    denoise=False,
+    language=None,
+    force=False,
+    highpass_hz: int = 85,
+    hum_freq_hz: int | str | None = "auto",
+    denoise_mode: str = "off",
+    vad_filter: bool = True,
+) -> dict:
     stem = path.stem
     clean = OUT_ROOT / "audio_16k" / f"{stem}.wav"
     tjson = OUT_ROOT / "transcripts" / f"{stem}.json"
 
     info = {}
     if force or not clean.exists():
-        info = standardize(path, clean, denoise=denoise)
-        print(f"[1/3] cleaned  {path.name}: {info['duration_before_s']}s -> {info['duration_after_s']}s")
+        info = standardize(
+            path,
+            clean,
+            denoise=denoise,
+            highpass_hz=highpass_hz,
+            hum_freq_hz=hum_freq_hz,
+            denoise_mode=denoise_mode,
+        )
+        print(f"[1/3] cleaned  {path.name}: {info['duration_before_s']}s -> {info['duration_after_s']}s ({info['filters_applied']})")
 
     if force or not tjson.exists():
         print(f"[2/3] transcribing with Whisper '{model}' (this is the slow step)...")
-        tr = transcribe(clean, model, language)
+        tr = transcribe(clean, model, language, vad_filter=vad_filter)
         tjson.parent.mkdir(parents=True, exist_ok=True)
         tjson.write_text(json.dumps(tr, indent=2, ensure_ascii=False), encoding="utf-8")
         (OUT_ROOT / "transcripts" / f"{stem}.txt").write_text(
@@ -329,19 +614,32 @@ def main():
     ap.add_argument("question", nargs="?")
     ap.add_argument("--model", default="small", help="tiny/base/small/medium/large")
     ap.add_argument("--denoise", action="store_true")
+    ap.add_argument("--denoise-mode", default="off", choices=["off", "light", "adaptive"])
+    ap.add_argument("--highpass", type=int, default=85)
+    ap.add_argument("--hum-freq", default="auto", choices=["auto", "0", "50", "60"])
+    ap.add_argument("--no-vad", action="store_true")
     ap.add_argument("--language", default=None)
     ap.add_argument("--force", action="store_true", help="redo even if outputs exist")
     a = ap.parse_args()
     p = Path(a.path)
+    hum_val: int | str | None = "auto" if a.hum_freq == "auto" else (None if a.hum_freq == "0" else int(a.hum_freq))
 
     if a.cmd == "batch":
         for f in sorted(p.rglob("*")):
             if f.suffix.lower() in SUPPORTED and "__MACOSX" not in f.parts:
                 print(f"\n=== {f} ===")
-                process_file(f, a.model, a.denoise, a.language, a.force)
+                process_file(
+                    f, a.model, a.denoise, a.language, a.force,
+                    highpass_hz=a.highpass, hum_freq_hz=hum_val,
+                    denoise_mode=a.denoise_mode, vad_filter=not a.no_vad,
+                )
         return
 
-    res = process_file(p, a.model, a.denoise, a.language, a.force)
+    res = process_file(
+        p, a.model, a.denoise, a.language, a.force,
+        highpass_hz=a.highpass, hum_freq_hz=hum_val,
+        denoise_mode=a.denoise_mode, vad_filter=not a.no_vad,
+    )
     if a.cmd == "process":
         print_summary(res["summary"])
     else:

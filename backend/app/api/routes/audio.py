@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
+from fastapi.responses import FileResponse
 
 from app.models.schemas import AudioAskRequest, AudioProcessRequest, AudioWerRequest
 from app.services import audio_service, auth_service
@@ -30,6 +33,15 @@ async def upload_audio(file: UploadFile = File(...)):
     return await audio_service.handle_upload(file)
 
 
+@router.get("/media/{stem}")
+def stream_audio_media(
+    stem: str,
+    kind: Literal["raw", "processed"] = Query("raw"),
+):
+    path, media_type = audio_service.get_audio_media_path(stem=stem, kind=kind)
+    return FileResponse(path=str(path), media_type=media_type, filename=path.name)
+
+
 @router.post("/process", dependencies=[Depends(enforce_heavy_rate_limit)])
 def process_audio(req: AudioProcessRequest):
     return audio_service.process_recording(
@@ -38,6 +50,10 @@ def process_audio(req: AudioProcessRequest):
         denoise=req.denoise,
         steps=req.steps,
         force=req.force,
+        highpass_hz=req.highpass_hz,
+        hum_freq_hz=req.hum_freq_hz,
+        denoise_mode=req.denoise_mode,
+        vad_filter=req.vad_filter,
     )
 
 
