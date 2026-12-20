@@ -23,6 +23,7 @@ backend/
 │   │   ├── video_service.py         # Wraps YOLOv11 best.pt + lecture_system/
 │   │   ├── text_service.py          # Wraps BeyondVision_Text_Trained RAG + runtime uploads
 │   │   ├── sensor_service.py        # Wraps IoT sensor occupancy_rf.pkl + analytics
+│   │   ├── vision_enhance_service.py # Blur/exposure scoring, LAB CLAHE, sharpening
 │   │   └── cross_modal_service.py   # Fuses evidence across selected modalities
 │   └── api/routes/
 │       ├── auth.py                  # /api/auth/* (login, logout, me, forgot/verify/reset)
@@ -55,7 +56,9 @@ backend/
    pip install -r requirements.txt
    ```
    Core Phase 1 audio dependencies included in `requirements.txt`: `faster-whisper>=1.0.3` (CPU `int8` + Silero VAD), `librosa>=0.10.2`, `soundfile>=0.12.1`, `noisereduce>=3.0.0`, and `scipy>=1.13.0`.  
-   *(Optional for live runtime Video YOLOv11 detection: `pip install ultralytics opencv-python`)*
+   Phase 2 video/image enhancement & detection dependencies included in `requirements.txt`: `ultralytics>=8.4.0` and `opencv-python>=4.10.0` (runs CPU blur scoring, LAB CLAHE, conservative sharpening, optional mild Wiener deblurring, and YOLOv11n `best.pt`).
+
+   > **Note on Audio & Visual Limits:** Audio denoising/VAD helps buzzing recordings (`50/60 Hz` attenuation) cleanly on `auto`, while heavy `adaptive`/`light` denoising + VAD can clip quiet speech in some low-SNR clips (`AudioPage` keeps VAD and denoise independently toggleable). For blurry video frames, LAB CLAHE and conservative sharpening improve local contrast and mild defocus visibility, but cannot reconstruct semantic detail destroyed by severe blur.
 
 4. **Model download requirements (first run):**
    On first startup / first audio transcription, the backend automatically downloads and caches models from Hugging Face (`HF_TOKEN` optional for faster downloads):
@@ -118,4 +121,8 @@ python tests/test_api.py
 Run the Phase 1 audio DSP, automatic `50/60 Hz` hum detection, and before/after WER benchmark:
 ```powershell
 python tests/evaluate_phase1_audio.py
+```
+Run the Phase 2 blur detection, CLAHE/sharpening fidelity (`PSNR`/`SSIM`), and YOLOv11n detection benchmark:
+```powershell
+python tests/evaluate_phase2_vision.py
 ```

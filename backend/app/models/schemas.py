@@ -105,11 +105,21 @@ class VideoAnalyzeYoloRequest(BaseModel):
     conf: float = Field(0.4, ge=0.05, le=0.95)
     interval_s: float = Field(2.0, ge=0.5, le=30.0)
     max_frames: int = Field(24, ge=1, le=60)
+    enhance_mode: Literal["off", "auto", "always"] = "auto"
+    clahe: bool = True
+    sharpen_strength: float = Field(0.6, ge=0.0, le=1.5)
+    deblur_mild: bool = False
+    blur_threshold: float = Field(80.0, ge=10.0, le=500.0)
 
 
 class VideoAnalyzeDatasetImageRequest(BaseModel):
     rel_path: str = Field(..., min_length=1)
     conf: float = Field(0.4, ge=0.05, le=0.95)
+    enhance_mode: Literal["off", "auto", "always"] = "auto"
+    clahe: bool = True
+    sharpen_strength: float = Field(0.6, ge=0.0, le=1.5)
+    deblur_mild: bool = False
+    blur_threshold: float = Field(80.0, ge=10.0, le=500.0)
 
 
 class VideoProcessLectureRequest(BaseModel):

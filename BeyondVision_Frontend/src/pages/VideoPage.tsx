@@ -35,6 +35,10 @@ export function VideoPage() {
   const [selectedUpload, setSelectedUpload] = useState<string>("");
   const [conf, setConf] = useState(0.4);
   const [intervalS, setIntervalS] = useState(2.0);
+  const [enhanceMode, setEnhanceMode] = useState<"auto" | "always" | "off">("auto");
+  const [claheEnabled, setClaheEnabled] = useState(true);
+  const [deblurMild, setDeblurMild] = useState(false);
+  const [frameViewMode, setFrameViewMode] = useState<"annotated" | "enhanced" | "original">("annotated");
   const [analyzing, setAnalyzing] = useState(false);
   const [activeAnalysis, setActiveAnalysis] = useState<any | null>(null);
   const [lightboxFrame, setLightboxFrame] = useState<any | null>(null);
@@ -107,6 +111,10 @@ export function VideoPage() {
         conf,
         interval_s: intervalS,
         max_frames: 24,
+        enhance_mode: enhanceMode,
+        clahe: claheEnabled,
+        sharpen_strength: 0.6,
+        deblur_mild: deblurMild,
       });
       setActiveAnalysis(res);
       await loadOverview();
@@ -124,6 +132,10 @@ export function VideoPage() {
       const res = await apiPost<any>("/api/video/analyze-dataset-image", {
         rel_path: relPath,
         conf,
+        enhance_mode: enhanceMode,
+        clahe: claheEnabled,
+        sharpen_strength: 0.6,
+        deblur_mild: deblurMild,
       });
       setActiveAnalysis(res);
       await loadOverview();
@@ -347,6 +359,38 @@ export function VideoPage() {
                     className="w-full mt-1 rounded-lg border border-[var(--border-glass)] bg-white/5 px-2.5 py-1"
                   />
                 </label>
+                <div>
+                  <span className="block text-[var(--text-muted)] mb-1">Clarity Enhancement</span>
+                  <select
+                    value={enhanceMode}
+                    onChange={(e) =>
+                      setEnhanceMode(e.target.value as "auto" | "always" | "off")
+                    }
+                    className="w-full rounded-xl border border-[var(--border-glass)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                  >
+                    <option value="auto">Auto (Blurry / Dark Only)</option>
+                    <option value="always">Always Enhance</option>
+                    <option value="off">Off (Raw Frames)</option>
+                  </select>
+                </div>
+                <div className="flex flex-col justify-end gap-1">
+                  <label className="flex items-center gap-2 rounded-lg border border-[var(--border-glass)] bg-white/5 px-2.5 py-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={claheEnabled}
+                      onChange={(e) => setClaheEnabled(e.target.checked)}
+                    />
+                    <span className="text-[var(--text-primary)]">LAB CLAHE</span>
+                  </label>
+                  <label className="flex items-center gap-2 rounded-lg border border-[var(--border-glass)] bg-white/5 px-2.5 py-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={deblurMild}
+                      onChange={(e) => setDeblurMild(e.target.checked)}
+                    />
+                    <span className="text-[var(--text-primary)]">Mild Deblur</span>
+                  </label>
+                </div>
               </div>
 
               <button
@@ -413,7 +457,13 @@ export function VideoPage() {
                   </h3>
                   <p className="text-xs text-[var(--text-secondary)]">{activeAnalysis.summary}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeAnalysis.enhancement_summary && (
+                    <Badge variant="emerald">
+                      Enhanced: {activeAnalysis.enhancement_summary.frames_enhanced}/
+                      {activeAnalysis.enhancement_summary.frames_total}
+                    </Badge>
+                  )}
                   {Object.entries(activeAnalysis.class_counts || {}).map(([cls, cnt]: any) => (
                     <Badge key={cls} variant="cyan">
                       {cls}: {cnt}
@@ -423,26 +473,70 @@ export function VideoPage() {
                 </div>
               </div>
 
+              {activeAnalysis.frames?.some((f: any) => f.original_url) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-2 text-xs">
+                  <span className="text-[var(--text-muted)]">
+                    Frame View (click any frame for side-by-side Original vs Enhanced comparison)
+                  </span>
+                  <div className="flex rounded-lg border border-[var(--border-glass)] bg-black/20 p-0.5">
+                    {(["annotated", "enhanced", "original"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setFrameViewMode(mode)}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition cursor-pointer ${
+                          frameViewMode === mode
+                            ? "bg-blue-600 text-white"
+                            : "text-[var(--text-secondary)] hover:text-white"
+                        }`}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                {(activeAnalysis.frames || []).map((fr: any) => (
+                {(activeAnalysis.frames || []).map((fr: any) => {
+                  const previewUrl =
+                    frameViewMode === "original" && fr.original_url
+                      ? fr.original_url
+                      : frameViewMode === "enhanced" && fr.enhanced_url
+                        ? fr.enhanced_url
+                        : fr.annotated_url;
+                  const qBefore = fr.quality_before;
+                  const qAfter = fr.quality_after;
+                  return (
                   <div
                     key={fr.frame_index}
                     onClick={() => setLightboxFrame(fr)}
                     className="cursor-pointer overflow-hidden rounded-xl border border-[var(--border-glass)] bg-black/30 hover:border-cyan-400/60 transition"
                   >
                     <img
-                      src={fr.annotated_url}
+                      src={previewUrl}
                       alt={`YOLOv11 detection frame ${fr.frame_index} at ${fr.timestamp}`}
                       loading="lazy"
                       className="h-40 w-full object-cover"
                     />
                     <div className="p-2.5 text-xs space-y-1">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span className="font-mono text-cyan-400">{fr.timestamp}</span>
                         <span className="text-[var(--text-muted)]">
                           {fr.detections.length} det(s)
                         </span>
                       </div>
+                      {qBefore && (
+                        <div className="flex items-center justify-between gap-1 text-[10px]">
+                          <span className={fr.severe_blur_warning ? "text-amber-300 font-semibold" : "text-[var(--text-secondary)]"}>
+                            {qBefore.quality_label} · Lap {qBefore.laplacian_var}
+                            {fr.enhancement_applied && qAfter ? ` -> ${qAfter.laplacian_var}` : ""}
+                          </span>
+                          <span className={fr.enhancement_applied ? "text-emerald-300" : "text-[var(--text-muted)]"}>
+                            {fr.enhancement_applied ? "Enhanced" : fr.skip_reason || "Raw"}
+                          </span>
+                        </div>
+                      )}
                       <div className="flex flex-wrap gap-1">
                         {fr.detections.slice(0, 3).map((d: any, i: number) => (
                           <span
@@ -455,7 +549,8 @@ export function VideoPage() {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </GlassCard>
           )}
@@ -686,13 +781,24 @@ export function VideoPage() {
           onClick={() => setLightboxFrame(null)}
         >
           <div
-            className="relative max-w-4xl w-full rounded-2xl border border-[var(--border-glow)] bg-[var(--bg-secondary)] p-4"
+            className="relative max-w-5xl w-full rounded-2xl border border-[var(--border-glow)] bg-[var(--bg-secondary)] p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-[var(--text-primary)]">
-                {lightboxFrame.timestamp}
-              </span>
+            <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-bold text-[var(--text-primary)]">
+                  {lightboxFrame.timestamp}
+                </span>
+                {lightboxFrame.quality_before && (
+                  <Badge variant={lightboxFrame.severe_blur_warning ? "amber" : "blue"}>
+                    {lightboxFrame.quality_before.quality_label} (Lap {lightboxFrame.quality_before.laplacian_var}
+                    {lightboxFrame.enhancement_applied && lightboxFrame.quality_after
+                      ? ` -> ${lightboxFrame.quality_after.laplacian_var}`
+                      : ""}
+                    )
+                  </Badge>
+                )}
+              </div>
               <button
                 onClick={() => setLightboxFrame(null)}
                 className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-white/10"
@@ -700,13 +806,57 @@ export function VideoPage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <img
-              src={lightboxFrame.annotated_url}
-              alt="Enlarged detection"
-              className="max-h-[72vh] w-full object-contain rounded-xl bg-black"
-            />
+
+            {lightboxFrame.severe_blur_warning && (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                Severe blur detected (`laplacian_var` &lt; 30). Enhancement improves local contrast only and cannot recover lost semantic fine detail.
+              </div>
+            )}
+
+            {lightboxFrame.original_url && (lightboxFrame.enhanced_url || lightboxFrame.annotated_url) ? (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="space-y-1">
+                  <div className="text-[11px] font-semibold text-[var(--text-muted)]">
+                    Original Decoded Frame (Re-encoded Preview)
+                  </div>
+                  <img
+                    src={lightboxFrame.original_url}
+                    alt="Original decoded frame"
+                    className="max-h-[58vh] w-full object-contain rounded-xl bg-black"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <div className="text-[11px] font-semibold text-cyan-300">
+                    {lightboxFrame.enhancement_applied
+                      ? `Enhanced (${(lightboxFrame.operations || []).join(", ")}) + YOLOv11`
+                      : "Raw + YOLOv11"}
+                  </div>
+                  <img
+                    src={lightboxFrame.annotated_url}
+                    alt="Enhanced and detected frame"
+                    className="max-h-[58vh] w-full object-contain rounded-xl bg-black"
+                  />
+                </div>
+              </div>
+            ) : (
+              <img
+                src={lightboxFrame.annotated_url}
+                alt="Enlarged detection"
+                className="max-h-[72vh] w-full object-contain rounded-xl bg-black"
+              />
+            )}
+
+            {lightboxFrame.quality_before && (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-[11px] rounded-xl border border-[var(--border-glass)] bg-white/5 p-2.5 text-[var(--text-secondary)]">
+                <div>Laplacian: {lightboxFrame.quality_before.laplacian_var}{lightboxFrame.quality_after ? ` -> ${lightboxFrame.quality_after.laplacian_var}` : ""}</div>
+                <div>Tenengrad: {lightboxFrame.quality_before.tenengrad}{lightboxFrame.quality_after ? ` -> ${lightboxFrame.quality_after.tenengrad}` : ""}</div>
+                <div>Brightness L: {lightboxFrame.quality_before.brightness_mean}{lightboxFrame.quality_after ? ` -> ${lightboxFrame.quality_after.brightness_mean}` : ""}</div>
+                <div>Contrast std: {lightboxFrame.quality_before.contrast_std}{lightboxFrame.quality_after ? ` -> ${lightboxFrame.quality_after.contrast_std}` : ""}</div>
+              </div>
+            )}
+
             {lightboxFrame.detections?.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 {lightboxFrame.detections.map((d: any, i: number) => (
                   <Badge key={i} variant="cyan">
                     {d.label}: {(d.confidence * 100).toFixed(1)}%

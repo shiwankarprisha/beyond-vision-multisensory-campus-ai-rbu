@@ -37,6 +37,11 @@ def analyze_yolo(req: VideoAnalyzeYoloRequest):
         conf=req.conf,
         interval_s=req.interval_s,
         max_frames=req.max_frames,
+        enhance_mode=req.enhance_mode,
+        clahe=req.clahe,
+        sharpen_strength=req.sharpen_strength,
+        deblur_mild=req.deblur_mild,
+        blur_threshold=req.blur_threshold,
     )
 
 
@@ -45,6 +50,11 @@ def analyze_dataset_image(req: VideoAnalyzeDatasetImageRequest):
     return video_service.analyze_dataset_image(
         rel_path=req.rel_path,
         conf=req.conf,
+        enhance_mode=req.enhance_mode,
+        clahe=req.clahe,
+        sharpen_strength=req.sharpen_strength,
+        deblur_mild=req.deblur_mild,
+        blur_threshold=req.blur_threshold,
     )
 
 

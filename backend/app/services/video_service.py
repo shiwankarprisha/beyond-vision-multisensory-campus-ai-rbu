@@ -22,6 +22,7 @@ from app.core.state import (
     get_video_analyses,
     log_activity,
 )
+from app.services import vision_enhance_service
 from app.utils.file_validation import save_validated_upload
 
 LECTURE_SYS_DIR = VIDEO_MODULE_DIR / "lecture_system"
@@ -165,6 +166,7 @@ def get_overview() -> dict[str, Any]:
             "yolo_weights_present": YOLO_WEIGHTS.exists(),
             "ultralytics_installed": importlib.util.find_spec("ultralytics") is not None,
             "cv2_installed": importlib.util.find_spec("cv2") is not None,
+            "enhancement_ready": importlib.util.find_spec("cv2") is not None,
             "lecture_faiss_ready": (LECTURE_SYS_DIR / "vector_db" / "lectures.index").exists(),
         },
         "counts": {
@@ -225,14 +227,110 @@ def _extract_detections(result, model_names: dict[int, str]) -> list[dict[str, A
     return dets
 
 
+def _process_single_bgr_frame(
+    model,
+    cv2,
+    bgr,
+    analysis_id: str,
+    frame_idx: int,
+    timestamp: str,
+    out_dir: Path,
+    conf: float,
+    enhance_mode: str,
+    clahe: bool,
+    sharpen_strength: float,
+    deblur_mild: bool,
+    blur_threshold: float,
+    class_counts: dict[str, int],
+) -> dict[str, Any]:
+    """Score blur/exposure, optionally enhance a decoded frame, run YOLO, and save comparison artifacts."""
+    orig_img = out_dir / f"orig_frame_{frame_idx:03d}.jpg"
+    cv2.imwrite(str(orig_img), bgr)
+
+    proc_bgr, diag = vision_enhance_service.enhance_frame(
+        bgr,
+        enhance_mode=enhance_mode,
+        clahe=clahe,
+        sharpen_strength=sharpen_strength,
+        deblur_mild=deblur_mild,
+        blur_threshold=blur_threshold,
+    )
+
+    enhanced_url: str | None = None
+    if diag["enhancement_applied"]:
+        enh_img = out_dir / f"enh_frame_{frame_idx:03d}.jpg"
+        cv2.imwrite(str(enh_img), proc_bgr)
+        enhanced_url = f"/media/yolo_frames/{analysis_id}/enh_frame_{frame_idx:03d}.jpg"
+
+    res = model.predict(source=proc_bgr, conf=conf, verbose=False)[0]
+    ann_img = out_dir / f"frame_{frame_idx:03d}.jpg"
+    cv2.imwrite(str(ann_img), res.plot())
+    dets = _extract_detections(res, model.names)
+    for d in dets:
+        class_counts[d["label"]] = class_counts.get(d["label"], 0) + 1
+
+    return {
+        "frame_index": frame_idx,
+        "timestamp": timestamp,
+        "original_url": f"/media/yolo_frames/{analysis_id}/orig_frame_{frame_idx:03d}.jpg",
+        "enhanced_url": enhanced_url,
+        "annotated_url": f"/media/yolo_frames/{analysis_id}/frame_{frame_idx:03d}.jpg",
+        "detections": dets,
+        "enhancement_applied": diag["enhancement_applied"],
+        "skip_reason": diag["skip_reason"],
+        "operations": diag["operations"],
+        "severe_blur_warning": diag["severe_blur_warning"],
+        "quality_before": diag["quality_before"],
+        "quality_after": diag["quality_after"],
+    }
+
+
+def _summarize_enhancements(frames: list[dict[str, Any]], enhance_mode: str) -> dict[str, Any]:
+    total = len(frames)
+    if total == 0:
+        return {"enhance_mode": enhance_mode, "frames_total": 0, "frames_enhanced": 0, "frames_skipped": 0}
+    enhanced = sum(1 for f in frames if f.get("enhancement_applied"))
+    blurry = sum(1 for f in frames if f.get("quality_before", {}).get("is_blurry"))
+    dark = sum(1 for f in frames if f.get("quality_before", {}).get("is_dark"))
+    severe = sum(1 for f in frames if f.get("severe_blur_warning"))
+    avg_lap_before = round(
+        sum(float(f.get("quality_before", {}).get("laplacian_var", 0.0)) for f in frames) / total,
+        2,
+    )
+    avg_lap_after = round(
+        sum(float(f.get("quality_after", {}).get("laplacian_var", 0.0)) for f in frames) / total,
+        2,
+    )
+    return {
+        "enhance_mode": enhance_mode,
+        "frames_total": total,
+        "frames_enhanced": enhanced,
+        "frames_skipped": total - enhanced,
+        "blurry_frames": blurry,
+        "dark_frames": dark,
+        "severe_blur_frames": severe,
+        "avg_laplacian_before": avg_lap_before,
+        "avg_laplacian_after": avg_lap_after,
+        "note": (
+            "Extracted comparison JPEGs are re-encoded frame artifacts; source uploads remain untouched. "
+            "Severe blur limits semantic detail recovery."
+        ),
+    }
+
+
 def analyze_yolo_media(
     filename: str,
     conf: float = 0.4,
     interval_s: float = 2.0,
     max_frames: int = 24,
+    enhance_mode: str = "auto",
+    clahe: bool = True,
+    sharpen_strength: float = 0.6,
+    deblur_mild: bool = False,
+    blur_threshold: float = 80.0,
 ) -> dict[str, Any]:
-    media_path = VIDEO_UPLOAD_DIR / Path(filename).name
-    if not media_path.exists():
+    media_path = (VIDEO_UPLOAD_DIR / Path(filename).name).resolve()
+    if VIDEO_UPLOAD_DIR.resolve() not in media_path.parents or not media_path.exists():
         raise HTTPException(status_code=404, detail=f"Uploaded media '{filename}' not found.")
 
     model = _get_yolo_model()
@@ -246,20 +344,14 @@ def analyze_yolo_media(
     class_counts: dict[str, int] = {}
 
     if media_path.suffix.lower() in {".jpg", ".jpeg", ".png"}:
-        res = model.predict(source=str(media_path), conf=conf, verbose=False)[0]
-        frame_img = res.plot()
-        out_img = out_dir / "frame_000.jpg"
-        cv2.imwrite(str(out_img), frame_img)
-        dets = _extract_detections(res, model.names)
-        for d in dets:
-            class_counts[d["label"]] = class_counts.get(d["label"], 0) + 1
+        bgr = cv2.imread(str(media_path))
+        if bgr is None:
+            raise HTTPException(status_code=400, detail=f"Unable to decode image '{filename}'.")
         frames_out.append(
-            {
-                "frame_index": 0,
-                "timestamp": "Image",
-                "annotated_url": f"/media/yolo_frames/{analysis_id}/frame_000.jpg",
-                "detections": dets,
-            }
+            _process_single_bgr_frame(
+                model, cv2, bgr, analysis_id, 0, "Image", out_dir, conf,
+                enhance_mode, clahe, sharpen_strength, deblur_mild, blur_threshold, class_counts,
+            )
         )
     else:
         cap = cv2.VideoCapture(str(media_path))
@@ -274,27 +366,22 @@ def analyze_yolo_media(
             ok, frame = cap.read()
             if not ok:
                 break
-            res = model.predict(source=frame, conf=conf, verbose=False)[0]
-            out_img = out_dir / f"frame_{saved_idx:03d}.jpg"
-            cv2.imwrite(str(out_img), res.plot())
-            dets = _extract_detections(res, model.names)
-            for d in dets:
-                class_counts[d["label"]] = class_counts.get(d["label"], 0) + 1
             frames_out.append(
-                {
-                    "frame_index": saved_idx,
-                    "timestamp": _fmt_time(frame_idx / fps),
-                    "annotated_url": f"/media/yolo_frames/{analysis_id}/frame_{saved_idx:03d}.jpg",
-                    "detections": dets,
-                }
+                _process_single_bgr_frame(
+                    model, cv2, frame, analysis_id, saved_idx, _fmt_time(frame_idx / fps),
+                    out_dir, conf, enhance_mode, clahe, sharpen_strength, deblur_mild,
+                    blur_threshold, class_counts,
+                )
             )
             saved_idx += 1
             frame_idx += step_frames
         cap.release()
 
     total_dets = sum(class_counts.values())
+    enh_summary = _summarize_enhancements(frames_out, enhance_mode=enhance_mode)
     summary = (
-        f"Processed {len(frames_out)} frame(s) at conf>={conf}. "
+        f"Processed {len(frames_out)} frame(s) at conf>={conf} "
+        f"(enhance={enhance_mode}: {enh_summary['frames_enhanced']} enhanced). "
         f"Total detections: {total_dets} ({class_counts or 'none'})."
     )
     record = {
@@ -303,14 +390,27 @@ def analyze_yolo_media(
         "summary": summary,
         "class_counts": class_counts,
         "total_detections": total_dets,
+        "enhancement_summary": enh_summary,
         "frames": frames_out,
     }
     add_video_analysis(record)
-    log_activity("video", "yolo", f"YOLOv11 on {media_path.name}: {total_dets} detections")
+    log_activity(
+        "video",
+        "yolo",
+        f"YOLOv11 on {media_path.name} (enhance={enhance_mode}): {total_dets} detections",
+    )
     return record
 
 
-def analyze_dataset_image(rel_path: str, conf: float = 0.4) -> dict[str, Any]:
+def analyze_dataset_image(
+    rel_path: str,
+    conf: float = 0.4,
+    enhance_mode: str = "auto",
+    clahe: bool = True,
+    sharpen_strength: float = 0.6,
+    deblur_mild: bool = False,
+    blur_threshold: float = 80.0,
+) -> dict[str, Any]:
     img_root = (VIDEO_MODULE_DIR / "dataset" / "images").resolve()
     target = (img_root / rel_path).resolve()
     if img_root not in target.parents or not target.exists():
@@ -319,33 +419,34 @@ def analyze_dataset_image(rel_path: str, conf: float = 0.4) -> dict[str, Any]:
     model = _get_yolo_model()
     import cv2
 
+    bgr = cv2.imread(str(target))
+    if bgr is None:
+        raise HTTPException(status_code=400, detail=f"Unable to decode dataset image '{rel_path}'.")
+
     analysis_id = f"yolo_{uuid4().hex[:8]}"
     out_dir = YOLO_FRAMES_DIR / analysis_id
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    res = model.predict(source=str(target), conf=conf, verbose=False)[0]
-    out_img = out_dir / "frame_000.jpg"
-    cv2.imwrite(str(out_img), res.plot())
-    dets = _extract_detections(res, model.names)
     class_counts: dict[str, int] = {}
-    for d in dets:
-        class_counts[d["label"]] = class_counts.get(d["label"], 0) + 1
+    frame_rec = _process_single_bgr_frame(
+        model, cv2, bgr, analysis_id, 0, target.name, out_dir, conf,
+        enhance_mode, clahe, sharpen_strength, deblur_mild, blur_threshold, class_counts,
+    )
+    frames_out = [frame_rec]
     total_dets = sum(class_counts.values())
+    enh_summary = _summarize_enhancements(frames_out, enhance_mode=enhance_mode)
 
     record = {
         "analysis_id": analysis_id,
         "source": f"dataset/{rel_path}",
-        "summary": f"YOLOv11n inference on {target.name} (conf>={conf}): {total_dets} detection(s).",
+        "summary": (
+            f"YOLOv11n on {target.name} (conf>={conf}, enhance={enhance_mode}): "
+            f"{total_dets} detection(s)."
+        ),
         "class_counts": class_counts,
         "total_detections": total_dets,
-        "frames": [
-            {
-                "frame_index": 0,
-                "timestamp": target.name,
-                "annotated_url": f"/media/yolo_frames/{analysis_id}/frame_000.jpg",
-                "detections": dets,
-            }
-        ],
+        "enhancement_summary": enh_summary,
+        "frames": frames_out,
     }
     add_video_analysis(record)
     log_activity("video", "yolo", f"Dataset image {target.name}: {total_dets} detections")

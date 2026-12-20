@@ -443,12 +443,17 @@ class BeyondVisionAPITests(unittest.TestCase):
         self.assertEqual(bad_up.status_code, 400)
 
     def test_05_video_endpoints_and_media(self) -> None:
+        from unittest.mock import patch
+        from fastapi import HTTPException
+        from app.services import video_service
+
         self.assertEqual(self._login_demo().status_code, 200)
         ov = self.client.get("/api/video/overview")
         self.assertEqual(ov.status_code, 200)
         d = ov.json()
         self.assertEqual(d["counts"]["processed_lectures"], 3)
         self.assertGreater(len(d["yolo_metrics"]["history"]), 0)
+        self.assertIn("enhancement_ready", d["models"])
 
         ask = self.client.post(
             "/api/video/ask",
@@ -466,6 +471,182 @@ class BeyondVisionAPITests(unittest.TestCase):
             files={"file": ("bad.txt", io.BytesIO(b"hello"), "text/plain")},
         )
         self.assertEqual(bad_up.status_code, 400)
+
+        # Environment-safe mocked 503 test when optional CV libraries are missing
+        with patch.object(video_service, "_get_yolo_model", side_effect=HTTPException(status_code=503, detail="CV missing")):
+            r_503 = self.client.post(
+                "/api/video/analyze-dataset-image",
+                json={"rel_path": "test/nonexistent_or_mocked.jpg", "enhance_mode": "auto"},
+            )
+            self.assertIn(r_503.status_code, (404, 503))
+
+        # Mocked unit test for API contract across enhance_mode values
+        mock_payload = {
+            "analysis_id": "yolo_mock01",
+            "source": "mock.jpg",
+            "summary": "mock summary",
+            "class_counts": {"person": 1},
+            "total_detections": 1,
+            "enhancement_summary": {"enhance_mode": "auto", "frames_total": 1, "frames_enhanced": 0, "frames_skipped": 1},
+            "frames": [{"frame_index": 0, "timestamp": "Image", "original_url": "/media/yolo_frames/yolo_mock01/orig_frame_000.jpg", "enhanced_url": None, "annotated_url": "/media/yolo_frames/yolo_mock01/frame_000.jpg", "detections": [], "enhancement_applied": False, "skip_reason": "already_sharp"}],
+        }
+        with patch.object(video_service, "analyze_yolo_media", return_value=mock_payload) as mock_fn:
+            rm = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "mock.jpg", "enhance_mode": "auto", "clahe": True, "deblur_mild": True},
+            )
+            self.assertEqual(rm.status_code, 200)
+            self.assertEqual(rm.json()["frames"][0]["skip_reason"], "already_sharp")
+            mock_fn.assert_called_once()
+
+    def test_05b_video_real_yolo_and_enhancement(self) -> None:
+        import hashlib
+        import importlib.util
+        import shutil
+        from app.core.config import VIDEO_UPLOAD_DIR, YOLO_FRAMES_DIR
+        from app.core.state import STATE_DIR
+        from app.services import video_service
+
+        if (
+            importlib.util.find_spec("cv2") is None
+            or importlib.util.find_spec("ultralytics") is None
+            or not video_service.YOLO_WEIGHTS.exists()
+        ):
+            self.skipTest("Optional cv2 / ultralytics / best.pt not available in environment.")
+
+        import cv2
+        import numpy as np
+
+        self.assertEqual(self._login_demo().status_code, 200)
+
+        # Build synthetic test images in memory: sharp checkerboard+edges, mild blur, dark, severe blur
+        rng = np.random.default_rng(7)
+        sharp = np.full((320, 320, 3), 180, dtype=np.uint8)
+        for y in range(20, 300, 40):
+            for x in range(20, 300, 40):
+                if ((x + y) // 40) % 2 == 0:
+                    cv2.rectangle(sharp, (x, y), (x + 36, y + 36), (25, 45, 90), -1)
+        cv2.putText(sharp, "BEYOND VISION", (28, 170), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (240, 240, 240), 2)
+        sharp = np.clip(sharp.astype(np.int16) + rng.integers(-3, 4, size=sharp.shape), 0, 255).astype(np.uint8)
+
+        mild_blur = cv2.GaussianBlur(sharp, (9, 9), 2.2)
+        dark_img = np.clip(sharp.astype(np.float32) * 0.25, 0, 255).astype(np.uint8)
+        severe_blur = cv2.GaussianBlur(sharp, (21, 21), 6.0)
+
+        cases = [
+            ("phase2_sharp.png", sharp),
+            ("phase2_blur.png", mild_blur),
+            ("phase2_dark.png", dark_img),
+            ("phase2_severe.png", severe_blur),
+        ]
+        created_analyses: list[str] = []
+        uploaded_names: list[str] = []
+        hashes_before: dict[str, str] = {}
+
+        try:
+            for fname, arr in cases:
+                ok, enc = cv2.imencode(".png", arr)
+                self.assertTrue(ok)
+                raw_bytes = enc.tobytes()
+                up = self.client.post(
+                    "/api/video/upload",
+                    files={"file": (fname, io.BytesIO(raw_bytes), "image/png")},
+                )
+                self.assertEqual(up.status_code, 200)
+                uploaded_names.append(fname)
+                hashes_before[fname] = hashlib.sha256(
+                    (VIDEO_UPLOAD_DIR / fname).read_bytes()
+                ).hexdigest()
+
+            # 1) Enhancement disabled ("off") on blurry image -> enhancement_applied=False, enhanced_url=None
+            r_off = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_blur.png", "enhance_mode": "off"},
+            )
+            self.assertEqual(r_off.status_code, 200)
+            d_off = r_off.json()
+            created_analyses.append(d_off["analysis_id"])
+            f_off = d_off["frames"][0]
+            self.assertFalse(f_off["enhancement_applied"])
+            self.assertEqual(f_off["skip_reason"], "disabled")
+            self.assertIsNone(f_off["enhanced_url"])
+            self.assertIsNotNone(f_off["original_url"])
+
+            # 2) Enhancement enabled ("always") on blurry image -> applied + original bytes untouched
+            r_on = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_blur.png", "enhance_mode": "always", "clahe": True, "deblur_mild": True},
+            )
+            self.assertEqual(r_on.status_code, 200)
+            d_on = r_on.json()
+            created_analyses.append(d_on["analysis_id"])
+            f_on = d_on["frames"][0]
+            self.assertTrue(f_on["enhancement_applied"])
+            self.assertIsNotNone(f_on["enhanced_url"])
+            self.assertIn("lab_clahe", f_on["operations"])
+            self.assertIn("wiener_deblur_mild", f_on["operations"])
+            self.assertGreater(f_on["quality_after"]["laplacian_var"], f_on["quality_before"]["laplacian_var"])
+            self.assertEqual(
+                hashlib.sha256((VIDEO_UPLOAD_DIR / "phase2_blur.png").read_bytes()).hexdigest(),
+                hashes_before["phase2_blur.png"],
+            )
+
+            # 3) Already-sharp image with "auto" -> skips enhancement cleanly
+            r_sharp = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_sharp.png", "enhance_mode": "auto"},
+            )
+            self.assertEqual(r_sharp.status_code, 200)
+            d_sharp = r_sharp.json()
+            created_analyses.append(d_sharp["analysis_id"])
+            f_sharp = d_sharp["frames"][0]
+            self.assertFalse(f_sharp["enhancement_applied"])
+            self.assertEqual(f_sharp["skip_reason"], "already_sharp")
+
+            # 4) Dark image with "auto" -> triggers CLAHE & increases brightness
+            r_dark = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_dark.png", "enhance_mode": "auto", "clahe": True},
+            )
+            self.assertEqual(r_dark.status_code, 200)
+            d_dark = r_dark.json()
+            created_analyses.append(d_dark["analysis_id"])
+            f_dark = d_dark["frames"][0]
+            self.assertTrue(f_dark["enhancement_applied"])
+            self.assertIn("lab_clahe", f_dark["operations"])
+            self.assertGreater(f_dark["quality_after"]["brightness_mean"], f_dark["quality_before"]["brightness_mean"])
+
+            # 5) Severe blur with "auto" -> flags severe_blur_warning cleanly
+            r_sev = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_severe.png", "enhance_mode": "auto"},
+            )
+            self.assertEqual(r_sev.status_code, 200)
+            d_sev = r_sev.json()
+            created_analyses.append(d_sev["analysis_id"])
+            f_sev = d_sev["frames"][0]
+            self.assertTrue(f_sev["severe_blur_warning"])
+            self.assertEqual(f_sev["quality_before"]["quality_label"], "Severe Blur")
+
+            # 6) Real dataset image detection smoke check
+            ov = self.client.get("/api/video/overview").json()
+            first_rel = ov["yolo_dataset"]["sample_images"][0]["rel_path"]
+            r_ds = self.client.post(
+                "/api/video/analyze-dataset-image",
+                json={"rel_path": first_rel, "enhance_mode": "auto"},
+            )
+            self.assertEqual(r_ds.status_code, 200)
+            created_analyses.append(r_ds.json()["analysis_id"])
+        finally:
+            for fname in uploaded_names:
+                (VIDEO_UPLOAD_DIR / fname).unlink(missing_ok=True)
+            for aid in created_analyses:
+                shutil.rmtree(YOLO_FRAMES_DIR / aid, ignore_errors=True)
+            va_file = STATE_DIR / "video_analyses.json"
+            if va_file.exists():
+                import json as _json
+                rows = [r for r in _json.loads(va_file.read_text(encoding="utf-8")) if r.get("analysis_id") not in set(created_analyses)]
+                va_file.write_text(_json.dumps(rows, indent=2), encoding="utf-8")
 
     def test_06_text_endpoints_and_upload(self) -> None:
         self.assertEqual(self._login_demo().status_code, 200)

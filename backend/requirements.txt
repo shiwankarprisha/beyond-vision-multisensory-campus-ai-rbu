@@ -20,6 +20,6 @@ librosa>=0.10.2
 soundfile>=0.12.1
 noisereduce>=3.0.0
 scipy>=1.13.0
-# Optional for live runtime Video YOLO detection:
-# ultralytics>=8.3.0
-# opencv-python>=4.10.0
+# Video/Image clarity enhancement & YOLOv11 detection:
+ultralytics>=8.4.0
+opencv-python>=4.10.0
