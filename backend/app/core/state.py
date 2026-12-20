@@ -107,3 +107,20 @@ def add_video_analysis(record: dict[str, Any]) -> None:
         items.insert(0, record)
         items = items[:30]
         _write_json(VIDEO_ANALYSES_FILE, items)
+
+
+_MINILM_LOCK = threading.Lock()
+_SHARED_MINILM: dict[str, Any] = {}
+
+
+def get_shared_minilm(local_files_only: bool = True):
+    """Thread-safe shared SentenceTransformer all-MiniLM-L6-v2 instance across Audio and Video."""
+    with _MINILM_LOCK:
+        if "model" not in _SHARED_MINILM:
+            from sentence_transformers import SentenceTransformer
+
+            _SHARED_MINILM["model"] = SentenceTransformer(
+                "sentence-transformers/all-MiniLM-L6-v2",
+                local_files_only=local_files_only,
+            )
+        return _SHARED_MINILM["model"]

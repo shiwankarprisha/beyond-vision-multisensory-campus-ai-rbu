@@ -19,6 +19,7 @@ from app.core.config import (
 )
 from app.core.state import (
     add_video_analysis,
+    get_shared_minilm,
     get_video_analyses,
     log_activity,
 )
@@ -491,11 +492,65 @@ def process_lecture_video(
     return {"lecture_id": lecture_id, "status": "ok"}
 
 
-def retrieve_lecture_chunks(question: str, k: int = 5, lecture: str | None = None) -> list[dict[str, Any]]:
-    """Query MIT Lecture Video chunks via FAISS/MiniLM or TF-IDF fallback."""
+VIDEO_LECTURE_DENSE_MIN_SCORE = 0.37
+VIDEO_LECTURE_TFIDF_MIN_SCORE = 0.18
+YOLO_METADATA_MIN_SCORE = 0.20
+
+
+def retrieve_lecture_chunks(
+    question: str,
+    k: int = 5,
+    lecture: str | None = None,
+    min_score: float | None = None,
+) -> list[dict[str, Any]]:
+    """Query MIT Lecture Video chunks via FAISS/MiniLM or calibrated TF-IDF fallback."""
     c_dir = LECTURE_SYS_DIR / "chunks"
-    if not c_dir.exists():
+    if not c_dir.exists() or not question.strip():
         return []
+
+    # Try FAISS + cached shared MiniLM first (avoids re-parsing *_chunks.json on every query)
+    idx_path = LECTURE_SYS_DIR / "vector_db" / "lectures.index"
+    meta_path = LECTURE_SYS_DIR / "vector_db" / "metadata.json"
+    if idx_path.exists() and meta_path.exists():
+        try:
+            import faiss
+
+            if "index" not in _LECTURE_INDEX_CACHE:
+                _LECTURE_INDEX_CACHE["index"] = faiss.read_index(str(idx_path))
+                _LECTURE_INDEX_CACHE["meta"] = json.loads(meta_path.read_text(encoding="utf-8"))
+            if "model" not in _LECTURE_INDEX_CACHE:
+                _LECTURE_INDEX_CACHE["model"] = get_shared_minilm(local_files_only=True)
+
+            q_vec = _LECTURE_INDEX_CACHE["model"].encode(
+                [question], normalize_embeddings=True
+            ).astype("float32")
+            index = _LECTURE_INDEX_CACHE["index"]
+            meta = _LECTURE_INDEX_CACHE["meta"]
+            cutoff = VIDEO_LECTURE_DENSE_MIN_SCORE if min_score is None else float(min_score)
+            scores, ids = index.search(q_vec, index.ntotal if lecture else min(k * 3, index.ntotal))
+            hits: list[dict[str, Any]] = []
+            for sc, idx in zip(scores[0], ids[0]):
+                if idx < 0:
+                    continue
+                if float(sc) < cutoff:
+                    continue
+                c = meta[int(idx)]
+                if lecture and lecture.lower() not in c.get("lecture", "").lower():
+                    continue
+                hits.append(
+                    {
+                        **c,
+                        "title": c.get("lecture", "Lecture"),
+                        "time_range": f"{_fmt_time(c['start'])} - {_fmt_time(c['end'])}",
+                        "score": round(float(sc), 3),
+                        "score_type": "dense_minilm_cosine",
+                    }
+                )
+                if len(hits) >= k:
+                    break
+            return hits
+        except Exception:
+            pass
 
     all_chunks: list[dict[str, Any]] = []
     for cp in sorted(c_dir.glob("*_chunks.json")):
@@ -507,53 +562,6 @@ def retrieve_lecture_chunks(question: str, k: int = 5, lecture: str | None = Non
     if not all_chunks:
         return []
 
-    # Try FAISS + SentenceTransformer if cached locally without forcing network fail
-    idx_path = LECTURE_SYS_DIR / "vector_db" / "lectures.index"
-    meta_path = LECTURE_SYS_DIR / "vector_db" / "metadata.json"
-    if idx_path.exists() and meta_path.exists():
-        try:
-            import faiss
-            from sentence_transformers import SentenceTransformer
-
-            if "index" not in _LECTURE_INDEX_CACHE:
-                _LECTURE_INDEX_CACHE["index"] = faiss.read_index(str(idx_path))
-                _LECTURE_INDEX_CACHE["meta"] = json.loads(meta_path.read_text(encoding="utf-8"))
-                try:
-                    _LECTURE_INDEX_CACHE["model"] = SentenceTransformer(
-                        "sentence-transformers/all-MiniLM-L6-v2", local_files_only=True
-                    )
-                except Exception:
-                    _LECTURE_INDEX_CACHE["model"] = SentenceTransformer(
-                        "sentence-transformers/all-MiniLM-L6-v2"
-                    )
-
-            q_vec = _LECTURE_INDEX_CACHE["model"].encode(
-                [question], normalize_embeddings=True
-            ).astype("float32")
-            index = _LECTURE_INDEX_CACHE["index"]
-            meta = _LECTURE_INDEX_CACHE["meta"]
-            scores, ids = index.search(q_vec, index.ntotal if lecture else min(k, index.ntotal))
-            hits: list[dict[str, Any]] = []
-            for sc, idx in zip(scores[0], ids[0]):
-                if idx < 0:
-                    continue
-                c = meta[int(idx)]
-                if lecture and lecture.lower() not in c.get("lecture", "").lower():
-                    continue
-                hits.append(
-                    {
-                        **c,
-                        "title": c.get("lecture", "Lecture"),
-                        "time_range": f"{_fmt_time(c['start'])} - {_fmt_time(c['end'])}",
-                        "score": round(float(sc), 3),
-                    }
-                )
-                if len(hits) >= k:
-                    break
-            return hits
-        except Exception:
-            pass
-
     # Reliable TF-IDF fallback over lecture chunks if MiniLM isn't cached
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.metrics.pairwise import cosine_similarity
@@ -561,6 +569,7 @@ def retrieve_lecture_chunks(question: str, k: int = 5, lecture: str | None = Non
     vec = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
     mat = vec.fit_transform([c["text"] for c in all_chunks])
     sims = cosine_similarity(vec.transform([question]), mat).ravel()
+    cutoff = VIDEO_LECTURE_TFIDF_MIN_SCORE if min_score is None else float(min_score)
     ranked = sims.argsort()[::-1][:k]
     return [
         {
@@ -568,10 +577,97 @@ def retrieve_lecture_chunks(question: str, k: int = 5, lecture: str | None = Non
             "title": all_chunks[int(i)].get("lecture", "Lecture"),
             "time_range": f"{_fmt_time(all_chunks[int(i)]['start'])} - {_fmt_time(all_chunks[int(i)]['end'])}",
             "score": round(float(sims[int(i)]), 3),
+            "score_type": "tfidf_cosine",
         }
         for i in ranked
-        if sims[int(i)] > 0.01
+        if float(sims[int(i)]) >= cutoff
     ]
+
+
+def search_yolo_analyses(
+    query: str,
+    top_k: int = 3,
+    min_score: float = YOLO_METADATA_MIN_SCORE,
+) -> list[dict[str, Any]]:
+    """Read-only search over persisted YOLOv11n analyses in runtime state without modifying models or media."""
+    import re
+    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+
+    analyses = get_video_analyses()
+    if not analyses or not query.strip():
+        return []
+
+    q_tokens = {
+        tok
+        for tok in re.findall(r"[a-z0-9_]+", query.lower())
+        if len(tok) >= 2 and tok not in ENGLISH_STOP_WORDS
+    }
+    if not q_tokens:
+        return []
+
+    visual_cue_tokens = {
+        "video", "frame", "frames", "yolo", "detect", "detected", "detection",
+        "detections", "object", "objects", "image", "visual", "blur", "blurry",
+        "clarity", "clahe", "sports", "lab", "campus", "person", "people",
+        "crowd", "occupied", "activity",
+    }
+
+    scored: list[dict[str, Any]] = []
+    for an in analyses:
+        source = str(an.get("source") or "")
+        summary = str(an.get("summary") or "")
+        class_counts = an.get("class_counts") or {}
+        frames = an.get("frames") or []
+        enh = an.get("enhancement_summary") or {}
+        timestamps = [str(f.get("timestamp", "")) for f in frames if f.get("timestamp")]
+        severe_blur = int(enh.get("severe_blur_frames") or 0)
+        enhanced_n = int(enh.get("frames_enhanced") or 0)
+
+        label_tokens = {str(lbl).lower() for lbl in class_counts.keys()}
+        label_tokens.update(tok for lbl in class_counts.keys() for tok in str(lbl).lower().split("_") if tok)
+        corpus_text = " ".join([
+            source.replace("_", " ").replace(".", " "),
+            summary,
+            " ".join(f"{k} {v}" for k, v in class_counts.items()),
+            " ".join(str(d.get("label", "")) for f in frames for d in f.get("detections", [])),
+        ])
+        doc_tokens = set(re.findall(r"[a-z0-9_]+", corpus_text.lower())) | label_tokens
+
+        overlap = q_tokens & doc_tokens
+        visual_hits = q_tokens & visual_cue_tokens
+        label_hits = q_tokens & label_tokens
+        if not overlap and not visual_hits:
+            continue
+
+        # Weight explicit class-label/source overlap heavily; visual domain terms boost relevant analyses
+        token_cov = len(overlap) / max(1, min(len(q_tokens), 5))
+        label_boost = 0.25 if label_hits else 0.0
+        visual_boost = 0.15 if (visual_hits and overlap) else (0.22 if len(visual_hits) >= 2 else 0.0)
+        score = min(1.0, round(0.65 * token_cov + label_boost + visual_boost, 3))
+        if score < min_score:
+            continue
+
+        counts_str = ", ".join(f"{k}: {v}" for k, v in sorted(class_counts.items())) or "no objects detected"
+        t_range = f"{timestamps[0]} -> {timestamps[-1]}" if len(timestamps) >= 2 else (timestamps[0] if timestamps else "N/A")
+        scored.append(
+            {
+                "analysis_id": an.get("analysis_id", ""),
+                "source": source,
+                "created_at": an.get("created_at", ""),
+                "total_detections": int(an.get("total_detections") or 0),
+                "class_counts": class_counts,
+                "frames_sampled": len(frames),
+                "frame_range": t_range,
+                "severe_blur_frames": severe_blur,
+                "frames_enhanced": enhanced_n,
+                "excerpt": f"{summary} Detected classes: {counts_str} (sampled {len(frames)} frame(s); {t_range}).",
+                "score": score,
+                "score_type": "yolo_metadata_match",
+            }
+        )
+
+    scored.sort(key=lambda x: x["score"], reverse=True)
+    return scored[:top_k]
 
 
 def ask_video(

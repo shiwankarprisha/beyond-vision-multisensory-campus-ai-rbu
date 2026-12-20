@@ -3,8 +3,10 @@ import { useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Activity,
+  AlertTriangle,
   AudioLines,
   BrainCircuit,
+  CheckCircle2,
   FileText,
   Layers,
   Loader2,
@@ -262,60 +264,182 @@ export function AssistantPage() {
                     )}
                   </div>
 
-                  <div className="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm">
-                    {msg.content}
-                  </div>
+                  {msg.role === "assistant" && msg.synthesis ? (
+                    <div className="space-y-3">
+                      {Array.isArray(msg.evidence_items) && msg.evidence_items.length === 0 ? (
+                        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200 flex items-start gap-2">
+                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" />
+                          <span>{msg.synthesis}</span>
+                        </div>
+                      ) : (
+                        <div className="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm font-medium text-[var(--text-primary)]">
+                          {msg.synthesis}
+                        </div>
+                      )}
 
-                  {/* Grounded Source References */}
-                  {msg.role === "assistant" && msg.sources && Object.keys(msg.sources).length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-[var(--border-glass)] grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-                      {msg.sources.audio?.length > 0 && (
-                        <div className="rounded-xl bg-cyan-500/10 border border-cyan-500/25 p-2.5">
-                          <div className="font-semibold text-cyan-300 mb-1">
-                            Audio References ({msg.sources.audio.length})
-                          </div>
-                          {msg.sources.audio.map((a: any, i: number) => (
-                            <div key={i} className="text-[var(--text-secondary)] truncate">
-                              • {a.recording_id} [{a.time}] (score {a.score})
-                            </div>
-                          ))}
+                      {/* Grounded Evidence Grouped by Modality with Observed vs Model Prediction Labels */}
+                      {Array.isArray(msg.evidence_items) && msg.evidence_items.length > 0 && (
+                        <div className="pt-2.5 border-t border-[var(--border-glass)] grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-[11px]">
+                          {(["audio", "video", "text", "sensor"] as const).map((modKey) => {
+                            const modItems = msg.evidence_items.filter(
+                              (it: any) => it.modality === modKey
+                            );
+                            if (!modItems.length) return null;
+                            const styleMap: Record<string, { box: string; title: string; label: string }> = {
+                              audio: {
+                                box: "bg-cyan-500/10 border-cyan-500/25",
+                                title: "text-cyan-300",
+                                label: "Audio Evidence",
+                              },
+                              video: {
+                                box: "bg-blue-500/10 border-blue-500/25",
+                                title: "text-blue-300",
+                                label: "Video & YOLO Evidence",
+                              },
+                              text: {
+                                box: "bg-violet-500/10 border-violet-500/25",
+                                title: "text-violet-300",
+                                label: "Text Document Guidance",
+                              },
+                              sensor: {
+                                box: "bg-emerald-500/10 border-emerald-500/25",
+                                title: "text-emerald-300",
+                                label: "Sensor / IoT Evidence",
+                              },
+                            };
+                            const st = styleMap[modKey];
+                            const kindBadge = (kind: string) => {
+                              if (kind === "recorded_measurement" || kind === "dataset_statistic") {
+                                return { label: "Observed Data", variant: "emerald" as const };
+                              }
+                              if (kind === "yolo_detection" || kind === "model_prediction") {
+                                return { label: "Model Prediction", variant: "amber" as const };
+                              }
+                              if (kind === "ocr_document_chunk") {
+                                return { label: "Document Guidance (OCR)", variant: "purple" as const };
+                              }
+                              if (kind === "document_chunk") {
+                                return { label: "Document Guidance", variant: "purple" as const };
+                              }
+                              return { label: "Transcript Excerpt", variant: "cyan" as const };
+                            };
+                            return (
+                              <div key={modKey} className={`rounded-xl border p-2.5 space-y-2 ${st.box}`}>
+                                <div className={`font-semibold ${st.title}`}>
+                                  {st.label} ({modItems.length})
+                                </div>
+                                {modItems.map((it: any, idx: number) => {
+                                  const kb = kindBadge(it.evidence_kind);
+                                  return (
+                                    <div
+                                      key={idx}
+                                      className="rounded-lg bg-black/20 p-2 space-y-1 text-[var(--text-secondary)]"
+                                    >
+                                      <div className="flex flex-wrap items-center justify-between gap-1">
+                                        <span className="font-semibold text-[var(--text-primary)] truncate">
+                                          {it.source_label} ({it.source_locator})
+                                        </span>
+                                        <Badge variant={kb.variant}>{kb.label}</Badge>
+                                      </div>
+                                      <div className="line-clamp-2 text-[11px] leading-snug">
+                                        {it.excerpt}
+                                      </div>
+                                      <div className="text-[10px] text-[var(--text-muted)]">
+                                        {it.score_type}: {it.score}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
-                      {msg.sources.video?.length > 0 && (
-                        <div className="rounded-xl bg-blue-500/10 border border-blue-500/25 p-2.5">
-                          <div className="font-semibold text-blue-300 mb-1">
-                            Video References ({msg.sources.video.length})
+
+                      {/* Relationships, Potential Conflicts & Coverage Gaps */}
+                      {((Array.isArray(msg.conflicts_or_gaps) && msg.conflicts_or_gaps.length > 0) ||
+                        (Array.isArray(msg.coverage_notes) && msg.coverage_notes.length > 0)) && (
+                        <div className="rounded-xl border border-[var(--border-glass)] bg-black/20 p-2.5 text-[11px] space-y-1.5">
+                          <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-cyan-400" />
+                            <span>Cross-Source Relationships, Conflicts &amp; Scope Notes</span>
                           </div>
-                          {msg.sources.video.map((v: any, i: number) => (
-                            <div key={i} className="text-[var(--text-secondary)] truncate">
-                              • {v.title} [{v.time_range}]
+                          {(msg.conflicts_or_gaps || []).map((cg: any, i: number) => (
+                            <div
+                              key={i}
+                              className={`flex items-start gap-1.5 ${
+                                cg.severity === "warning" ? "text-amber-200" : "text-[var(--text-secondary)]"
+                              }`}
+                            >
+                              {cg.severity === "warning" && (
+                                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-300" />
+                              )}
+                              <span>
+                                <strong className="uppercase">{cg.type.replace("_", " ")}:</strong> {cg.summary}
+                              </span>
                             </div>
                           ))}
-                        </div>
-                      )}
-                      {msg.sources.text?.length > 0 && (
-                        <div className="rounded-xl bg-violet-500/10 border border-violet-500/25 p-2.5">
-                          <div className="font-semibold text-violet-300 mb-1">
-                            Text References ({msg.sources.text.length})
-                          </div>
-                          {msg.sources.text.map((t: any, i: number) => (
-                            <div key={i} className="text-[var(--text-secondary)] truncate">
-                              • {t.document_name} (p. {t.page_number})
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {msg.sources.sensor?.summary_findings?.length > 0 && (
-                        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-2.5">
-                          <div className="font-semibold text-emerald-300 mb-1">
-                            Sensor Dataset Evidence
-                          </div>
-                          <div className="text-[var(--text-secondary)] truncate">
-                            • {msg.sources.sensor.summary_findings[0]}
-                          </div>
                         </div>
                       )}
                     </div>
+                  ) : (
+                    <>
+                      <div className="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm">
+                        {msg.content}
+                      </div>
+
+                      {/* Legacy Source References Fallback */}
+                      {msg.role === "assistant" && msg.sources && Object.keys(msg.sources).length > 0 && (
+                        <div className="mt-3 pt-3 border-t border-[var(--border-glass)] grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+                          {msg.sources.audio?.length > 0 && (
+                            <div className="rounded-xl bg-cyan-500/10 border border-cyan-500/25 p-2.5">
+                              <div className="font-semibold text-cyan-300 mb-1">
+                                Audio References ({msg.sources.audio.length})
+                              </div>
+                              {msg.sources.audio.map((a: any, i: number) => (
+                                <div key={i} className="text-[var(--text-secondary)] truncate">
+                                  • {a.recording_id} [{a.time}] (score {a.score})
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {msg.sources.video?.length > 0 && (
+                            <div className="rounded-xl bg-blue-500/10 border border-blue-500/25 p-2.5">
+                              <div className="font-semibold text-blue-300 mb-1">
+                                Video References ({msg.sources.video.length})
+                              </div>
+                              {msg.sources.video.map((v: any, i: number) => (
+                                <div key={i} className="text-[var(--text-secondary)] truncate">
+                                  • {v.title} [{v.time_range}]
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {msg.sources.text?.length > 0 && (
+                            <div className="rounded-xl bg-violet-500/10 border border-violet-500/25 p-2.5">
+                              <div className="font-semibold text-violet-300 mb-1">
+                                Text References ({msg.sources.text.length})
+                              </div>
+                              {msg.sources.text.map((t: any, i: number) => (
+                                <div key={i} className="text-[var(--text-secondary)] truncate">
+                                  • {t.document_name} (p. {t.page_number})
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {msg.sources.sensor?.summary_findings?.length > 0 && (
+                            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-2.5">
+                              <div className="font-semibold text-emerald-300 mb-1">
+                                Sensor Dataset Evidence
+                              </div>
+                              <div className="text-[var(--text-secondary)] truncate">
+                                • {msg.sources.sensor.summary_findings[0]}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </motion.div>

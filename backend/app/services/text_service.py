@@ -576,16 +576,38 @@ def cross_reason(question: str) -> dict[str, Any]:
     return res
 
 
-def search_chunks(query: str, top_k: int = 4) -> list[dict[str, Any]]:
+TEXT_DENSE_MIN_SCORE = 0.65
+
+
+def search_chunks(
+    query: str,
+    top_k: int = 4,
+    min_score: float = 0.0,
+) -> list[dict[str, Any]]:
+    """Lightweight FAISS chunk retrieval (without FLAN-T5 generation), preserving document/page/OCR metadata."""
+    if not query.strip():
+        return []
     comps = _get_components()
     hits = comps["db"].search(query=query, top_k=top_k)
-    return [
-        {
-            "document_name": h["document_name"],
-            "page_number": h["page_number"],
-            "section": h["section"],
-            "excerpt": h["text"][:220].replace("\n", " "),
-            "score": h["similarity_score"],
-        }
-        for h in hits
-    ]
+    results: list[dict[str, Any]] = []
+    for h in hits:
+        score = float(h.get("similarity_score", 0.0))
+        if score < min_score:
+            continue
+        results.append(
+            {
+                "document_name": h["document_name"],
+                "document_type": h.get("document_type", "document"),
+                "page_number": h["page_number"],
+                "section": h["section"],
+                "topic": h.get("topic", ""),
+                "chunk_id": h.get("chunk_id", ""),
+                "extraction_source": h.get("extraction_source", "native_pdf"),
+                "ocr_confidence": h.get("ocr_confidence"),
+                "excerpt": h["text"][:220].replace("\n", " "),
+                "text": h["text"],
+                "score": round(score, 4),
+                "score_type": "dense_bge_cosine",
+            }
+        )
+    return results
