@@ -4,19 +4,21 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import audio, auth, cross_modal, sensor, system, text, video
 from app.core.config import (
     ALLOWED_ORIGINS,
+    AUTH_COOKIE_NAME,
     VIDEO_MODULE_DIR,
     VIDEO_UPLOAD_DIR,
     YOLO_FRAMES_DIR,
 )
 from app.core.logging import logger
-from app.services import text_service
+from app.services import auth_service, text_service
 
 
 @asynccontextmanager
@@ -44,6 +46,23 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def protect_media_mounts(request: Request, call_next):
+    """Require an authenticated bv_session cookie (or Bearer token) for /media/* while preserving StaticFiles byte-range seeking."""
+    if request.url.path.startswith("/media/"):
+        token = request.cookies.get(AUTH_COOKIE_NAME)
+        if not token:
+            auth_hdr = request.headers.get("Authorization", "")
+            if auth_hdr.lower().startswith("bearer "):
+                token = auth_hdr[7:].strip()
+        if not auth_service.get_user_from_session(token):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Authentication required to access Beyond Vision media."},
+            )
+    return await call_next(request)
 
 # Register API routers
 app.include_router(auth.router)

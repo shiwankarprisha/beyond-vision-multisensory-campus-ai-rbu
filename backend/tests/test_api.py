@@ -18,13 +18,16 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.api.routes import auth as auth_routes  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services import auth_service  # noqa: E402
-from app.utils.rate_limiter import SlidingWindowLimiter  # noqa: E402
+from app.utils.rate_limiter import SlidingWindowLimiter, heavy_inference_limiter  # noqa: E402
 
 
 class BeyondVisionAPITests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.client = TestClient(app)
+
+    def setUp(self) -> None:
+        heavy_inference_limiter.reset()
 
     def _login_demo(self, identifier: str = "demo@beyondvision.ai", password: str = "BeyondVision@123", remember_me: bool = True):
         return self.client.post(
@@ -443,12 +446,17 @@ class BeyondVisionAPITests(unittest.TestCase):
         self.assertEqual(bad_up.status_code, 400)
 
     def test_05_video_endpoints_and_media(self) -> None:
+        from unittest.mock import patch
+        from fastapi import HTTPException
+        from app.services import video_service
+
         self.assertEqual(self._login_demo().status_code, 200)
         ov = self.client.get("/api/video/overview")
         self.assertEqual(ov.status_code, 200)
         d = ov.json()
         self.assertEqual(d["counts"]["processed_lectures"], 3)
         self.assertGreater(len(d["yolo_metrics"]["history"]), 0)
+        self.assertIn("enhancement_ready", d["models"])
 
         ask = self.client.post(
             "/api/video/ask",
@@ -466,6 +474,182 @@ class BeyondVisionAPITests(unittest.TestCase):
             files={"file": ("bad.txt", io.BytesIO(b"hello"), "text/plain")},
         )
         self.assertEqual(bad_up.status_code, 400)
+
+        # Environment-safe mocked 503 test when optional CV libraries are missing
+        with patch.object(video_service, "_get_yolo_model", side_effect=HTTPException(status_code=503, detail="CV missing")):
+            r_503 = self.client.post(
+                "/api/video/analyze-dataset-image",
+                json={"rel_path": "test/nonexistent_or_mocked.jpg", "enhance_mode": "auto"},
+            )
+            self.assertIn(r_503.status_code, (404, 503))
+
+        # Mocked unit test for API contract across enhance_mode values
+        mock_payload = {
+            "analysis_id": "yolo_mock01",
+            "source": "mock.jpg",
+            "summary": "mock summary",
+            "class_counts": {"person": 1},
+            "total_detections": 1,
+            "enhancement_summary": {"enhance_mode": "auto", "frames_total": 1, "frames_enhanced": 0, "frames_skipped": 1},
+            "frames": [{"frame_index": 0, "timestamp": "Image", "original_url": "/media/yolo_frames/yolo_mock01/orig_frame_000.jpg", "enhanced_url": None, "annotated_url": "/media/yolo_frames/yolo_mock01/frame_000.jpg", "detections": [], "enhancement_applied": False, "skip_reason": "already_sharp"}],
+        }
+        with patch.object(video_service, "analyze_yolo_media", return_value=mock_payload) as mock_fn:
+            rm = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "mock.jpg", "enhance_mode": "auto", "clahe": True, "deblur_mild": True},
+            )
+            self.assertEqual(rm.status_code, 200)
+            self.assertEqual(rm.json()["frames"][0]["skip_reason"], "already_sharp")
+            mock_fn.assert_called_once()
+
+    def test_05b_video_real_yolo_and_enhancement(self) -> None:
+        import hashlib
+        import importlib.util
+        import shutil
+        from app.core.config import VIDEO_UPLOAD_DIR, YOLO_FRAMES_DIR
+        from app.core.state import STATE_DIR
+        from app.services import video_service
+
+        if (
+            importlib.util.find_spec("cv2") is None
+            or importlib.util.find_spec("ultralytics") is None
+            or not video_service.YOLO_WEIGHTS.exists()
+        ):
+            self.skipTest("Optional cv2 / ultralytics / best.pt not available in environment.")
+
+        import cv2
+        import numpy as np
+
+        self.assertEqual(self._login_demo().status_code, 200)
+
+        # Build synthetic test images in memory: sharp checkerboard+edges, mild blur, dark, severe blur
+        rng = np.random.default_rng(7)
+        sharp = np.full((320, 320, 3), 180, dtype=np.uint8)
+        for y in range(20, 300, 40):
+            for x in range(20, 300, 40):
+                if ((x + y) // 40) % 2 == 0:
+                    cv2.rectangle(sharp, (x, y), (x + 36, y + 36), (25, 45, 90), -1)
+        cv2.putText(sharp, "BEYOND VISION", (28, 170), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (240, 240, 240), 2)
+        sharp = np.clip(sharp.astype(np.int16) + rng.integers(-3, 4, size=sharp.shape), 0, 255).astype(np.uint8)
+
+        mild_blur = cv2.GaussianBlur(sharp, (9, 9), 2.2)
+        dark_img = np.clip(sharp.astype(np.float32) * 0.25, 0, 255).astype(np.uint8)
+        severe_blur = cv2.GaussianBlur(sharp, (21, 21), 6.0)
+
+        cases = [
+            ("phase2_sharp.png", sharp),
+            ("phase2_blur.png", mild_blur),
+            ("phase2_dark.png", dark_img),
+            ("phase2_severe.png", severe_blur),
+        ]
+        created_analyses: list[str] = []
+        uploaded_names: list[str] = []
+        hashes_before: dict[str, str] = {}
+
+        try:
+            for fname, arr in cases:
+                ok, enc = cv2.imencode(".png", arr)
+                self.assertTrue(ok)
+                raw_bytes = enc.tobytes()
+                up = self.client.post(
+                    "/api/video/upload",
+                    files={"file": (fname, io.BytesIO(raw_bytes), "image/png")},
+                )
+                self.assertEqual(up.status_code, 200)
+                uploaded_names.append(fname)
+                hashes_before[fname] = hashlib.sha256(
+                    (VIDEO_UPLOAD_DIR / fname).read_bytes()
+                ).hexdigest()
+
+            # 1) Enhancement disabled ("off") on blurry image -> enhancement_applied=False, enhanced_url=None
+            r_off = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_blur.png", "enhance_mode": "off"},
+            )
+            self.assertEqual(r_off.status_code, 200)
+            d_off = r_off.json()
+            created_analyses.append(d_off["analysis_id"])
+            f_off = d_off["frames"][0]
+            self.assertFalse(f_off["enhancement_applied"])
+            self.assertEqual(f_off["skip_reason"], "disabled")
+            self.assertIsNone(f_off["enhanced_url"])
+            self.assertIsNotNone(f_off["original_url"])
+
+            # 2) Enhancement enabled ("always") on blurry image -> applied + original bytes untouched
+            r_on = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_blur.png", "enhance_mode": "always", "clahe": True, "deblur_mild": True},
+            )
+            self.assertEqual(r_on.status_code, 200)
+            d_on = r_on.json()
+            created_analyses.append(d_on["analysis_id"])
+            f_on = d_on["frames"][0]
+            self.assertTrue(f_on["enhancement_applied"])
+            self.assertIsNotNone(f_on["enhanced_url"])
+            self.assertIn("lab_clahe", f_on["operations"])
+            self.assertIn("wiener_deblur_mild", f_on["operations"])
+            self.assertGreater(f_on["quality_after"]["laplacian_var"], f_on["quality_before"]["laplacian_var"])
+            self.assertEqual(
+                hashlib.sha256((VIDEO_UPLOAD_DIR / "phase2_blur.png").read_bytes()).hexdigest(),
+                hashes_before["phase2_blur.png"],
+            )
+
+            # 3) Already-sharp image with "auto" -> skips enhancement cleanly
+            r_sharp = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_sharp.png", "enhance_mode": "auto"},
+            )
+            self.assertEqual(r_sharp.status_code, 200)
+            d_sharp = r_sharp.json()
+            created_analyses.append(d_sharp["analysis_id"])
+            f_sharp = d_sharp["frames"][0]
+            self.assertFalse(f_sharp["enhancement_applied"])
+            self.assertEqual(f_sharp["skip_reason"], "already_sharp")
+
+            # 4) Dark image with "auto" -> triggers CLAHE & increases brightness
+            r_dark = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_dark.png", "enhance_mode": "auto", "clahe": True},
+            )
+            self.assertEqual(r_dark.status_code, 200)
+            d_dark = r_dark.json()
+            created_analyses.append(d_dark["analysis_id"])
+            f_dark = d_dark["frames"][0]
+            self.assertTrue(f_dark["enhancement_applied"])
+            self.assertIn("lab_clahe", f_dark["operations"])
+            self.assertGreater(f_dark["quality_after"]["brightness_mean"], f_dark["quality_before"]["brightness_mean"])
+
+            # 5) Severe blur with "auto" -> flags severe_blur_warning cleanly
+            r_sev = self.client.post(
+                "/api/video/analyze-yolo",
+                json={"filename": "phase2_severe.png", "enhance_mode": "auto"},
+            )
+            self.assertEqual(r_sev.status_code, 200)
+            d_sev = r_sev.json()
+            created_analyses.append(d_sev["analysis_id"])
+            f_sev = d_sev["frames"][0]
+            self.assertTrue(f_sev["severe_blur_warning"])
+            self.assertEqual(f_sev["quality_before"]["quality_label"], "Severe Blur")
+
+            # 6) Real dataset image detection smoke check
+            ov = self.client.get("/api/video/overview").json()
+            first_rel = ov["yolo_dataset"]["sample_images"][0]["rel_path"]
+            r_ds = self.client.post(
+                "/api/video/analyze-dataset-image",
+                json={"rel_path": first_rel, "enhance_mode": "auto"},
+            )
+            self.assertEqual(r_ds.status_code, 200)
+            created_analyses.append(r_ds.json()["analysis_id"])
+        finally:
+            for fname in uploaded_names:
+                (VIDEO_UPLOAD_DIR / fname).unlink(missing_ok=True)
+            for aid in created_analyses:
+                shutil.rmtree(YOLO_FRAMES_DIR / aid, ignore_errors=True)
+            va_file = STATE_DIR / "video_analyses.json"
+            if va_file.exists():
+                import json as _json
+                rows = [r for r in _json.loads(va_file.read_text(encoding="utf-8")) if r.get("analysis_id") not in set(created_analyses)]
+                va_file.write_text(_json.dumps(rows, indent=2), encoding="utf-8")
 
     def test_06_text_endpoints_and_upload(self) -> None:
         self.assertEqual(self._login_demo().status_code, 200)
@@ -497,6 +681,172 @@ class BeyondVisionAPITests(unittest.TestCase):
         )
         self.assertEqual(bad_up.status_code, 400)
 
+    def test_06b_phase3_ocr_extract_review_and_index(self) -> None:
+        from unittest.mock import patch
+        from app.core.config import TEXT_UPLOAD_DIR
+        from app.services import ocr_service, text_service
+
+        # Auth guard on new Phase 3 endpoints
+        anon = TestClient(app)
+        self.assertEqual(
+            anon.post(
+                "/api/text/ocr-extract",
+                files={"file": ("a.png", io.BytesIO(b"fake"), "image/png")},
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            anon.post(
+                "/api/text/index-reviewed",
+                json={"document_name": "Test", "pages": [{"page_number": 1, "text": "hello"}]},
+            ).status_code,
+            401,
+        )
+
+        self.assertEqual(self._login_demo().status_code, 200)
+
+        # Mocked 503 when RapidOCR engine is unavailable
+        import numpy as np
+        import cv2
+        blank = np.full((80, 320, 3), 255, dtype=np.uint8)
+        ok_enc, png_buf = cv2.imencode(".png", blank)
+        self.assertTrue(ok_enc)
+        png_bytes = png_buf.tobytes()
+
+        with patch.object(ocr_service, "_get_rapidocr", side_effect=RuntimeError("RapidOCR unavailable")):
+            r_unavail = self.client.post(
+                "/api/text/ocr-extract",
+                files={"file": ("scan_mock.png", io.BytesIO(png_bytes), "image/png")},
+                data={"ocr_mode": "auto"},
+            )
+            self.assertEqual(r_unavail.status_code, 503)
+
+        # Invalid ocr_mode and ocr_mode=off on image upload
+        self.assertEqual(
+            self.client.post(
+                "/api/text/ocr-extract",
+                files={"file": ("bad_mode.png", io.BytesIO(png_bytes), "image/png")},
+                data={"ocr_mode": "bogus_mode"},
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/text/ocr-extract",
+                files={"file": ("off_mode.png", io.BytesIO(png_bytes), "image/png")},
+                data={"ocr_mode": "off"},
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/text/index-reviewed",
+                json={"document_name": "Empty Reviewed", "pages": [{"page_number": 1, "text": "   "}]},
+            ).status_code,
+            400,
+        )
+
+        if not ocr_service.is_rapidocr_available():
+            self.skipTest("rapidocr-onnxruntime not installed; live OCR review test skipped.")
+
+        import pymupdf
+
+        existing_uploads = {p.name for p in TEXT_UPLOAD_DIR.iterdir()} if TEXT_UPLOAD_DIR.exists() else set()
+        rt_chunks_existed = text_service.RUNTIME_CHUNKS_FILE.exists()
+        rt_chunks_orig = text_service.RUNTIME_CHUNKS_FILE.read_text(encoding="utf-8") if rt_chunks_existed else None
+        rt_meta_existed = text_service.RUNTIME_META_DOCS_FILE.exists()
+        rt_meta_orig = text_service.RUNTIME_META_DOCS_FILE.read_text(encoding="utf-8") if rt_meta_existed else None
+
+        try:
+            # Build a 2-page mixed PDF: Page 1 native digital text, Page 2 rasterized image-only scanned text
+            img_p2 = np.full((340, 1100, 3), 245, dtype=np.uint8)
+            cv2.putText(img_p2, "PAGE TWO SCANNED LAB NOTICE", (40, 75), cv2.FONT_HERSHEY_SIMPLEX, 1.15, (20, 20, 20), 3, cv2.LINE_AA)
+            cv2.putText(img_p2, "Emergency eyewash stations must be", (40, 155), cv2.FONT_HERSHEY_SIMPLEX, 1.05, (25, 25, 25), 2, cv2.LINE_AA)
+            cv2.putText(img_p2, "flushed weekly for 15 minutes.", (40, 225), cv2.FONT_HERSHEY_SIMPLEX, 1.05, (25, 25, 25), 2, cv2.LINE_AA)
+            ok_p2, p2_png = cv2.imencode(".png", img_p2)
+            self.assertTrue(ok_p2)
+
+            pdf_doc = pymupdf.open()
+            pg1 = pdf_doc.new_page(width=792, height=612)
+            pg1.insert_text(
+                (50, 80),
+                "Native Page One Protocol\nCampus biosafety cabinets require annual HEPA airflow certification before opening.",
+                fontsize=14,
+            )
+            pg2 = pdf_doc.new_page(width=792, height=612)
+            pg2.insert_image(pymupdf.Rect(30, 60, 760, 320), stream=p2_png.tobytes())
+            mixed_pdf_bytes = pdf_doc.tobytes()
+            pdf_doc.close()
+
+            # Step 1: Preview extraction without indexing
+            ext_res = self.client.post(
+                "/api/text/ocr-extract",
+                files={"file": ("Mixed_Lab_Notice_OCR.pdf", io.BytesIO(mixed_pdf_bytes), "application/pdf")},
+                data={"doc_type": "safety_guidance", "ocr_mode": "auto", "enhance_ocr": "true"},
+            )
+            self.assertEqual(ext_res.status_code, 200, ext_res.text)
+            ext_body = ext_res.json()
+            self.assertEqual(ext_body["page_count"], 2)
+            self.assertEqual(ext_body["native_pages_count"], 1)
+            self.assertEqual(ext_body["ocr_pages_count"], 1)
+            self.assertEqual(ext_body["pages"][0]["extraction_source"], "native_pdf")
+            self.assertEqual(ext_body["pages"][1]["extraction_source"], "rapidocr_printed")
+            self.assertGreater(ext_body["pages"][1]["mean_confidence"], 0.6)
+            self.assertIn("HEPA", ext_body["pages"][0]["text"])
+            self.assertIn("eyewash", ext_body["pages"][1]["text"].lower())
+
+            # Confirm preview alone did NOT index into FAISS yet
+            pre_docs = {d["document_name"] for d in self.client.get("/api/text/overview").json()["documents"]}
+            self.assertNotIn(ext_body["document_name"], pre_docs)
+
+            # Step 2: Simulate user editing page 2 text in UI and clicking Confirm & Index
+            edited_pages = list(ext_body["pages"])
+            edited_pages[1] = {
+                **edited_pages[1],
+                "text": edited_pages[1]["text"] + "\nVerify ANSI Z358 tepid water flow compliance.",
+            }
+            idx_res = self.client.post(
+                "/api/text/index-reviewed",
+                json={
+                    "document_name": ext_body["document_name"],
+                    "doc_type": "safety_guidance",
+                    "file_name": ext_body["file_name"],
+                    "ocr_mode": "auto",
+                    "pages": edited_pages,
+                },
+            )
+            self.assertEqual(idx_res.status_code, 200, idx_res.text)
+            idx_body = idx_res.json()
+            self.assertEqual(idx_body["page_count"], 2)
+            self.assertEqual(idx_body["ocr_pages_count"], 1)
+            self.assertEqual(idx_body["native_pages_count"], 1)
+            self.assertGreaterEqual(idx_body["chunks_created"], 2)
+
+            # Step 3: Query FAISS and verify page 2 citation accuracy
+            ask_res = self.client.post(
+                "/api/text/ask",
+                json={"question": "How long must emergency eyewash stations be flushed weekly and what standard applies?", "top_k": 5},
+            )
+            self.assertEqual(ask_res.status_code, 200)
+            cites = ask_res.json()["citations"]
+            matched = [c for c in cites if c["document_name"] == ext_body["document_name"] and str(c["page_number"]) == "2"]
+            self.assertTrue(len(matched) > 0, f"Expected page 2 citation for indexed OCR doc, got {cites}")
+        finally:
+            if TEXT_UPLOAD_DIR.exists():
+                for f in TEXT_UPLOAD_DIR.iterdir():
+                    if f.name not in existing_uploads:
+                        f.unlink(missing_ok=True)
+            if rt_chunks_existed and rt_chunks_orig is not None:
+                text_service.RUNTIME_CHUNKS_FILE.write_text(rt_chunks_orig, encoding="utf-8")
+            else:
+                text_service.RUNTIME_CHUNKS_FILE.unlink(missing_ok=True)
+            if rt_meta_existed and rt_meta_orig is not None:
+                text_service.RUNTIME_META_DOCS_FILE.write_text(rt_meta_orig, encoding="utf-8")
+            else:
+                text_service.RUNTIME_META_DOCS_FILE.unlink(missing_ok=True)
+            with text_service._LOCK:
+                text_service._ENGINE_CACHE.clear()
+
     def test_07_cross_modal_assistant(self) -> None:
         self.assertEqual(self._login_demo().status_code, 200)
         res = self.client.post(
@@ -527,6 +877,87 @@ class BeyondVisionAPITests(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             limiter.check("127.0.0.1")
         self.assertEqual(ctx.exception.status_code, 429)
+
+    def test_09_phase4_user_rate_limit_and_media_auth_range(self) -> None:
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from app.core.config import VIDEO_UPLOAD_DIR
+        from app.utils.rate_limiter import enforce_heavy_rate_limit, heavy_inference_limiter
+
+        heavy_inference_limiter.reset()
+        try:
+            # 1) Media routes reject unauthenticated requests (401)
+            anon = TestClient(app)
+            self.assertEqual(anon.get("/media/yolo_plots/results.png").status_code, 401)
+
+            VIDEO_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+            range_probe = VIDEO_UPLOAD_DIR / "phase4_range_probe.mp4"
+            probe_bytes = b"\x00\x00\x00\x18ftypmp42" + (b"BVDATA" * 32)
+            range_probe.write_bytes(probe_bytes)
+            try:
+                self.assertEqual(
+                    anon.get(
+                        f"/media/video_uploads/{range_probe.name}",
+                        headers={"Range": "bytes=0-15"},
+                    ).status_code,
+                    401,
+                )
+
+                # 2) Authenticated media access + HTTP 206 byte-range video seeking preserved
+                self.assertEqual(self._login_demo().status_code, 200)
+                r_full = self.client.get(f"/media/video_uploads/{range_probe.name}")
+                self.assertEqual(r_full.status_code, 200)
+                self.assertEqual(r_full.content, probe_bytes)
+
+                r_range = self.client.get(
+                    f"/media/video_uploads/{range_probe.name}",
+                    headers={"Range": "bytes=0-15"},
+                )
+                self.assertEqual(r_range.status_code, 206)
+                self.assertEqual(r_range.headers.get("accept-ranges"), "bytes")
+                self.assertTrue(r_range.headers.get("content-range", "").startswith("bytes 0-15/"))
+                self.assertEqual(r_range.content, probe_bytes[:16])
+
+                # Also verify dataset thumbnail route when present
+                ov = self.client.get("/api/video/overview").json()
+                samples = ov.get("yolo_dataset", {}).get("sample_images", [])
+                if samples:
+                    self.assertEqual(self.client.get(samples[0]["url"]).status_code, 200)
+            finally:
+                range_probe.unlink(missing_ok=True)
+
+            # 3) Authenticated heavy rate limits isolate users sharing the same client IP
+            req_shared_ip = SimpleNamespace(
+                client=SimpleNamespace(host="10.20.30.40"),
+                cookies={},
+                headers={},
+            )
+            with patch.object(heavy_inference_limiter, "max_requests", 2):
+                with patch("app.utils.rate_limiter.auth_service.get_user_from_session", return_value={"id": "user_a"}):
+                    enforce_heavy_rate_limit(req_shared_ip)
+                    enforce_heavy_rate_limit(req_shared_ip)
+                    with self.assertRaises(HTTPException) as ctx_a:
+                        enforce_heavy_rate_limit(req_shared_ip)
+                    self.assertEqual(ctx_a.exception.status_code, 429)
+
+                # Different authenticated user on the exact same IP must not be blocked by user_a
+                with patch("app.utils.rate_limiter.auth_service.get_user_from_session", return_value={"id": "user_b"}):
+                    enforce_heavy_rate_limit(req_shared_ip)
+
+            # 4) Live endpoint 429 check on newly rate-limited OCR / upload / ask routes
+            heavy_inference_limiter.reset()
+            with patch.object(heavy_inference_limiter, "max_requests", 1):
+                # Wait: unauthenticated request hits 401 before exhausting quota
+                self.assertEqual(
+                    anon.post("/api/video/ask", json={"question": "What happened?", "k": 2}).status_code,
+                    401,
+                )
+                r1 = self.client.post("/api/text/index-reviewed", json={"document_name": "Bad", "pages": [{"page_number": 1, "text": "   "}]})
+                self.assertEqual(r1.status_code, 400)
+                r2 = self.client.post("/api/text/ocr-extract", files={"file": ("x.bat", io.BytesIO(b"hi"), "text/plain")})
+                self.assertEqual(r2.status_code, 429)
+        finally:
+            heavy_inference_limiter.reset()
 
 
 if __name__ == "__main__":

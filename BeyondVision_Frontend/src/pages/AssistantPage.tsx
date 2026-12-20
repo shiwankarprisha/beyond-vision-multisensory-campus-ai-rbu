@@ -62,12 +62,13 @@ export function AssistantPage() {
   const [messages, setMessages] = useState<any[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     apiGet<any[]>("/api/cross-modal/history")
       .then((hist) => setMessages(hist || []))
-      .catch(() => {});
+      .catch((err: any) => setErrorMsg(err?.message || "Failed to load assistant history."));
   }, []);
 
   useEffect(() => {
@@ -99,7 +100,12 @@ export function AssistantPage() {
   const handleSend = async (promptOverride?: string, modsOverride?: string[]) => {
     const q = (promptOverride ?? input).trim();
     const mods = modsOverride ?? selectedModalities;
-    if (!q || loading) return;
+    if (loading) return;
+    if (q.length < 3) {
+      setErrorMsg("Please enter a cross-modal question of at least 3 characters.");
+      return;
+    }
+    setErrorMsg(null);
 
     if (modsOverride) setSelectedModalities(modsOverride);
     if (!promptOverride) setInput("");
@@ -121,16 +127,7 @@ export function AssistantPage() {
       });
       setMessages((prev) => [...prev, reply]);
     } catch (err: any) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `err_${Date.now()}`,
-          role: "assistant",
-          content: `Error retrieving cross-modal evidence: ${err.message}`,
-          modalities: mods,
-          sources: {},
-        },
-      ]);
+      setErrorMsg(err?.message || "Failed to retrieve cross-modal evidence.");
     } finally {
       setLoading(false);
     }
@@ -335,10 +332,23 @@ export function AssistantPage() {
         </div>
 
         {/* Input Bar */}
+        {errorMsg && (
+          <div id="assistant-error" className="mt-2">
+            <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 py-2.5 text-xs text-rose-300">
+              {errorMsg}
+            </GlassCard>
+          </div>
+        )}
         <div className="mt-3 flex gap-2.5 border-t border-[var(--border-glass)] pt-3">
           <input
+            aria-label="Cross-modal assistant question"
+            aria-invalid={Boolean(errorMsg)}
+            aria-describedby={errorMsg ? "assistant-error" : undefined}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              setInput(e.target.value);
+              if (errorMsg) setErrorMsg(null);
+            }}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
             placeholder="Ask anything across Audio, Video, Text, and Sensor data..."
             className="flex-1 rounded-xl border border-[var(--border-glass)] bg-white/5 px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-violet-500/60 focus:outline-none"

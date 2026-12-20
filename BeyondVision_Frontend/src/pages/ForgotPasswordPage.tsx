@@ -308,6 +308,7 @@ export function ForgotPasswordPage({
 
           {errorMsg && (
             <div
+              id="fp-error"
               role="alert"
               className="mb-4 flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/12 px-3.5 py-2.5 text-xs text-rose-300"
             >
@@ -335,6 +336,8 @@ export function ForgotPasswordPage({
                     id="fp-email"
                     type="email"
                     autoComplete="email"
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? "fp-error" : undefined}
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -481,6 +484,8 @@ export function ForgotPasswordPage({
                     id="new-pw"
                     type={showNewPw ? "text" : "password"}
                     autoComplete="new-password"
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? "fp-error" : undefined}
                     value={newPassword}
                     onChange={(e) => {
                       setNewPassword(e.target.value);
@@ -557,6 +562,8 @@ export function ForgotPasswordPage({
                     id="confirm-pw"
                     type={showConfirmPw ? "text" : "password"}
                     autoComplete="new-password"
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? "fp-error" : undefined}
                     value={confirmPassword}
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);

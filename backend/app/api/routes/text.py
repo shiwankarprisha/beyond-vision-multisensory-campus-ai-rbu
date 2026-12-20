@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from app.models.schemas import (
     TextAskRequest,
     TextCrossReasonRequest,
+    TextIndexReviewedRequest,
     TextSummarizeRequest,
 )
 from app.services import auth_service, text_service
@@ -29,12 +30,39 @@ def text_document_detail(name: str = Query(..., min_length=1)):
     return text_service.get_document_detail(name)
 
 
-@router.post("/upload")
+@router.post("/ocr-extract", dependencies=[Depends(enforce_heavy_rate_limit)])
+async def extract_text_for_review(
+    file: UploadFile = File(...),
+    doc_type: str = Form("uploaded_document"),
+    ocr_mode: str = Form("auto"),
+    enhance_ocr: bool = Form(True),
+):
+    return await text_service.extract_document_for_review(
+        file,
+        doc_type=doc_type,
+        ocr_mode=ocr_mode,
+        enhance_ocr=enhance_ocr,
+    )
+
+
+@router.post("/index-reviewed", dependencies=[Depends(enforce_heavy_rate_limit)])
+def index_reviewed_text_doc(req: TextIndexReviewedRequest):
+    return text_service.index_reviewed_document(req)
+
+
+@router.post("/upload", dependencies=[Depends(enforce_heavy_rate_limit)])
 async def upload_text_doc(
     file: UploadFile = File(...),
     doc_type: str = Form("uploaded_document"),
+    ocr_mode: str = Form("auto"),
+    enhance_ocr: bool = Form(True),
 ):
-    return await text_service.upload_and_index(file, doc_type=doc_type)
+    return await text_service.upload_and_index(
+        file,
+        doc_type=doc_type,
+        ocr_mode=ocr_mode,
+        enhance_ocr=enhance_ocr,
+    )
 
 
 @router.post("/summarize", dependencies=[Depends(enforce_heavy_rate_limit)])

@@ -28,7 +28,7 @@ def recording_detail(stem: str):
     return audio_service.get_recording_detail(stem)
 
 
-@router.post("/upload")
+@router.post("/upload", dependencies=[Depends(enforce_heavy_rate_limit)])
 async def upload_audio(file: UploadFile = File(...)):
     return await audio_service.handle_upload(file)
 
@@ -57,7 +57,7 @@ def process_audio(req: AudioProcessRequest):
     )
 
 
-@router.post("/ask")
+@router.post("/ask", dependencies=[Depends(enforce_heavy_rate_limit)])
 def ask_audio(req: AudioAskRequest):
     return audio_service.ask_recording(
         stem=req.stem,
@@ -66,7 +66,7 @@ def ask_audio(req: AudioAskRequest):
     )
 
 
-@router.post("/evaluate-wer")
+@router.post("/evaluate-wer", dependencies=[Depends(enforce_heavy_rate_limit)])
 def evaluate_wer(req: AudioWerRequest):
     return audio_service.evaluate_recording_wer(
         stem=req.stem,

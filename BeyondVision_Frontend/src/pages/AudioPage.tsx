@@ -115,6 +115,7 @@ export function AudioPage() {
       setErrorMsg(err.message);
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   };
 
@@ -148,7 +149,11 @@ export function AudioPage() {
 
   const handleAsk = async (qOverride?: string) => {
     const q = (qOverride ?? question).trim();
-    if (!q || !selectedId) return;
+    if (!selectedId) return;
+    if (q.length < 3) {
+      setErrorMsg("Please enter a recording question of at least 3 characters.");
+      return;
+    }
     setAsking(true);
     setErrorMsg(null);
     try {
@@ -220,9 +225,11 @@ export function AudioPage() {
       />
 
       {errorMsg && (
-        <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
-          {errorMsg}
-        </GlassCard>
+        <div id="audio-error">
+          <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
+            {errorMsg}
+          </GlassCard>
+        </div>
       )}
       {statusMsg && (
         <GlassCard className="border-cyan-500/40 bg-cyan-500/10 text-sm text-cyan-200">
@@ -669,8 +676,14 @@ export function AudioPage() {
 
           <div className="flex gap-2">
             <input
+              aria-label="Recording question"
+              aria-invalid={Boolean(errorMsg)}
+              aria-describedby={errorMsg ? "audio-error" : undefined}
               value={question}
-              onChange={(e) => setQuestion(e.target.value)}
+              onChange={(e) => {
+                setQuestion(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
               onKeyDown={(e) => e.key === "Enter" && handleAsk()}
               placeholder={`Ask about ${selectedId}...`}
               className="flex-1 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-cyan-400/50 focus:outline-none"
