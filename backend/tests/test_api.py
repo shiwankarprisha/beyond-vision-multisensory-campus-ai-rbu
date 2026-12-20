@@ -18,13 +18,16 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.api.routes import auth as auth_routes  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services import auth_service  # noqa: E402
-from app.utils.rate_limiter import SlidingWindowLimiter  # noqa: E402
+from app.utils.rate_limiter import SlidingWindowLimiter, heavy_inference_limiter  # noqa: E402
 
 
 class BeyondVisionAPITests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.client = TestClient(app)
+
+    def setUp(self) -> None:
+        heavy_inference_limiter.reset()
 
     def _login_demo(self, identifier: str = "demo@beyondvision.ai", password: str = "BeyondVision@123", remember_me: bool = True):
         return self.client.post(
@@ -874,6 +877,87 @@ class BeyondVisionAPITests(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             limiter.check("127.0.0.1")
         self.assertEqual(ctx.exception.status_code, 429)
+
+    def test_09_phase4_user_rate_limit_and_media_auth_range(self) -> None:
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from app.core.config import VIDEO_UPLOAD_DIR
+        from app.utils.rate_limiter import enforce_heavy_rate_limit, heavy_inference_limiter
+
+        heavy_inference_limiter.reset()
+        try:
+            # 1) Media routes reject unauthenticated requests (401)
+            anon = TestClient(app)
+            self.assertEqual(anon.get("/media/yolo_plots/results.png").status_code, 401)
+
+            VIDEO_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+            range_probe = VIDEO_UPLOAD_DIR / "phase4_range_probe.mp4"
+            probe_bytes = b"\x00\x00\x00\x18ftypmp42" + (b"BVDATA" * 32)
+            range_probe.write_bytes(probe_bytes)
+            try:
+                self.assertEqual(
+                    anon.get(
+                        f"/media/video_uploads/{range_probe.name}",
+                        headers={"Range": "bytes=0-15"},
+                    ).status_code,
+                    401,
+                )
+
+                # 2) Authenticated media access + HTTP 206 byte-range video seeking preserved
+                self.assertEqual(self._login_demo().status_code, 200)
+                r_full = self.client.get(f"/media/video_uploads/{range_probe.name}")
+                self.assertEqual(r_full.status_code, 200)
+                self.assertEqual(r_full.content, probe_bytes)
+
+                r_range = self.client.get(
+                    f"/media/video_uploads/{range_probe.name}",
+                    headers={"Range": "bytes=0-15"},
+                )
+                self.assertEqual(r_range.status_code, 206)
+                self.assertEqual(r_range.headers.get("accept-ranges"), "bytes")
+                self.assertTrue(r_range.headers.get("content-range", "").startswith("bytes 0-15/"))
+                self.assertEqual(r_range.content, probe_bytes[:16])
+
+                # Also verify dataset thumbnail route when present
+                ov = self.client.get("/api/video/overview").json()
+                samples = ov.get("yolo_dataset", {}).get("sample_images", [])
+                if samples:
+                    self.assertEqual(self.client.get(samples[0]["url"]).status_code, 200)
+            finally:
+                range_probe.unlink(missing_ok=True)
+
+            # 3) Authenticated heavy rate limits isolate users sharing the same client IP
+            req_shared_ip = SimpleNamespace(
+                client=SimpleNamespace(host="10.20.30.40"),
+                cookies={},
+                headers={},
+            )
+            with patch.object(heavy_inference_limiter, "max_requests", 2):
+                with patch("app.utils.rate_limiter.auth_service.get_user_from_session", return_value={"id": "user_a"}):
+                    enforce_heavy_rate_limit(req_shared_ip)
+                    enforce_heavy_rate_limit(req_shared_ip)
+                    with self.assertRaises(HTTPException) as ctx_a:
+                        enforce_heavy_rate_limit(req_shared_ip)
+                    self.assertEqual(ctx_a.exception.status_code, 429)
+
+                # Different authenticated user on the exact same IP must not be blocked by user_a
+                with patch("app.utils.rate_limiter.auth_service.get_user_from_session", return_value={"id": "user_b"}):
+                    enforce_heavy_rate_limit(req_shared_ip)
+
+            # 4) Live endpoint 429 check on newly rate-limited OCR / upload / ask routes
+            heavy_inference_limiter.reset()
+            with patch.object(heavy_inference_limiter, "max_requests", 1):
+                # Wait: unauthenticated request hits 401 before exhausting quota
+                self.assertEqual(
+                    anon.post("/api/video/ask", json={"question": "What happened?", "k": 2}).status_code,
+                    401,
+                )
+                r1 = self.client.post("/api/text/index-reviewed", json={"document_name": "Bad", "pages": [{"page_number": 1, "text": "   "}]})
+                self.assertEqual(r1.status_code, 400)
+                r2 = self.client.post("/api/text/ocr-extract", files={"file": ("x.bat", io.BytesIO(b"hi"), "text/plain")})
+                self.assertEqual(r2.status_code, 429)
+        finally:
+            heavy_inference_limiter.reset()
 
 
 if __name__ == "__main__":

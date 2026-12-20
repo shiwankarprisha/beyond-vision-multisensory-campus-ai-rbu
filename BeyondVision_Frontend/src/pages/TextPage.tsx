@@ -238,9 +238,11 @@ export function TextPage() {
       />
 
       {errorMsg && (
-        <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
-          {errorMsg}
-        </GlassCard>
+        <div id="text-error">
+          <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
+            {errorMsg}
+          </GlassCard>
+        </div>
       )}
       {uploadStatus && (
         <GlassCard className="border-emerald-500/40 bg-emerald-500/10 text-sm text-emerald-200">
@@ -716,8 +718,14 @@ export function TextPage() {
 
         <div className="flex gap-2">
           <input
+            aria-label="Document question"
+            aria-invalid={Boolean(errorMsg)}
+            aria-describedby={errorMsg ? "text-error" : undefined}
             value={question}
-            onChange={(e) => setQuestion(e.target.value)}
+            onChange={(e) => {
+              setQuestion(e.target.value);
+              if (errorMsg) setErrorMsg(null);
+            }}
             onKeyDown={(e) => e.key === "Enter" && handleAsk()}
             placeholder="Ask a question across campus documents or compare two documents..."
             className="flex-1 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none"

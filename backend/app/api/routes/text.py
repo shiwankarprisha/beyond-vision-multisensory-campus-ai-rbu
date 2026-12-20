@@ -30,7 +30,7 @@ def text_document_detail(name: str = Query(..., min_length=1)):
     return text_service.get_document_detail(name)
 
 
-@router.post("/ocr-extract")
+@router.post("/ocr-extract", dependencies=[Depends(enforce_heavy_rate_limit)])
 async def extract_text_for_review(
     file: UploadFile = File(...),
     doc_type: str = Form("uploaded_document"),
@@ -45,12 +45,12 @@ async def extract_text_for_review(
     )
 
 
-@router.post("/index-reviewed")
+@router.post("/index-reviewed", dependencies=[Depends(enforce_heavy_rate_limit)])
 def index_reviewed_text_doc(req: TextIndexReviewedRequest):
     return text_service.index_reviewed_document(req)
 
 
-@router.post("/upload")
+@router.post("/upload", dependencies=[Depends(enforce_heavy_rate_limit)])
 async def upload_text_doc(
     file: UploadFile = File(...),
     doc_type: str = Form("uploaded_document"),

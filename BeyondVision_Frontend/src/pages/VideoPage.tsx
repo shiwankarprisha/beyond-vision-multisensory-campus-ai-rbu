@@ -98,6 +98,7 @@ export function VideoPage() {
       setErrorMsg(err.message);
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   };
 
@@ -172,7 +173,10 @@ export function VideoPage() {
 
   const handleAskVideo = async (qOverride?: string) => {
     const q = (qOverride ?? qaQuestion).trim();
-    if (!q) return;
+    if (q.length < 3) {
+      setErrorMsg("Please enter a video question of at least 3 characters.");
+      return;
+    }
     setQaLoading(true);
     setErrorMsg(null);
     try {
@@ -228,9 +232,11 @@ export function VideoPage() {
       />
 
       {errorMsg && (
-        <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
-          {errorMsg}
-        </GlassCard>
+        <div id="video-error">
+          <GlassCard role="alert" className="border-rose-500/40 bg-rose-500/10 text-sm text-rose-300">
+            {errorMsg}
+          </GlassCard>
+        </div>
       )}
 
       {/* KPIs */}
@@ -320,6 +326,7 @@ export function VideoPage() {
                         <img
                           src={`/media/video_uploads/${selectedUpload}`}
                           alt={selectedUpload}
+                          loading="lazy"
                           className="max-h-44 w-full object-contain"
                         />
                       ) : (
@@ -751,8 +758,14 @@ export function VideoPage() {
 
         <div className="flex gap-2">
           <input
+            aria-label="Video question"
+            aria-invalid={Boolean(errorMsg)}
+            aria-describedby={errorMsg ? "video-error" : undefined}
             value={qaQuestion}
-            onChange={(e) => setQaQuestion(e.target.value)}
+            onChange={(e) => {
+              setQaQuestion(e.target.value);
+              if (errorMsg) setErrorMsg(null);
+            }}
             onKeyDown={(e) => e.key === "Enter" && handleAskVideo()}
             placeholder="Ask a question about the video..."
             className="flex-1 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none"

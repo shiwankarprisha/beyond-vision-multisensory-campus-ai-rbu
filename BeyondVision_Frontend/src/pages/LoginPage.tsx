@@ -150,6 +150,7 @@ export function LoginPage({
 
           {errorMsg && (
             <div
+              id="login-error"
               role="alert"
               className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/12 px-3.5 py-3 text-xs text-rose-300"
             >
@@ -172,6 +173,8 @@ export function LoginPage({
                   id="login-identifier"
                   type="text"
                   autoComplete="username"
+                  aria-invalid={Boolean(errorMsg)}
+                  aria-describedby={errorMsg ? "login-error" : undefined}
                   value={identifier}
                   onChange={(e) => {
                     setIdentifier(e.target.value);
@@ -204,6 +207,8 @@ export function LoginPage({
                   id="login-password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
+                  aria-invalid={Boolean(errorMsg)}
+                  aria-describedby={errorMsg ? "login-error" : undefined}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);

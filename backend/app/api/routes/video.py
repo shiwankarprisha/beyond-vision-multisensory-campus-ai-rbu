@@ -25,7 +25,7 @@ def video_overview():
     return video_service.get_overview()
 
 
-@router.post("/upload")
+@router.post("/upload", dependencies=[Depends(enforce_heavy_rate_limit)])
 async def upload_video(file: UploadFile = File(...)):
     return await video_service.handle_upload(file)
 
@@ -70,7 +70,7 @@ def process_lecture(req: VideoProcessLectureRequest):
     )
 
 
-@router.post("/ask")
+@router.post("/ask", dependencies=[Depends(enforce_heavy_rate_limit)])
 def ask_video(req: VideoAskRequest):
     return video_service.ask_video(
         question=req.question,
