@@ -23,3 +23,5 @@ scipy>=1.13.0
 # Video/Image clarity enhancement & YOLOv11 detection:
 ultralytics>=8.4.0
 opencv-python>=4.10.0
+# Document printed OCR:
+rapidocr-onnxruntime>=1.2.3

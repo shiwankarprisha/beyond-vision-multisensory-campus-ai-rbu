@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   BookOpen,
   CheckCircle2,
+  Eye,
   FileText,
   GitCompare,
   Layers,
   Loader2,
   MessageSquare,
   Sparkles,
+  Trash2,
   Upload,
 } from "lucide-react";
 import { apiGet, apiPost, apiUpload } from "../lib/api";
@@ -29,6 +32,11 @@ export function TextPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reviewBeforeIndex, setReviewBeforeIndex] = useState(true);
+  const [ocrMode, setOcrMode] = useState<"auto" | "printed_force" | "off">("auto");
+  const [enhanceOcr, setEnhanceOcr] = useState(true);
+  const [ocrDraft, setOcrDraft] = useState<any | null>(null);
+  const [confirmingIndex, setConfirmingIndex] = useState(false);
 
   // Summarization
   const [sumMode, setSumMode] = useState<"summary" | "key_points" | "study_notes">("summary");
@@ -70,12 +78,16 @@ export function TextPage() {
     }
   };
 
+  const ALLOWED_UPLOAD_EXTS = [".pdf", ".txt", ".docx", ".csv", ".png", ".jpg", ".jpeg"];
+
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-    if (![".pdf", ".txt", ".docx", ".csv"].includes(ext)) {
-      setErrorMsg(`Unsupported document type '${ext}'. Allowed: PDF, TXT, DOCX, CSV.`);
+    if (!ALLOWED_UPLOAD_EXTS.includes(ext)) {
+      setErrorMsg(
+        `Unsupported document type '${ext}'. Allowed: PDF, TXT, DOCX, CSV, PNG, JPG, JPEG.`
+      );
       e.target.value = "";
       return;
     }
@@ -91,15 +103,75 @@ export function TextPage() {
       const fd = new FormData();
       fd.append("file", file);
       fd.append("doc_type", "uploaded_document");
-      const res = await apiUpload<any>("/api/text/upload", fd);
+      fd.append("ocr_mode", ocrMode);
+      fd.append("enhance_ocr", String(enhanceOcr));
+
+      if (reviewBeforeIndex) {
+        const extracted = await apiUpload<any>("/api/text/ocr-extract", fd);
+        setOcrDraft(extracted);
+        setUploadStatus(
+          `Extracted "${extracted.document_name}" (${extracted.page_count} page(s), ${extracted.ocr_pages_count} OCR page(s)) for review — not indexed into FAISS yet.`
+        );
+      } else {
+        const res = await apiUpload<any>("/api/text/upload", fd);
+        setOcrDraft(null);
+        setUploadStatus(
+          `Indexed "${res.document_name}" (${res.page_count} page(s), ${res.total_words} words, ${res.chunks_created} chunks).`
+        );
+        await loadOverview(res.document_name);
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message);
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleDraftPageChange = (pageNumber: number, newText: string) => {
+    setOcrDraft((prev: any) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        pages: prev.pages.map((p: any) =>
+          p.page_number === pageNumber
+            ? {
+                ...p,
+                text: newText,
+                word_count: newText.trim() ? newText.trim().split(/\s+/).length : 0,
+              }
+            : p
+        ),
+      };
+    });
+  };
+
+  const handleConfirmIndex = async () => {
+    if (!ocrDraft) return;
+    setConfirmingIndex(true);
+    setErrorMsg(null);
+    try {
+      const res = await apiPost<any>("/api/text/index-reviewed", {
+        document_name: ocrDraft.document_name,
+        doc_type: ocrDraft.doc_type || "uploaded_document",
+        file_name: ocrDraft.file_name,
+        ocr_mode: ocrDraft.ocr_mode || ocrMode,
+        pages: ocrDraft.pages.map((p: any) => ({
+          page_number: p.page_number,
+          text: p.text,
+          extraction_source: p.extraction_source,
+          mean_confidence: p.mean_confidence,
+        })),
+      });
+      setOcrDraft(null);
       setUploadStatus(
-        `Indexed "${res.document_name}" (${res.page_count} page(s), ${res.total_words} words, ${res.chunks_created} chunks).`
+        `Indexed "${res.document_name}" (${res.page_count} page(s), ${res.total_words} words, ${res.chunks_created} chunks) after review.`
       );
       await loadOverview(res.document_name);
     } catch (err: any) {
       setErrorMsg(err.message);
     } finally {
-      setUploading(false);
+      setConfirmingIndex(false);
     }
   };
 
@@ -249,30 +321,95 @@ export function TextPage() {
         </GlassCard>
 
         <GlassCard className="lg:col-span-5 space-y-4">
-          <div>
-            <h3 className="text-base font-bold text-[var(--text-primary)]">
-              Upload & Index Document
-            </h3>
-            <p className="text-xs text-[var(--text-muted)]">
-              Supports PDF (PyMuPDF), TXT, DOCX, CSV — extracts, cleans, chunks, and adds to runtime FAISS index
-            </p>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-[var(--text-primary)]">
+                Upload & OCR Document
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Native PDF/DOCX/TXT/CSV + Printed OCR (RapidOCR) for scanned PDFs & PNG/JPG
+              </p>
+            </div>
+            <Badge variant={overview?.ocr?.rapidocr_available ? "emerald" : "amber"}>
+              {overview?.ocr?.rapidocr_available ? "Printed OCR Ready" : "OCR Unavailable"}
+            </Badge>
           </div>
 
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-violet-500/40 bg-violet-500/5 p-6 text-center hover:bg-violet-500/10 transition">
+          <div className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-glass)] bg-white/5 p-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-[var(--text-primary)]">Workflow</span>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setReviewBeforeIndex(true)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                    reviewBeforeIndex
+                      ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                      : "bg-white/5 text-[var(--text-muted)] border border-transparent hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  Review Before Index
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReviewBeforeIndex(false)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                    !reviewBeforeIndex
+                      ? "bg-violet-500/20 text-violet-300 border border-violet-500/40"
+                      : "bg-white/5 text-[var(--text-muted)] border border-transparent hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  Direct Index
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="ocr-mode-select" className="font-semibold text-[var(--text-primary)]">
+                OCR Mode
+              </label>
+              <select
+                id="ocr-mode-select"
+                value={ocrMode}
+                onChange={(e) => setOcrMode(e.target.value as any)}
+                className="rounded-lg border border-[var(--border-glass)] bg-[var(--bg-deep)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-cyan-400"
+              >
+                <option value="auto">Auto (Native PDF + OCR on scanned)</option>
+                <option value="printed_force">Force Printed OCR on all PDF pages</option>
+                <option value="off">Off (Native text only)</option>
+              </select>
+            </div>
+
+            <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={enhanceOcr}
+                onChange={(e) => setEnhanceOcr(e.target.checked)}
+                className="rounded border-[var(--border-glass)] accent-cyan-400"
+              />
+              <span>Enhance blurry/dark scans (LAB CLAHE, deskew & background normalization)</span>
+            </label>
+          </div>
+
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-violet-500/40 bg-violet-500/5 p-5 text-center hover:bg-violet-500/10 transition">
             {uploading ? (
               <Loader2 className="h-6 w-6 animate-spin text-violet-400" />
             ) : (
               <Upload className="h-6 w-6 text-violet-400" />
             )}
             <span className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
-              {uploading ? "Extracting & indexing into FAISS..." : "Click to upload document"}
+              {uploading
+                ? reviewBeforeIndex
+                  ? "Running extraction & Printed OCR preview..."
+                  : "Extracting & indexing into FAISS..."
+                : "Click to upload document or scanned page"}
             </span>
             <span className="text-[11px] text-[var(--text-muted)]">
-              PDF, TXT, DOCX, CSV
+              PDF, TXT, DOCX, CSV, PNG, JPG, JPEG
             </span>
             <input
               type="file"
-              accept=".pdf,.txt,.docx,.csv"
+              accept=".pdf,.txt,.docx,.csv,.png,.jpg,.jpeg"
               className="hidden"
               onChange={handleUpload}
             />
@@ -281,11 +418,161 @@ export function TextPage() {
           <div className="rounded-xl border border-[var(--border-glass)] bg-white/5 p-3 text-xs space-y-1">
             <div className="font-semibold text-[var(--text-primary)]">Pipeline Stages</div>
             <p className="text-[var(--text-secondary)]">
-              1. Text & Table Extraction → 2. Hyphen/Artifact Cleaning → 3. Semantic Chunking → 4. BGE-small L2 Embeddings → 5. FAISS IndexFlatIP
+              1. Native / Printed OCR Extraction → 2. Editable Review → 3. Artifact Cleaning → 4. Semantic Chunking → 5. BGE-small + FAISS IndexFlatIP
             </p>
           </div>
         </GlassCard>
       </div>
+
+      {/* OCR Extraction Preview & Edit Gate (before FAISS indexing) */}
+      {ocrDraft && (
+        <GlassCard className="space-y-4 border-cyan-500/30">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Eye className="h-4 w-4 text-cyan-400" />
+                <h3 className="text-base font-bold text-[var(--text-primary)]">
+                  OCR Review & Edit Before FAISS Indexing
+                </h3>
+                <Badge variant="cyan">Pending Review (Not Indexed)</Badge>
+                <Badge
+                  variant={
+                    ocrDraft.mean_confidence >= 0.85
+                      ? "emerald"
+                      : ocrDraft.mean_confidence >= 0.65
+                      ? "amber"
+                      : "rose"
+                  }
+                >
+                  Mean Conf: {(ocrDraft.mean_confidence * 100).toFixed(1)}%
+                </Badge>
+              </div>
+              <p className="text-xs text-[var(--text-muted)]">
+                Inspect and correct any OCR errors per page below before confirming FAISS indexing. Page numbers and citations are preserved per page.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOcrDraft(null)}
+                disabled={confirmingIndex}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Discard
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmIndex}
+                disabled={confirmingIndex}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-cyan-500/20 hover:opacity-95 transition disabled:opacity-50"
+              >
+                {confirmingIndex ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                )}
+                {confirmingIndex ? "Indexing into FAISS..." : "Confirm & Index into FAISS"}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="ocr-draft-docname"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1"
+              >
+                Document Title for Citations
+              </label>
+              <input
+                id="ocr-draft-docname"
+                type="text"
+                value={ocrDraft.document_name}
+                onChange={(e) =>
+                  setOcrDraft((prev: any) => (prev ? { ...prev, document_name: e.target.value } : prev))
+                }
+                className="w-full rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-2 text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-cyan-400"
+              />
+            </div>
+            <div className="rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-2 text-xs flex flex-col justify-center">
+              <span className="text-[11px] text-[var(--text-muted)]">Page Breakdown</span>
+              <span className="font-semibold text-[var(--text-primary)]">
+                {ocrDraft.native_pages_count} native · {ocrDraft.ocr_pages_count} RapidOCR
+              </span>
+            </div>
+          </div>
+
+          {ocrDraft.uncertainty_warning && ocrDraft.warnings?.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 space-y-1"
+            >
+              <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>OCR Quality / Confidence Warnings</span>
+              </div>
+              <ul className="list-disc pl-5 space-y-0.5">
+                {ocrDraft.warnings.map((w: string, idx: number) => (
+                  <li key={idx}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="space-y-3">
+            {ocrDraft.pages?.map((p: any) => (
+              <div
+                key={p.page_number}
+                className="rounded-xl border border-[var(--border-glass)] bg-white/5 p-3 space-y-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor={`ocr-page-${p.page_number}`}
+                    className="flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--text-primary)]"
+                  >
+                    <span>Page {p.page_number}</span>
+                    <Badge variant={p.extraction_source === "rapidocr_printed" ? "purple" : "cyan"}>
+                      {p.extraction_source === "rapidocr_printed" ? "RapidOCR Printed" : "Native PDF/Text"}
+                    </Badge>
+                    {typeof p.mean_confidence === "number" && (
+                      <Badge
+                        variant={
+                          p.mean_confidence >= 0.85
+                            ? "emerald"
+                            : p.mean_confidence >= 0.65
+                            ? "amber"
+                            : "rose"
+                        }
+                      >
+                        Conf {(p.mean_confidence * 100).toFixed(1)}%
+                      </Badge>
+                    )}
+                  </label>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {p.word_count} words
+                  </span>
+                </div>
+
+                {p.warnings?.length > 0 && (
+                  <div className="text-[11px] text-amber-300">
+                    {p.warnings.join(" ")}
+                  </div>
+                )}
+
+                <textarea
+                  id={`ocr-page-${p.page_number}`}
+                  value={p.text}
+                  onChange={(e) => handleDraftPageChange(p.page_number, e.target.value)}
+                  rows={Math.min(10, Math.max(4, (p.text || "").split("\n").length + 1))}
+                  className="w-full rounded-xl border border-[var(--border-glass)] bg-[var(--bg-deep)] p-3 text-xs leading-relaxed text-[var(--text-primary)] font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400"
+                />
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+      )}
 
       {/* Document Inspector & Summarizer */}
       {docDetail && (

@@ -153,6 +153,21 @@ class TextCrossReasonRequest(BaseModel):
     question: str = Field(..., min_length=1)
 
 
+class ReviewedPagePayload(BaseModel):
+    page_number: int = Field(..., ge=1)
+    text: str = Field(...)
+    extraction_source: str = "rapidocr_printed"
+    mean_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class TextIndexReviewedRequest(BaseModel):
+    document_name: str = Field(..., min_length=1, max_length=200)
+    doc_type: str = Field("uploaded_document", min_length=1, max_length=80)
+    file_name: str | None = None
+    ocr_mode: str = "auto"
+    pages: list[ReviewedPagePayload] = Field(..., min_length=1)
+
+
 class SensorPredictRequest(BaseModel):
     temp_avg: float = Field(..., ge=-20.0, le=80.0)
     light_avg: float = Field(..., ge=0.0, le=5000.0)

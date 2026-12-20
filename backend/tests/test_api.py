@@ -678,6 +678,172 @@ class BeyondVisionAPITests(unittest.TestCase):
         )
         self.assertEqual(bad_up.status_code, 400)
 
+    def test_06b_phase3_ocr_extract_review_and_index(self) -> None:
+        from unittest.mock import patch
+        from app.core.config import TEXT_UPLOAD_DIR
+        from app.services import ocr_service, text_service
+
+        # Auth guard on new Phase 3 endpoints
+        anon = TestClient(app)
+        self.assertEqual(
+            anon.post(
+                "/api/text/ocr-extract",
+                files={"file": ("a.png", io.BytesIO(b"fake"), "image/png")},
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            anon.post(
+                "/api/text/index-reviewed",
+                json={"document_name": "Test", "pages": [{"page_number": 1, "text": "hello"}]},
+            ).status_code,
+            401,
+        )
+
+        self.assertEqual(self._login_demo().status_code, 200)
+
+        # Mocked 503 when RapidOCR engine is unavailable
+        import numpy as np
+        import cv2
+        blank = np.full((80, 320, 3), 255, dtype=np.uint8)
+        ok_enc, png_buf = cv2.imencode(".png", blank)
+        self.assertTrue(ok_enc)
+        png_bytes = png_buf.tobytes()
+
+        with patch.object(ocr_service, "_get_rapidocr", side_effect=RuntimeError("RapidOCR unavailable")):
+            r_unavail = self.client.post(
+                "/api/text/ocr-extract",
+                files={"file": ("scan_mock.png", io.BytesIO(png_bytes), "image/png")},
+                data={"ocr_mode": "auto"},
+            )
+            self.assertEqual(r_unavail.status_code, 503)
+
+        # Invalid ocr_mode and ocr_mode=off on image upload
+        self.assertEqual(
+            self.client.post(
+                "/api/text/ocr-extract",
+                files={"file": ("bad_mode.png", io.BytesIO(png_bytes), "image/png")},
+                data={"ocr_mode": "bogus_mode"},
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/text/ocr-extract",
+                files={"file": ("off_mode.png", io.BytesIO(png_bytes), "image/png")},
+                data={"ocr_mode": "off"},
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/text/index-reviewed",
+                json={"document_name": "Empty Reviewed", "pages": [{"page_number": 1, "text": "   "}]},
+            ).status_code,
+            400,
+        )
+
+        if not ocr_service.is_rapidocr_available():
+            self.skipTest("rapidocr-onnxruntime not installed; live OCR review test skipped.")
+
+        import pymupdf
+
+        existing_uploads = {p.name for p in TEXT_UPLOAD_DIR.iterdir()} if TEXT_UPLOAD_DIR.exists() else set()
+        rt_chunks_existed = text_service.RUNTIME_CHUNKS_FILE.exists()
+        rt_chunks_orig = text_service.RUNTIME_CHUNKS_FILE.read_text(encoding="utf-8") if rt_chunks_existed else None
+        rt_meta_existed = text_service.RUNTIME_META_DOCS_FILE.exists()
+        rt_meta_orig = text_service.RUNTIME_META_DOCS_FILE.read_text(encoding="utf-8") if rt_meta_existed else None
+
+        try:
+            # Build a 2-page mixed PDF: Page 1 native digital text, Page 2 rasterized image-only scanned text
+            img_p2 = np.full((340, 1100, 3), 245, dtype=np.uint8)
+            cv2.putText(img_p2, "PAGE TWO SCANNED LAB NOTICE", (40, 75), cv2.FONT_HERSHEY_SIMPLEX, 1.15, (20, 20, 20), 3, cv2.LINE_AA)
+            cv2.putText(img_p2, "Emergency eyewash stations must be", (40, 155), cv2.FONT_HERSHEY_SIMPLEX, 1.05, (25, 25, 25), 2, cv2.LINE_AA)
+            cv2.putText(img_p2, "flushed weekly for 15 minutes.", (40, 225), cv2.FONT_HERSHEY_SIMPLEX, 1.05, (25, 25, 25), 2, cv2.LINE_AA)
+            ok_p2, p2_png = cv2.imencode(".png", img_p2)
+            self.assertTrue(ok_p2)
+
+            pdf_doc = pymupdf.open()
+            pg1 = pdf_doc.new_page(width=792, height=612)
+            pg1.insert_text(
+                (50, 80),
+                "Native Page One Protocol\nCampus biosafety cabinets require annual HEPA airflow certification before opening.",
+                fontsize=14,
+            )
+            pg2 = pdf_doc.new_page(width=792, height=612)
+            pg2.insert_image(pymupdf.Rect(30, 60, 760, 320), stream=p2_png.tobytes())
+            mixed_pdf_bytes = pdf_doc.tobytes()
+            pdf_doc.close()
+
+            # Step 1: Preview extraction without indexing
+            ext_res = self.client.post(
+                "/api/text/ocr-extract",
+                files={"file": ("Mixed_Lab_Notice_OCR.pdf", io.BytesIO(mixed_pdf_bytes), "application/pdf")},
+                data={"doc_type": "safety_guidance", "ocr_mode": "auto", "enhance_ocr": "true"},
+            )
+            self.assertEqual(ext_res.status_code, 200, ext_res.text)
+            ext_body = ext_res.json()
+            self.assertEqual(ext_body["page_count"], 2)
+            self.assertEqual(ext_body["native_pages_count"], 1)
+            self.assertEqual(ext_body["ocr_pages_count"], 1)
+            self.assertEqual(ext_body["pages"][0]["extraction_source"], "native_pdf")
+            self.assertEqual(ext_body["pages"][1]["extraction_source"], "rapidocr_printed")
+            self.assertGreater(ext_body["pages"][1]["mean_confidence"], 0.6)
+            self.assertIn("HEPA", ext_body["pages"][0]["text"])
+            self.assertIn("eyewash", ext_body["pages"][1]["text"].lower())
+
+            # Confirm preview alone did NOT index into FAISS yet
+            pre_docs = {d["document_name"] for d in self.client.get("/api/text/overview").json()["documents"]}
+            self.assertNotIn(ext_body["document_name"], pre_docs)
+
+            # Step 2: Simulate user editing page 2 text in UI and clicking Confirm & Index
+            edited_pages = list(ext_body["pages"])
+            edited_pages[1] = {
+                **edited_pages[1],
+                "text": edited_pages[1]["text"] + "\nVerify ANSI Z358 tepid water flow compliance.",
+            }
+            idx_res = self.client.post(
+                "/api/text/index-reviewed",
+                json={
+                    "document_name": ext_body["document_name"],
+                    "doc_type": "safety_guidance",
+                    "file_name": ext_body["file_name"],
+                    "ocr_mode": "auto",
+                    "pages": edited_pages,
+                },
+            )
+            self.assertEqual(idx_res.status_code, 200, idx_res.text)
+            idx_body = idx_res.json()
+            self.assertEqual(idx_body["page_count"], 2)
+            self.assertEqual(idx_body["ocr_pages_count"], 1)
+            self.assertEqual(idx_body["native_pages_count"], 1)
+            self.assertGreaterEqual(idx_body["chunks_created"], 2)
+
+            # Step 3: Query FAISS and verify page 2 citation accuracy
+            ask_res = self.client.post(
+                "/api/text/ask",
+                json={"question": "How long must emergency eyewash stations be flushed weekly and what standard applies?", "top_k": 5},
+            )
+            self.assertEqual(ask_res.status_code, 200)
+            cites = ask_res.json()["citations"]
+            matched = [c for c in cites if c["document_name"] == ext_body["document_name"] and str(c["page_number"]) == "2"]
+            self.assertTrue(len(matched) > 0, f"Expected page 2 citation for indexed OCR doc, got {cites}")
+        finally:
+            if TEXT_UPLOAD_DIR.exists():
+                for f in TEXT_UPLOAD_DIR.iterdir():
+                    if f.name not in existing_uploads:
+                        f.unlink(missing_ok=True)
+            if rt_chunks_existed and rt_chunks_orig is not None:
+                text_service.RUNTIME_CHUNKS_FILE.write_text(rt_chunks_orig, encoding="utf-8")
+            else:
+                text_service.RUNTIME_CHUNKS_FILE.unlink(missing_ok=True)
+            if rt_meta_existed and rt_meta_orig is not None:
+                text_service.RUNTIME_META_DOCS_FILE.write_text(rt_meta_orig, encoding="utf-8")
+            else:
+                text_service.RUNTIME_META_DOCS_FILE.unlink(missing_ok=True)
+            with text_service._LOCK:
+                text_service._ENGINE_CACHE.clear()
+
     def test_07_cross_modal_assistant(self) -> None:
         self.assertEqual(self._login_demo().status_code, 200)
         res = self.client.post(

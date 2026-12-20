@@ -12,7 +12,6 @@ from typing import Any
 
 import faiss
 import numpy as np
-import pymupdf
 from fastapi import HTTPException, UploadFile
 from sklearn.feature_extraction.text import TfidfVectorizer
 
@@ -22,7 +21,12 @@ from app.core.config import (
     TEXT_UPLOAD_DIR,
 )
 from app.core.state import log_activity
+from app.models.schemas import TextIndexReviewedRequest
+from app.services import ocr_service
 from app.utils.file_validation import save_validated_upload
+
+ALLOWED_TEXT_EXTENSIONS = {".pdf", ".txt", ".docx", ".csv", ".png", ".jpg", ".jpeg"}
+ALLOWED_OCR_MODES = {"auto", "printed", "printed_force", "off"}
 
 TEXT_SRC_DIR = TEXT_MODULE_DIR / "02_Source_Code" / "Text_Module"
 if str(TEXT_SRC_DIR) not in sys.path:
@@ -186,6 +190,11 @@ def get_overview() -> dict[str, Any]:
         "documents": docs_list,
         "evaluation_summary": eval_summary,
         "evaluation_report_md": report_md,
+        "ocr": {
+            "rapidocr_available": ocr_service.is_rapidocr_available(),
+            "confidence_threshold": ocr_service.CONFIDENCE_WARNING_THRESHOLD,
+            "supported_extensions": sorted(ALLOWED_TEXT_EXTENSIONS),
+        },
     }
 
 
@@ -242,74 +251,143 @@ def get_document_detail(name: str) -> dict[str, Any]:
     }
 
 
-def _extract_uploaded_pages(path: Path) -> list[tuple[int, str]]:
-    ext = path.suffix.lower()
-    if ext == ".pdf":
-        doc = pymupdf.open(path)
-        pages = [(i + 1, (pg.get_text("text") or "").strip()) for i, pg in enumerate(doc)]
-        doc.close()
-        return [(p, t) for p, t in pages if t]
-    if ext == ".docx":
-        import docx
-        d = docx.Document(str(path))
-        txt = "\n\n".join(p.text.strip() for p in d.paragraphs if p.text.strip())
-        return [(1, txt)] if txt else []
-    # .txt / .csv
-    txt = path.read_text(encoding="utf-8", errors="ignore").strip()
-    return [(1, txt)] if txt else []
+def _validate_ocr_mode(ocr_mode: str) -> str:
+    mode = (ocr_mode or "auto").strip().lower()
+    if mode not in ALLOWED_OCR_MODES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid ocr_mode '{ocr_mode}'. Allowed: {sorted(ALLOWED_OCR_MODES)}",
+        )
+    return mode
 
 
-async def upload_and_index(upload: UploadFile, doc_type: str = "uploaded_document") -> dict[str, Any]:
-    dest, _ = await save_validated_upload(
-        upload,
-        dest_dir=TEXT_UPLOAD_DIR,
-        allowed_extensions={".pdf", ".txt", ".docx", ".csv"},
-    )
-    pages = _extract_uploaded_pages(dest)
-    if not pages:
-        dest.unlink(missing_ok=True)
-        raise HTTPException(status_code=400, detail="No extractable text found in uploaded document.")
-
+def _index_extracted_pages(
+    *,
+    doc_name: str,
+    file_name: str,
+    doc_type: str,
+    pages_input: list[dict[str, Any]],
+    default_topic: str,
+    ocr_mode: str = "auto",
+    warnings: list[str] | None = None,
+) -> dict[str, Any]:
     from chunking import _chunk_prose_doc
     from text_cleaning import clean_page_text
 
-    doc_name = dest.stem.replace("_", " ")
-    cleaned_pages = []
-    for pg_num, raw in pages:
-        c_txt = clean_page_text(raw, doc_type=doc_type, page_number=pg_num)
+    cleaned_pages: list[dict[str, Any]] = []
+    source_by_page: dict[int, str] = {}
+    conf_by_page: dict[int, float] = {}
+
+    for p in pages_input:
+        pg_num = int(p["page_number"])
+        raw = (p.get("text") or "").strip()
+        if not raw:
+            continue
+        c_txt = clean_page_text(raw, doc_type=doc_type, page_number=pg_num).strip()
+        if not c_txt:
+            continue
+        src = str(p.get("extraction_source") or "native_text")
+        conf = p.get("mean_confidence")
+        source_by_page[pg_num] = src
+        if conf is not None:
+            conf_by_page[pg_num] = float(conf)
         cleaned_pages.append(
             {
                 "page_number": pg_num,
                 "char_count": len(c_txt),
                 "word_count": len(c_txt.split()),
                 "text": c_txt,
+                "extraction_source": src,
+                "mean_confidence": conf,
             }
         )
 
-    doc_dict = {
-        "file_name": dest.name,
-        "document_name": doc_name,
-        "document_type": doc_type,
-        "default_topic": f"Uploaded {dest.suffix.upper().lstrip('.')} document",
-        "page_count": len(cleaned_pages),
-        "total_words": sum(p["word_count"] for p in cleaned_pages),
-        "pages": cleaned_pages,
-    }
-    new_chunks = _chunk_prose_doc(doc_dict)
-    if not new_chunks:
-        new_chunks = [
-            {
+    if not cleaned_pages:
+        raise HTTPException(
+            status_code=400,
+            detail="No non-empty text found to index in document.",
+        )
+
+    safe_stem = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in Path(file_name).stem) or "doc"
+    has_ocr_pages = any(p["extraction_source"] == "rapidocr_printed" for p in cleaned_pages)
+
+    new_chunks: list[dict[str, Any]] = []
+    if has_ocr_pages:
+        # Preserve strict page boundaries for OCR/reviewed pages so citations stay page-accurate.
+        for p in cleaned_pages:
+            pg_num = p["page_number"]
+            single_doc = {
+                "file_name": file_name,
                 "document_name": doc_name,
                 "document_type": doc_type,
-                "page_number": "1",
-                "section": "Overview",
-                "topic": doc_dict["default_topic"],
-                "chunk_id": f"{dest.stem}_chunk_001",
-                "text": "\n\n".join(p["text"] for p in cleaned_pages),
-                "pages": [p["page_number"] for p in cleaned_pages],
-                "word_count": doc_dict["total_words"],
+                "default_topic": default_topic,
+                "page_count": 1,
+                "total_words": p["word_count"],
+                "pages": [p],
             }
-        ]
+            pg_chunks = _chunk_prose_doc(single_doc)
+            if not pg_chunks:
+                pg_chunks = [
+                    {
+                        "document_name": doc_name,
+                        "document_type": doc_type,
+                        "page_number": str(pg_num),
+                        "section": f"Page {pg_num}",
+                        "topic": default_topic,
+                        "chunk_id": f"{safe_stem}_p{pg_num}_chunk_001",
+                        "text": p["text"],
+                        "pages": [pg_num],
+                        "word_count": p["word_count"],
+                    }
+                ]
+            for idx_c, ch in enumerate(pg_chunks, start=1):
+                ch["chunk_id"] = f"{safe_stem}_p{pg_num}_chunk_{idx_c:03d}"
+                ch["page_number"] = str(pg_num)
+                ch["pages"] = [pg_num]
+                ch["extraction_source"] = p["extraction_source"]
+                if p["mean_confidence"] is not None:
+                    ch["ocr_confidence"] = p["mean_confidence"]
+            new_chunks.extend(pg_chunks)
+    else:
+        doc_dict = {
+            "file_name": file_name,
+            "document_name": doc_name,
+            "document_type": doc_type,
+            "default_topic": default_topic,
+            "page_count": len(cleaned_pages),
+            "total_words": sum(p["word_count"] for p in cleaned_pages),
+            "pages": cleaned_pages,
+        }
+        new_chunks = _chunk_prose_doc(doc_dict)
+        covered_pages = {
+            int(pg) for ch in new_chunks for pg in ch.get("pages", []) if isinstance(pg, int)
+        }
+        for p in cleaned_pages:
+            pg_num = p["page_number"]
+            if pg_num not in covered_pages:
+                new_chunks.append(
+                    {
+                        "document_name": doc_name,
+                        "document_type": doc_type,
+                        "page_number": str(pg_num),
+                        "section": f"Page {pg_num}",
+                        "topic": default_topic,
+                        "chunk_id": f"{safe_stem}_p{pg_num}_chunk_001",
+                        "text": p["text"],
+                        "pages": [pg_num],
+                        "word_count": p["word_count"],
+                    }
+                )
+        for ch in new_chunks:
+            ch_pages = [int(pg) for pg in ch.get("pages", []) if isinstance(pg, int)]
+            sources = [source_by_page.get(pg, "native_text") for pg in ch_pages]
+            ch["extraction_source"] = sources[0] if len(set(sources)) == 1 else "mixed"
+
+    total_words = sum(p["word_count"] for p in cleaned_pages)
+    ocr_pages_count = sum(1 for p in cleaned_pages if p["extraction_source"] == "rapidocr_printed")
+    native_pages_count = len(cleaned_pages) - ocr_pages_count
+    confs = [float(p["mean_confidence"]) for p in cleaned_pages if p["mean_confidence"] is not None]
+    mean_confidence = round(sum(confs) / len(confs), 4) if confs else 1.0
 
     # Index into live FAISS + persist runtime overlay
     comps = _get_components()
@@ -328,9 +406,13 @@ async def upload_and_index(upload: UploadFile, doc_type: str = "uploaded_documen
 
         rt_meta = _load_runtime_docs_meta()
         rt_meta[doc_name] = {
-            "page_count": doc_dict["page_count"],
-            "total_words": doc_dict["total_words"],
-            "topic": doc_dict["default_topic"],
+            "page_count": len(cleaned_pages),
+            "total_words": total_words,
+            "topic": default_topic,
+            "ocr_mode": ocr_mode,
+            "ocr_pages_count": ocr_pages_count,
+            "native_pages_count": native_pages_count,
+            "mean_confidence": mean_confidence,
         }
         RUNTIME_META_DOCS_FILE.write_text(
             json.dumps(rt_meta, indent=2, ensure_ascii=False), encoding="utf-8"
@@ -339,14 +421,129 @@ async def upload_and_index(upload: UploadFile, doc_type: str = "uploaded_documen
     log_activity(
         "text",
         "upload",
-        f"Indexed '{doc_name}' ({doc_dict['page_count']} pages, {len(new_chunks)} chunks)",
+        f"Indexed '{doc_name}' ({len(cleaned_pages)} pages, {ocr_pages_count} OCR, {len(new_chunks)} chunks)",
     )
+    warn_list = warnings or []
     return {
         "document_name": doc_name,
-        "page_count": doc_dict["page_count"],
-        "total_words": doc_dict["total_words"],
+        "page_count": len(cleaned_pages),
+        "total_words": total_words,
         "chunks_created": len(new_chunks),
+        "ocr_mode": ocr_mode,
+        "ocr_pages_count": ocr_pages_count,
+        "native_pages_count": native_pages_count,
+        "mean_confidence": mean_confidence,
+        "uncertainty_warning": len(warn_list) > 0,
+        "warnings": warn_list,
     }
+
+
+async def extract_document_for_review(
+    upload: UploadFile,
+    doc_type: str = "uploaded_document",
+    ocr_mode: str = "auto",
+    enhance_ocr: bool = True,
+) -> dict[str, Any]:
+    mode = _validate_ocr_mode(ocr_mode)
+    dest, _ = await save_validated_upload(
+        upload,
+        dest_dir=TEXT_UPLOAD_DIR,
+        allowed_extensions=ALLOWED_TEXT_EXTENSIONS,
+    )
+    try:
+        extracted = ocr_service.extract_pages_with_ocr(
+            dest,
+            ocr_mode=mode,
+            enhance_ocr=enhance_ocr,
+        )
+    except RuntimeError as exc:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not extracted["pages"]:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=400,
+            detail="No extractable text or printed content found in uploaded document.",
+        )
+
+    extracted["doc_type"] = doc_type
+    log_activity(
+        "text",
+        "ocr_extract",
+        f"Extracted '{extracted['document_name']}' ({extracted['page_count']} pages, {extracted['ocr_pages_count']} OCR) for review",
+    )
+    return extracted
+
+
+async def upload_and_index(
+    upload: UploadFile,
+    doc_type: str = "uploaded_document",
+    ocr_mode: str = "auto",
+    enhance_ocr: bool = True,
+) -> dict[str, Any]:
+    mode = _validate_ocr_mode(ocr_mode)
+    dest, _ = await save_validated_upload(
+        upload,
+        dest_dir=TEXT_UPLOAD_DIR,
+        allowed_extensions=ALLOWED_TEXT_EXTENSIONS,
+    )
+    try:
+        extracted = ocr_service.extract_pages_with_ocr(
+            dest,
+            ocr_mode=mode,
+            enhance_ocr=enhance_ocr,
+        )
+    except RuntimeError as exc:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not extracted["pages"]:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(status_code=400, detail="No extractable text found in uploaded document.")
+
+    try:
+        return _index_extracted_pages(
+            doc_name=extracted["document_name"],
+            file_name=dest.name,
+            doc_type=doc_type,
+            pages_input=extracted["pages"],
+            default_topic=f"Uploaded {dest.suffix.upper().lstrip('.')} document",
+            ocr_mode=mode,
+            warnings=extracted.get("warnings"),
+        )
+    except HTTPException:
+        dest.unlink(missing_ok=True)
+        raise
+
+
+def index_reviewed_document(req: TextIndexReviewedRequest) -> dict[str, Any]:
+    doc_name = req.document_name.strip()
+    file_name = (req.file_name or f"{doc_name}.txt").strip()
+    pages_input = [
+        {
+            "page_number": p.page_number,
+            "text": p.text,
+            "extraction_source": p.extraction_source,
+            "mean_confidence": p.mean_confidence,
+        }
+        for p in req.pages
+    ]
+    return _index_extracted_pages(
+        doc_name=doc_name,
+        file_name=file_name,
+        doc_type=req.doc_type,
+        pages_input=pages_input,
+        default_topic="Reviewed OCR / Uploaded document",
+        ocr_mode=req.ocr_mode,
+        warnings=[],
+    )
 
 
 def summarize_document(

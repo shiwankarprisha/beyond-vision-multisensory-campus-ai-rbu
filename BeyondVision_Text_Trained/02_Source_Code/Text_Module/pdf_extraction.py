@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pymupdf
 
 from config import DATASET_DIR, DOCUMENT_CATALOG, EXTRACTED_DIR
@@ -127,6 +128,15 @@ def extract_pdf_document(pdf_path: Path) -> dict[str, Any]:
         "is_scanned_document": len(ocr_review_pages) > len(pages) * 0.5,
         "pages": [asdict(p) for p in pages],
     }
+
+
+def rasterize_pdf_page(page: pymupdf.Page, dpi: int = 200) -> np.ndarray:
+    """Render a PyMuPDF page to an OpenCV-compatible BGR uint8 array without mutating the source PDF."""
+    pix = page.get_pixmap(dpi=dpi, alpha=False)
+    rgb = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
+    if pix.n >= 3:
+        return rgb[:, :, :3][:, :, ::-1].copy()
+    return np.repeat(rgb[:, :, :1], 3, axis=2).copy()
 
 
 def extract_all_pdfs(

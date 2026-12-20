@@ -56,7 +56,8 @@ backend/
    pip install -r requirements.txt
    ```
    Core Phase 1 audio dependencies included in `requirements.txt`: `faster-whisper>=1.0.3` (CPU `int8` + Silero VAD), `librosa>=0.10.2`, `soundfile>=0.12.1`, `noisereduce>=3.0.0`, and `scipy>=1.13.0`.  
-   Phase 2 video/image enhancement & detection dependencies included in `requirements.txt`: `ultralytics>=8.4.0` and `opencv-python>=4.10.0` (runs CPU blur scoring, LAB CLAHE, conservative sharpening, optional mild Wiener deblurring, and YOLOv11n `best.pt`).
+   Phase 2 video/image enhancement & detection dependencies included in `requirements.txt`: `ultralytics>=8.4.0` and `opencv-python>=4.10.0` (runs CPU blur scoring, LAB CLAHE, conservative sharpening, optional mild Wiener deblurring, and YOLOv11n `best.pt`).  
+   Phase 3 printed OCR dependencies included in `requirements.txt`: `rapidocr-onnxruntime>=1.2.3` (runs CPU ONNX DBNet/CRNN printed OCR on scanned PDF pages `< 50` selectable chars and `.png`/`.jpg`/`.jpeg` uploads while preserving native PyMuPDF text/table extraction).
 
    > **Note on Audio & Visual Limits:** Audio denoising/VAD helps buzzing recordings (`50/60 Hz` attenuation) cleanly on `auto`, while heavy `adaptive`/`light` denoising + VAD can clip quiet speech in some low-SNR clips (`AudioPage` keeps VAD and denoise independently toggleable). For blurry video frames, LAB CLAHE and conservative sharpening improve local contrast and mild defocus visibility, but cannot reconstruct semantic detail destroyed by severe blur.
 
@@ -95,7 +96,7 @@ npm run dev
 - **System:** `GET /api/health` (public), `GET /api/overview`, `GET /api/search?q=`, `GET /api/settings`, `POST /api/settings` (authenticated)
 - **Audio:** `GET /api/audio/overview`, `GET /api/audio/recordings/{stem}`, `GET /api/audio/media/{stem}?kind=raw|processed` (authenticated raw/processed comparison stream), `POST /api/audio/upload`, `POST /api/audio/process`, `POST /api/audio/ask`, `POST /api/audio/evaluate-wer`, `GET /api/audio/export/{stem}?fmt=txt|json`
 - **Video:** `GET /api/video/overview`, `POST /api/video/upload`, `POST /api/video/analyze-yolo`, `POST /api/video/analyze-dataset-image`, `POST /api/video/process-lecture`, `POST /api/video/ask`
-- **Text:** `GET /api/text/overview`, `GET /api/text/document?name=`, `POST /api/text/upload`, `POST /api/text/summarize`, `POST /api/text/ask`, `POST /api/text/cross-reason`
+- **Text:** `GET /api/text/overview`, `GET /api/text/document?name=`, `POST /api/text/ocr-extract`, `POST /api/text/index-reviewed`, `POST /api/text/upload`, `POST /api/text/summarize`, `POST /api/text/ask`, `POST /api/text/cross-reason`
 - **Sensor:** `GET /api/sensor/overview?dataset_id=&test_pct=`, `POST /api/sensor/upload`, `POST /api/sensor/predict`
 - **Cross-Modal:** `GET /api/cross-modal/history`, `POST /api/cross-modal/ask`, `DELETE /api/cross-modal/history`
 
@@ -125,4 +126,8 @@ python tests/evaluate_phase1_audio.py
 Run the Phase 2 blur detection, CLAHE/sharpening fidelity (`PSNR`/`SSIM`), and YOLOv11n detection benchmark:
 ```powershell
 python tests/evaluate_phase2_vision.py
+```
+Run the Phase 3 printed RapidOCR evaluation, mixed-PDF FAISS citation check, and CPU TrOCR handwriting feasibility benchmark:
+```powershell
+python tests/evaluate_phase3_ocr.py
 ```
