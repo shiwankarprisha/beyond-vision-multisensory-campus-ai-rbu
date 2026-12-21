@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, Moon, Save, Server, Sun } from "lucide-react";
+import { Check, Info, Moon, Save, Server, Sun } from "lucide-react";
 import { apiGet, apiPost } from "../lib/api";
 import { Badge, GlassCard, LoadingPanel, SectionHeader } from "../components/UI";
 
@@ -43,7 +43,7 @@ export function SettingsPage({
     <div className="space-y-6 max-w-4xl">
       <SectionHeader
         title="Platform Settings"
-        subtitle="Configure default pipeline parameters and inspect FastAPI backend status."
+        subtitle="Manage local preference values and inspect FastAPI backend status."
         right={
           <Badge variant={health?.status === "ok" ? "emerald" : "rose"}>
             <Server className="h-3 w-3" />
@@ -53,7 +53,20 @@ export function SettingsPage({
       />
 
       <GlassCard className="space-y-5">
-        <div className="flex items-center justify-between border-b border-[var(--border-glass)] pb-4">
+        <div
+          role="note"
+          className="flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-[var(--text-primary)]"
+        >
+          <Info className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
+          <div className="space-y-0.5">
+            <div className="font-semibold">Local Preference Storage Notice (Prototype Boundary)</div>
+            <p className="text-[var(--text-secondary)]">
+              The Whisper model, YOLO confidence, video frame sampling interval, and Text RAG Top-K fields below are saved locally in runtime preferences only and are not connected to active module inference defaults. Adjust per-run options directly inside Audio, Video, or Text modules when supported.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-glass)] pb-4">
           <div>
             <h3 className="text-sm font-bold text-[var(--text-primary)]">Interface Theme</h3>
             <p className="text-xs text-[var(--text-muted)]">

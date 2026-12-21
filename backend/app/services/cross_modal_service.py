@@ -355,7 +355,7 @@ def _build_modality_subqueries(question: str, modality: str) -> list[str]:
     )
     mod_cues: dict[str, tuple[str, ...]] = {
         "audio": ("audio", "recording", "interview", "presentation", "speech", "excel", "cyberbullying", "bullying"),
-        "video": ("video", "lecture", "6.0001", "mit", "yolo", "detection", "detections", "frame", "image", "football", "ball", "person", "skateboard"),
+        "video": ("video", "lecture", "6.0001", "mit", "yolo", "detection", "detections", "frame", "image", "football", "ball", "person", "skateboard", "ppe", "gloves", "glove", "goggles", "glasses", "eyewear", "lab coat", "coat", "mask", "respirator", "shoes", "footwear"),
         "text": ("text", "document", "documents", "pdf", "slide", "slides", "osha", "cdc", "concussion", "biosafety", "ppe", "guidance", "guidelines", "laboratory", "sports"),
     }
     cues = mod_cues.get(modality, ())
@@ -568,21 +568,72 @@ def retrieve_cross_modal_evidence(
                 vid_items.append(d)
 
             for y in yolo_hits:
+                y_model_type = str(y.get("model_type") or "sports").lower()
+                y_ppe = y.get("ppe_assessment") if isinstance(y.get("ppe_assessment"), dict) else None
+                y_osha = y.get("osha_guidance") if isinstance(y.get("osha_guidance"), dict) else None
+                y_person_count = y.get("person_count")
+                if y_person_count is None:
+                    y_person_count = sum(
+                        int(v)
+                        for k, v in (y.get("class_counts") or {}).items()
+                        if str(k).strip().lower() == "person"
+                    )
                 vid_sources.append(
                     {
-                        "title": f"YOLO: {y['source']}",
+                        "title": f"{'PPE YOLO' if y_model_type == 'ppe' else 'YOLO'}: {y['source']}",
                         "time_range": y["frame_range"],
                         "score": y["score"],
                         "score_type": y["score_type"],
                         "kind": "yolo_detection",
                         "kind_category": "Model Prediction",
+                        "model_type": y_model_type,
                         "analysis_id": y["analysis_id"],
                         "class_counts": y["class_counts"],
                         "class_confidences": y.get("class_confidences", {}),
+                        "ppe_assessment": y_ppe,
+                        "osha_guidance": y_osha,
                         "origin": y.get("origin", "stored_yolo_analysis"),
                         "text": y["excerpt"][:240],
                     }
                 )
+                yolo_meta: dict[str, Any] = {
+                    "analysis_id": y["analysis_id"],
+                    "model_type": y_model_type,
+                    "person_count": int(y_person_count),
+                    "created_at": y.get("created_at"),
+                    "origin": y.get("origin", "stored_yolo_analysis"),
+                    "total_detections": y["total_detections"],
+                    "class_counts": y["class_counts"],
+                    "class_confidences": y.get("class_confidences", {}),
+                    "detections_preview": y.get("detections_preview", []),
+                    "frames_sampled": y["frames_sampled"],
+                    "frame_refs": y.get("frame_refs", []),
+                    "severe_blur_frames": y["severe_blur_frames"],
+                    "frames_enhanced": y.get("frames_enhanced", 0),
+                }
+                if y_ppe:
+                    yolo_meta["ppe_assessment"] = {
+                        "advisory_only": bool(y_ppe.get("advisory_only", True)),
+                        "overall_status": y_ppe.get("overall_status"),
+                        "categories": y_ppe.get("categories", {}),
+                        "conflict_resolutions": y_ppe.get("conflict_resolutions", []),
+                        "uncertainty_warnings": y_ppe.get("uncertainty_warnings", []),
+                        "limitations": y_ppe.get("limitations", []),
+                    }
+                if y_osha and y_osha.get("citations"):
+                    yolo_meta["osha_guidance"] = {
+                        "status": y_osha.get("status"),
+                        "citations": [
+                            {
+                                "document_name": c.get("document_name"),
+                                "page_number": c.get("page_number"),
+                                "section": c.get("section"),
+                                "score": c.get("score"),
+                                "triggered_by": c.get("triggered_by", []),
+                            }
+                            for c in (y_osha.get("citations") or [])[:4]
+                        ],
+                    }
                 d = EvidenceItem(
                     modality="video",
                     evidence_kind="yolo_detection",
@@ -591,19 +642,7 @@ def retrieve_cross_modal_evidence(
                     score=float(y["score"]),
                     score_type=str(y["score_type"]),
                     excerpt=y["excerpt"],
-                    metadata={
-                        "analysis_id": y["analysis_id"],
-                        "created_at": y.get("created_at"),
-                        "origin": y.get("origin", "stored_yolo_analysis"),
-                        "total_detections": y["total_detections"],
-                        "class_counts": y["class_counts"],
-                        "class_confidences": y.get("class_confidences", {}),
-                        "detections_preview": y.get("detections_preview", []),
-                        "frames_sampled": y["frames_sampled"],
-                        "frame_refs": y.get("frame_refs", []),
-                        "severe_blur_frames": y["severe_blur_frames"],
-                        "frames_enhanced": y.get("frames_enhanced", 0),
-                    },
+                    metadata=yolo_meta,
                 ).to_dict()
                 if include_full_text:
                     d["_full_text"] = y["excerpt"]
@@ -613,7 +652,11 @@ def retrieve_cross_modal_evidence(
             by_modality["video"] = vid_items
             q_det_ask = bool(
                 set(re.findall(r"[a-z0-9_]+", question.lower()))
-                & {"yolo", "detect", "detected", "detection", "detections", "bounding", "skateboard", "sports_ball", "football", "object", "objects"}
+                & {
+                    "yolo", "detect", "detected", "detection", "detections", "bounding",
+                    "skateboard", "sports_ball", "football", "object", "objects",
+                    "ppe", "gloves", "glove", "goggles", "glasses", "coat", "mask", "shoes",
+                }
             )
             if vid_items:
                 evidence_items.extend(vid_items)
@@ -1019,7 +1062,7 @@ _DOMAIN_CONCEPT_GROUPS: dict[str, set[str]] = {
     "acoustic_noise": {"sound", "noise", "acoustic", "loud", "quiet", "decibel", "dba", "hearing", "earplugs", "earmuffs", "conservation"},
     "thermal_fire": {"temperature", "temp", "thermal", "heat", "warm", "cool", "fire", "flammable", "burn"},
     "occupancy_presence": {"occupancy", "occupied", "headcount", "empty", "crowd", "crowded"},
-    "lab_ppe_safety": {"laboratory", "lab", "ppe", "goggles", "eyewear", "gloves", "coat", "coats", "chemical", "biosafety", "hazard", "hazards", "eyewash", "protective"},
+    "lab_ppe_safety": {"laboratory", "lab", "ppe", "goggles", "glasses", "eyewear", "gloves", "coat", "coats", "mask", "masks", "respirator", "shoes", "footwear", "osha", "face", "hand", "chemical", "biosafety", "hazard", "hazards", "eyewash", "protective"},
     "sports_safety": {"sports", "sports_ball", "ball", "football", "basketball", "soccer", "skateboard", "concussion", "helmet", "athlete", "athletes", "coach", "concussions"},
     "programming_cs": {"python", "variable", "variables", "loop", "loops", "while", "branching", "conditional", "program", "programming", "code", "string", "strings", "function", "iteration", "computer"},
     "data_analytics": {"excel", "spreadsheet", "analytical", "skills", "pivot", "table", "vlookup", "interview"},
@@ -1135,20 +1178,38 @@ def _analyze_cross_modal_evidence(
     if vid_yolos and txt_items:
         sh_toks, sh_concepts = _shared_domain_concepts(vid_yolos, txt_items)
         relevant_vis = [c for c in sh_concepts if c in ("sports safety", "lab ppe safety", "occupancy presence")]
+        top_yolo = vid_yolos[0]
+        top_ymeta = top_yolo.get("metadata") or {}
         if relevant_vis or sh_toks:
             concept_lbl = ", ".join(relevant_vis or sh_toks[:4])
-            conflicts_or_gaps.append(
-                {
-                    "type": "supporting",
-                    "severity": "info",
-                    "modalities": ["video", "text"],
-                    "summary": (
-                        f"Visual inspection vs. safety guidance (shared: {concept_lbl}): YOLOv11 prediction on {vid_yolos[0]['source_label']} "
-                        f"({vid_yolos[0]['source_locator']}) pairs with {txt_items[0]['source_label']} ({txt_items[0]['source_locator']}) "
-                        "across unsynchronized sources."
-                    ),
-                }
-            )
+            if top_ymeta.get("model_type") == "ppe":
+                ppe_status = (top_ymeta.get("ppe_assessment") or {}).get("overall_status") or "Uncertain / Insufficient Evidence"
+                conflicts_or_gaps.append(
+                    {
+                        "type": "supporting",
+                        "severity": "info",
+                        "modalities": ["video", "text"],
+                        "summary": (
+                            f"PPE model observation vs. OSHA reference guidance (shared: {concept_lbl}): "
+                            f"YOLOv11n PPE on {top_yolo['source_label']} ({top_yolo['source_locator']}) reports advisory status "
+                            f"'{ppe_status}' (model observation only, not a confirmed regulatory finding), paired with OSHA reference "
+                            f"{txt_items[0]['source_label']} ({txt_items[0]['source_locator']}) across independent, unsynchronized sources."
+                        ),
+                    }
+                )
+            else:
+                conflicts_or_gaps.append(
+                    {
+                        "type": "supporting",
+                        "severity": "info",
+                        "modalities": ["video", "text"],
+                        "summary": (
+                            f"Visual inspection vs. safety guidance (shared: {concept_lbl}): YOLOv11 prediction on {top_yolo['source_label']} "
+                            f"({top_yolo['source_locator']}) pairs with {txt_items[0]['source_label']} ({txt_items[0]['source_locator']}) "
+                            "across unsynchronized sources."
+                        ),
+                    }
+                )
         else:
             conflicts_or_gaps.append(
                 {
@@ -1156,11 +1217,43 @@ def _analyze_cross_modal_evidence(
                     "severity": "info",
                     "modalities": ["video", "text"],
                     "summary": (
-                        f"Distinct topics across visual and document sources: YOLOv11 prediction on {vid_yolos[0]['source_label']} "
+                        f"Distinct topics across visual and document sources: YOLOv11 prediction on {top_yolo['source_label']} "
                         f"and {txt_items[0]['source_label']} ({txt_items[0]['source_locator']}) do not share direct object/policy concepts."
                     ),
                 }
             )
+
+    # PPE-specific advisory safeguards, conflicts, uncertainty warnings & experimental notices
+    for vy in vid_yolos:
+        ymeta = vy.get("metadata") or {}
+        if ymeta.get("model_type") != "ppe":
+            continue
+        ppe_ass = ymeta.get("ppe_assessment") or {}
+        ppe_cats = ppe_ass.get("categories") or {}
+        raw_cls_low = {str(k).strip().lower(): int(v) for k, v in (ymeta.get("class_counts") or {}).items()}
+        safeguard_bits: list[str] = [
+            f"PPE advisory notice ({vy['source_label']} {vy['source_locator']}): raw detections (including any negative labels) are visual cues only, not definitive violations; Epoch 15 experimental checkpoint."
+        ]
+        if ppe_ass.get("conflict_resolutions"):
+            safeguard_bits.append(
+                f"{len(ppe_ass['conflict_resolutions'])} opposing PPE detection pair(s) suppressed to Uncertain."
+            )
+        if "no gloves" in raw_cls_low or ppe_cats.get("hand", {}).get("status") == "Possible PPE Concern":
+            safeguard_bits.append("No Gloves carries 0 unseen validation/test targets and requires manual inspection.")
+        if "shoes" in raw_cls_low:
+            safeguard_bits.append("Shoes detection confirms shoe presence only; protective lab suitability is unverified.")
+        if "mask" in raw_cls_low:
+            safeguard_bits.append("Mask detection confirms face covering presence only; respirator compliance/need is unverified.")
+        for uw in (ppe_ass.get("uncertainty_warnings") or [])[:2]:
+            safeguard_bits.append(str(uw))
+        conflicts_or_gaps.append(
+            {
+                "type": "observation_note",
+                "severity": "warning" if (ppe_ass.get("conflict_resolutions") or ppe_ass.get("uncertainty_warnings")) else "info",
+                "modalities": ["video"],
+                "summary": " ".join(safeguard_bits),
+            }
+        )
 
     # Cross-document Text comparison when 2+ distinct documents are retrieved
     txt_by_doc: list[dict[str, Any]] = []
@@ -1268,7 +1361,11 @@ def _analyze_cross_modal_evidence(
     if vid_yolos and sen_items:
         yolo_top = vid_yolos[0]
         yolo_meta = yolo_top.get("metadata") or {}
-        yolo_persons = int((yolo_meta.get("class_counts") or {}).get("person", 0))
+        yolo_persons = sum(
+            int(v)
+            for k, v in (yolo_meta.get("class_counts") or {}).items()
+            if str(k).strip().lower() == "person"
+        )
         stat_item = next((s for s in sen_items if s["evidence_kind"] == "dataset_statistic"), None)
         meas_item = next((s for s in sen_items if s["evidence_kind"] == "recorded_measurement"), None)
         occ_rate = float((stat_item.get("metadata") or {}).get("occupied_rate_pct") or 0.0) if stat_item else None
@@ -1870,6 +1967,21 @@ def _item_searchable_corpus(item: dict[str, Any]) -> str:
                 meta_vals.append(f"{cc['max_conf'] * 100:.0f}%")
             if "mean_conf" in cc:
                 meta_vals.append(f"{cc['mean_conf'] * 100:.0f}%")
+    if meta.get("model_type") == "ppe":
+        meta_vals.append("ppe advisory epoch 15 experimental unsynchronized")
+        ppe_ass = meta.get("ppe_assessment") or {}
+        if ppe_ass.get("overall_status"):
+            meta_vals.append(str(ppe_ass["overall_status"]))
+        for ck, cv in (ppe_ass.get("categories") or {}).items():
+            meta_vals.append(f"{ck} {cv.get('status', '')} {cv.get('detail', '')}")
+        for cr in ppe_ass.get("conflict_resolutions") or []:
+            meta_vals.append(str(cr.get("reason") or ""))
+        for uw in ppe_ass.get("uncertainty_warnings") or []:
+            meta_vals.append(str(uw))
+        for lim in ppe_ass.get("limitations") or []:
+            meta_vals.append(str(lim))
+        for cit in (meta.get("osha_guidance") or {}).get("citations") or []:
+            meta_vals.append(f"{cit.get('document_name', '')} page {cit.get('page_number', '')} {cit.get('section', '')}")
     return " ".join([
         str(item.get("modality") or ""),
         str(_kind_category(str(item.get("evidence_kind") or ""))),
@@ -2102,8 +2214,13 @@ def _verify_answer_claims(
         )
         cited_corpora = [ev_corpora[i] for i in chosen_indices]
         polarity_mismatch = _has_polarity_conflict(c_text, cited_corpora) if chosen_indices else False
+        ppe_overclaim = bool(
+            re.search(r"\b(?:shoes?|footwear)\b.*\b(?:verified protective|compliant (?:lab )?footwear|proves? protection)\b", c_low)
+            or re.search(r"\bmasks?\b.*\b(?:proves?|confirms?|verified)\b.*\brespirator\b", c_low)
+            or re.search(r"\b(?:confirmed?|definitive|proven)\b.*\b(?:osha\s+|ppe\s+)?violation\b", c_low)
+        )
 
-        if missing_nums or not chosen_indices or (c_toks and tok_coverage < 0.45) or polarity_mismatch or disjoint_stitch:
+        if missing_nums or not chosen_indices or (c_toks and tok_coverage < 0.45) or polarity_mismatch or ppe_overclaim or disjoint_stitch:
             claim_status: Literal["supported", "partially_supported", "unsupported"] = "unsupported"
             unsupported_count += 1
         else:
@@ -2241,10 +2358,20 @@ def _compose_deterministic_synthesis(
     for mod, item in facets:
         cat_label = _kind_category(item["evidence_kind"])
         verb = verb_map.get(cat_label, "reports")
-        snippet = _format_readable_excerpt(question, _get_item_full_text(item))
-        clauses.append(
-            f"{mod.capitalize()} ({cat_label.lower()}, {item['source_label']} {item['source_locator']}) {verb}: {snippet}"
-        )
+        meta = item.get("metadata") or {}
+        if item.get("evidence_kind") == "yolo_detection" and meta.get("model_type") == "ppe":
+            ppe_ass = meta.get("ppe_assessment") or {}
+            status_lbl = ppe_ass.get("overall_status") or "Uncertain / Insufficient Evidence"
+            cnt_txt = ", ".join(f"{k}: {v}" for k, v in sorted((meta.get("class_counts") or {}).items())) or "none"
+            clauses.append(
+                f"Video (model prediction, {item['source_label']} {item['source_locator']}) {verb} advisory PPE status "
+                f"'{status_lbl}' from raw detections ({cnt_txt}); visual model observations only, not regulatory compliance determinations."
+            )
+        else:
+            snippet = _format_readable_excerpt(question, _get_item_full_text(item))
+            clauses.append(
+                f"{mod.capitalize()} ({cat_label.lower()}, {item['source_label']} {item['source_locator']}) {verb}: {snippet}"
+            )
     rel_note = next(
         (
             c["summary"]
@@ -2255,6 +2382,12 @@ def _compose_deterministic_synthesis(
     )
     if rel_note:
         clauses.append(rel_note)
+    ppe_notes = [
+        c["summary"]
+        for c in analysis["conflicts_or_gaps"]
+        if c["type"] == "observation_note" and "PPE advisory notice" in str(c.get("summary") or "")
+    ]
+    clauses.extend(ppe_notes)
     if sufficiency.get("status") == "partial" and "incomplete" not in rel_note.lower():
         clauses.append(str(sufficiency.get("reason") or ""))
     return " ".join(c for c in clauses if c)

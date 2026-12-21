@@ -1902,6 +1902,217 @@ class BeyondVisionAPITests(unittest.TestCase):
             if created_id:
                 shutil.rmtree(YOLO_FRAMES_DIR / created_id, ignore_errors=True)
 
+    def test_19_milestone_7_1_cross_modal_ppe_integration(self):
+        import shutil
+        from app.core.config import YOLO_FRAMES_DIR
+        from app.core.state import VIDEO_ANALYSES_FILE, _write_json, get_video_analyses
+        from app.services import cross_modal_service, video_service
+
+        self.assertEqual(self._login_demo().status_code, 200)
+
+        # 1. Case-insensitive Person / person counts
+        self.assertEqual(video_service._count_person_detections({"Person": 2, "Gloves": 1}), 2)
+        self.assertEqual(video_service._count_person_detections({"person": 1, "Person": 1}), 2)
+        self.assertEqual(video_service._count_person_detections({}), 0)
+
+        orig_analyses = get_video_analyses()
+        created_id: str | None = None
+        synthetic_id = "ppe_7_1_test_rec"
+        try:
+            # Prefer real Epoch 15 checkpoint analysis if available locally; augment with fixture for multi-class safeguard checks
+            ppe_root = video_service.PPE_DATASET_DIR / "test" / "images"
+            if video_service.PPE_YOLO_WEIGHTS.exists() and ppe_root.exists():
+                imgs = sorted(ppe_root.glob("*.jpg"))
+                if imgs:
+                    r_vid = self.client.post(
+                        "/api/video/analyze-dataset-image",
+                        json={"rel_path": f"test/{imgs[0].name}", "model_type": "ppe", "include_osha_guidance": True},
+                    )
+                    self.assertEqual(r_vid.status_code, 200)
+                    created_id = r_vid.json()["analysis_id"]
+
+            # Add deterministic PPE analysis fixture exercising Shoes, Mask, No Gloves, conflict suppression, blur uncertainty & capitalized Person
+            fixture_rec = {
+                "analysis_id": synthetic_id,
+                "source_type": "dataset_image",
+                "model_type": "ppe",
+                "model_label": "Lab PPE YOLOv11n (Epoch 15)",
+                "video_name": "001_0001_ppe_test.jpg",
+                "duration_sec": 0.0,
+                "fps": 0.0,
+                "frames_analyzed": 1,
+                "unique_classes": ["Person", "Shoes", "Mask", "No Gloves", "Gloves"],
+                "class_counts": {"Person": 1, "Shoes": 2, "Mask": 1, "No Gloves": 1, "Gloves": 1},
+                "person_count": 1,
+                "top_objects": [
+                    {"label": "Person", "count": 1},
+                    {"label": "Shoes", "count": 2},
+                    {"label": "Mask", "count": 1},
+                    {"label": "No Gloves", "count": 1},
+                    {"label": "Gloves", "count": 1},
+                ],
+                "quality_summary": {
+                    "blur_counts": {"clear": 0, "moderate_blur": 1, "blurry": 0},
+                    "exposure_counts": {"normal": 1},
+                    "mean_blur_score": 45.0,
+                },
+                "enhancement_summary": {"enhance_mode": "off", "frames_enhanced": 0},
+                "ppe_assessment": {
+                    "overall_status": "Uncertain / Insufficient Evidence",
+                    "summary": "Positive and negative cues co-occur for gloves; suppressed to Uncertain / Insufficient Evidence.",
+                    "positive_items": ["Gloves", "Mask", "Shoes"],
+                    "concern_items": [],
+                    "uncertain_items": ["Gloves (conflicting cues)"],
+                    "conflict_resolutions": [
+                        {
+                            "category": "gloves",
+                            "resolution": "Conflicting Gloves and No Gloves cues detected; marked Uncertain / Insufficient Evidence.",
+                        }
+                    ],
+                    "uncertainty_warnings": [
+                        "Moderate frame blur (blur score 45.0) reduces reliability of small PPE boundary detections."
+                    ],
+                    "limitations": [
+                        "No Gloves has 0 evaluation targets in prepared valid/test splits.",
+                        "Shoes does not verify chemical resistance or closed-toe lab compliance.",
+                        "Mask does not prove certified respirator fit/compliance.",
+                    ],
+                },
+                "osha_guidance": {
+                    "status": "available",
+                    "note": "OSHA guidance is retrieved from indexed PDF documents and is not synchronized with this frame.",
+                    "citations": [
+                        {
+                            "document_name": "OSHA 3404 Laboratory Safety Guidance",
+                            "page_number": 12,
+                            "section": "Personal Protective Equipment",
+                            "excerpt": "Appropriate gloves, protective eyewear, and laboratory coats must be worn when handling hazardous chemicals.",
+                            "score": 0.62,
+                        }
+                    ],
+                },
+                "created_at": "2026-12-22T00:00:00+00:00",
+            }
+            cur_list = get_video_analyses()
+            _write_json(VIDEO_ANALYSES_FILE, cur_list + [fixture_rec])
+
+            # 2. PPE synonym & multi-word label retrieval in search_yolo_analyses
+            for q in (
+                "What goggles, gloves, lab coat, respirator mask, or shoes PPE detections exist?",
+                "Check lab footwear and eye protection PPE safety findings",
+            ):
+                hits = video_service.search_yolo_analyses(q, top_k=5)
+                self.assertTrue(hits, f"Expected YOLO hits for PPE query: {q}")
+                fixture_hit = next((h for h in hits if h["analysis_id"] == synthetic_id), None)
+                self.assertIsNotNone(fixture_hit, f"Expected synthetic PPE hit for query: {q}")
+                self.assertEqual(fixture_hit["model_type"], "ppe")
+                self.assertEqual(fixture_hit["person_count"], 1)
+                self.assertIn("ppe_assessment", fixture_hit)
+                self.assertIn("osha_guidance", fixture_hit)
+                self.assertIn("not a regulatory finding", fixture_hit["excerpt"].lower())
+
+            # 3. Cross-Modal retrieval preserves PPE metadata & safeguards
+            retrieved = cross_modal_service.retrieve_cross_modal_evidence(
+                "What do lab PPE detections for gloves, mask, and shoes indicate under OSHA guidance?",
+                ["video", "text"],
+                include_full_text=True,
+            )
+            vid_yolos = [it for it in retrieved["evidence_items"] if it["evidence_kind"] == "yolo_detection"]
+            self.assertTrue(vid_yolos)
+            top_ppe = next((it for it in vid_yolos if (it.get("metadata") or {}).get("analysis_id") == synthetic_id), vid_yolos[0])
+            meta = top_ppe["metadata"]
+            self.assertEqual(meta["model_type"], "ppe")
+            self.assertEqual(meta["person_count"], 1)
+            self.assertIn("ppe_assessment", meta)
+            self.assertIn("osha_guidance", meta)
+
+            # 4. Capitalized Person occupancy comparison with Sensor occupancy=0 peak
+            fake_sen = {
+                "modality": "sensor",
+                "evidence_kind": "recorded_measurement",
+                "source_label": "UCI Occupancy Sensor Log",
+                "source_locator": "window #0 (2015-02-02 14:19:00)",
+                "score": 0.65,
+                "score_type": "sensor_query_relevance",
+                "support_strength": "direct",
+                "excerpt": "Sound peak recorded while logged occupancy=0.",
+                "full_excerpt": "Sound peak recorded while logged occupancy=0.",
+                "metadata": {"occupancy_at_peak": 0},
+            }
+            analysis_vs_sen = cross_modal_service._analyze_cross_modal_evidence(
+                "Compare detected person in video with sensor occupancy.",
+                {
+                    "modalities_requested": ["video", "sensor"],
+                    "by_modality": {"video": [top_ppe], "sensor": [fake_sen]},
+                    "unavailable_notes": [],
+                    "retrieval_diagnostics": {},
+                },
+            )
+            occ_conflicts = [c for c in analysis_vs_sen["conflicts_or_gaps"] if c["type"] == "potential_conflict"]
+            self.assertTrue(occ_conflicts, "Expected person vs occupancy=0 potential_conflict using Person=1")
+            self.assertIn("detected 1 person(s)", occ_conflicts[0]["summary"].lower())
+
+            # 5. Video(PPE) + Text(OSHA) safeguards & overclaim blocker
+            txt_items = [it for it in retrieved["evidence_items"] if it["modality"] == "text"]
+            self.assertTrue(txt_items, "Expected OSHA/safety text items to pair with PPE detections")
+            analysis_ppe_osha = cross_modal_service._analyze_cross_modal_evidence(
+                "What do lab PPE detections for gloves, mask, and shoes indicate under OSHA guidance?",
+                {
+                    "modalities_requested": ["video", "text"],
+                    "by_modality": {"video": [top_ppe], "text": txt_items},
+                    "unavailable_notes": [],
+                    "retrieval_diagnostics": {},
+                },
+            )
+            summaries_joined = " ".join(c["summary"] for c in analysis_ppe_osha["conflicts_or_gaps"]).lower()
+            self.assertIn("no gloves", summaries_joined)
+            self.assertIn("0 unseen", summaries_joined)
+            self.assertIn("shoes", summaries_joined)
+            self.assertIn("mask", summaries_joined)
+            self.assertIn("not definitive violations", summaries_joined)
+            self.assertIn("unsynchronized", summaries_joined)
+
+            # Overclaim rejection test
+            overclaim_res = cross_modal_service._verify_answer_claims(
+                (
+                    "The detected shoes confirm verified protective footwear. "
+                    "The detected mask proves certified respirator compliance. "
+                    "This is a definitive OSHA violation."
+                ),
+                [top_ppe] + txt_items,
+                analysis_ppe_osha["conflicts_or_gaps"],
+            )
+            self.assertGreaterEqual(overclaim_res["metrics"]["unsupported_claims"], 1)
+
+            # 6. End-to-end /api/cross-modal/ask with PPE + OSHA
+            r_cm = self.client.post(
+                "/api/cross-modal/ask",
+                json={
+                    "question": "Compare lab PPE detections (gloves, mask, shoes) with OSHA laboratory guidance.",
+                    "modalities": ["video", "text"],
+                },
+            )
+            self.assertEqual(r_cm.status_code, 200)
+            cm_body = r_cm.json()
+            self.assertIn("answer", cm_body)
+            ans_low = cm_body["answer"].lower()
+            self.assertNotIn("verified protective footwear", ans_low)
+            self.assertNotIn("proves certified respirator", ans_low)
+            self.assertIn("evidence_sufficiency", cm_body)
+            self.assertTrue(cm_body.get("evidence_items"))
+            self.assertTrue(cm_body.get("supporting_sources"))
+            all_claim_cits = [
+                cit
+                for cl in (cm_body.get("evidence_claims") or [])
+                for cit in (cl.get("citations") or [])
+            ]
+            self.assertTrue(all_claim_cits)
+        finally:
+            self.client.delete("/api/cross-modal/history")
+            _write_json(VIDEO_ANALYSES_FILE, orig_analyses)
+            if created_id:
+                shutil.rmtree(YOLO_FRAMES_DIR / created_id, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

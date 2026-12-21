@@ -1162,6 +1162,15 @@ def retrieve_lecture_chunks(
     ]
 
 
+def _count_person_detections(class_counts: dict[str, Any] | None) -> int:
+    """Count Person/person detections case-insensitively across Sports and PPE YOLO schemas."""
+    return sum(
+        int(v)
+        for k, v in (class_counts or {}).items()
+        if str(k).strip().lower() == "person"
+    )
+
+
 def search_yolo_analyses(
     query: str,
     top_k: int = 3,
@@ -1190,7 +1199,8 @@ def search_yolo_analyses(
     visual_domain_tokens = {
         "video", "frame", "frames", "image", "visual", "sports", "person", "people",
         "crowd", "occupied", "occupancy", "activity", "skateboard", "football", "ball",
-        "ppe", "helmet", "goggles", "gloves", "coat",
+        "ppe", "helmet", "goggles", "glasses", "eyewear", "visor", "gloves", "glove",
+        "coat", "lab_coat", "mask", "respirator", "shoes", "footwear",
     }
     generic_overlap_stop = {"clip", "analysis", "campus", "lab", "blur", "blurry", "image", "images", "frame", "frames", "video", "detected", "detect", "detections"}
 
@@ -1203,15 +1213,28 @@ def search_yolo_analyses(
         "bottle": {"bottle", "bottles", "container"},
         "chair": {"chair", "chairs", "seat", "seats"},
         "laptop": {"laptop", "laptops", "computer"},
+        # PPE classes & safety equivalents
+        "glasses": {"glasses", "goggles", "eyewear", "safety_glasses", "eye", "protection", "ppe"},
+        "no glasses": {"no_glasses", "glasses", "goggles", "eyewear", "unprotected", "eye", "ppe"},
+        "gloves": {"gloves", "glove", "hand", "nitrile", "ppe"},
+        "no gloves": {"no_gloves", "gloves", "glove", "bare", "hand", "hands", "ppe"},
+        "lab coat": {"lab_coat", "coat", "coats", "apron", "gown", "protective", "clothing", "ppe"},
+        "no lab coat": {"no_lab_coat", "lab_coat", "coat", "coats", "apron", "ppe"},
+        "mask": {"mask", "masks", "respirator", "respirators", "facepiece", "ppe"},
+        "no mask": {"no_mask", "mask", "masks", "respirator", "respirators", "ppe"},
+        "shoes": {"shoes", "shoe", "footwear", "boots", "sneakers", "ppe"},
     }
 
     scored: list[dict[str, Any]] = []
     for an in analyses:
+        an_model_type = str(an.get("model_type") or "sports").strip().lower()
         source = str(an.get("source") or "")
         summary = str(an.get("summary") or "")
         class_counts = an.get("class_counts") or {}
         frames = an.get("frames") or []
         enh = an.get("enhancement_summary") or {}
+        ppe_ass = an.get("ppe_assessment") if isinstance(an.get("ppe_assessment"), dict) else None
+        osha_ref = an.get("osha_guidance") if isinstance(an.get("osha_guidance"), dict) else None
         timestamps = [str(f.get("timestamp", "")) for f in frames if f.get("timestamp")]
         frame_refs = [
             str(f.get("annotated_url") or f.get("enhanced_url") or f.get("original_url"))
@@ -1220,6 +1243,7 @@ def search_yolo_analyses(
         ]
         severe_blur = int(enh.get("severe_blur_frames") or 0)
         enhanced_n = int(enh.get("frames_enhanced") or 0)
+        person_cnt = _count_person_detections(class_counts)
 
         # Aggregate actual stored confidence values without fabricating missing scores
         conf_by_cls: dict[str, list[float]] = {}
@@ -1254,15 +1278,31 @@ def search_yolo_analyses(
             class_confidences[str(lbl)] = entry
 
         label_tokens: set[str] = set()
+        if an_model_type == "ppe":
+            label_tokens.update({"ppe", "lab", "laboratory", "safety"})
         for lbl in class_counts.keys():
-            low_lbl = str(lbl).lower()
-            label_tokens.add(low_lbl)
-            label_tokens.update(tok for tok in low_lbl.split("_") if tok)
+            low_lbl = " ".join(str(lbl).lower().split())
+            label_tokens.add(low_lbl.replace(" ", "_"))
+            label_tokens.update(re.findall(r"[a-z0-9]+", low_lbl))
             label_tokens.update(label_synonyms.get(low_lbl, set()))
+
+        ppe_extra_text = ""
+        if ppe_ass:
+            ppe_extra_text = " ".join(
+                str(x)
+                for x in [
+                    ppe_ass.get("overall_status", ""),
+                    *[cv.get("label", "") for cv in (ppe_ass.get("categories") or {}).values()],
+                    *[cv.get("status", "") for cv in (ppe_ass.get("categories") or {}).values()],
+                ]
+                if x
+            )
 
         corpus_text = " ".join([
             source.replace("_", " ").replace(".", " ").replace("/", " "),
             summary,
+            an_model_type,
+            ppe_extra_text,
             " ".join(f"{k} {v}" for k, v in class_counts.items()),
             " ".join(str(d.get("label", "")) for f in frames for d in f.get("detections", [])),
         ])
@@ -1275,7 +1315,7 @@ def search_yolo_analyses(
         label_hits = q_tokens & label_tokens
 
         # Require genuine entity/label overlap OR explicit YOLO/object detection intent
-        if not specific_overlap and not label_hits and not (det_intent and ("yolo" in det_intent or bool(q_tokens & {"video", "image", "frame", "frames", "clip", "analysis"}))):
+        if not specific_overlap and not label_hits and not (det_intent and ("yolo" in det_intent or bool(q_tokens & {"video", "image", "frame", "frames", "clip", "analysis", "ppe"}))):
             continue
 
         token_cov = len(overlap) / max(1, min(len(q_tokens), 5))
@@ -1294,9 +1334,33 @@ def search_yolo_analyses(
                 class_parts.append(f"{k}: {v}")
         counts_str = ", ".join(class_parts) or "no objects detected"
         t_range = f"{timestamps[0]} -> {timestamps[-1]}" if len(timestamps) >= 2 else (timestamps[0] if timestamps else "N/A")
+
+        if an_model_type == "ppe" and ppe_ass:
+            safeguard_notes: list[str] = [
+                f"Advisory PPE status: {ppe_ass.get('overall_status', PPE_OUTCOME_UNCERTAIN)} (visual observation only, not a regulatory finding)."
+            ]
+            if any(str(k).lower() == "shoes" for k in class_counts):
+                safeguard_notes.append("Shoes detected (protective footwear suitability unverified).")
+            if any(str(k).lower() == "mask" for k in class_counts):
+                safeguard_notes.append("Mask observed (respirator compliance/need unverified).")
+            if any(str(k).lower() == "no gloves" for k in class_counts) or (ppe_ass.get("categories") or {}).get("hand", {}).get("status") == PPE_OUTCOME_CONCERN:
+                safeguard_notes.append("No Gloves is experimental with 0 unseen validation/test targets.")
+            if ppe_ass.get("conflict_resolutions"):
+                safeguard_notes.append(f"{len(ppe_ass['conflict_resolutions'])} conflict(s) suppressed to Uncertain.")
+            if severe_blur > 0:
+                safeguard_notes.append(f"Severe blur in {severe_blur} frame(s).")
+            excerpt = (
+                f"{summary} Raw detections: {counts_str} (sampled {len(frames)} frame(s); {t_range}). "
+                + " ".join(safeguard_notes)
+            )
+        else:
+            excerpt = f"{summary} Detected classes: {counts_str} (sampled {len(frames)} frame(s); {t_range})."
+
         scored.append(
             {
                 "analysis_id": an.get("analysis_id", ""),
+                "model_type": an_model_type,
+                "person_count": person_cnt,
                 "source": source,
                 "created_at": an.get("created_at"),
                 "origin": "test_fixture" if an.get("is_fixture") else "stored_yolo_analysis",
@@ -1309,7 +1373,9 @@ def search_yolo_analyses(
                 "frame_refs": frame_refs[:4],
                 "severe_blur_frames": severe_blur,
                 "frames_enhanced": enhanced_n,
-                "excerpt": f"{summary} Detected classes: {counts_str} (sampled {len(frames)} frame(s); {t_range}).",
+                "ppe_assessment": ppe_ass,
+                "osha_guidance": osha_ref,
+                "excerpt": excerpt,
                 "score": score,
                 "score_type": "yolo_metadata_match",
             }

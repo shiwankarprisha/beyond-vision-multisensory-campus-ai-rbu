@@ -47,8 +47,18 @@ export function Layout({
   const [notifOpen, setNotifOpen] = useState(false);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [signingOut, setSigningOut] = useState(false);
+  const [isNarrowScreen, setIsNarrowScreen] = useState(false);
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsNarrowScreen(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const handleLogout = async () => {
     setSigningOut(true);
@@ -162,7 +172,9 @@ export function Layout({
           />
           <aside className="relative z-10 w-72 bg-[var(--bg-secondary)] border-r border-[var(--border-glass)] h-full">
             <button
+              type="button"
               onClick={() => setSidebarOpen(false)}
+              aria-label="Close navigation menu"
               className="absolute right-3 top-3 rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-white/10"
             >
               <X className="h-5 w-5" />
@@ -175,27 +187,43 @@ export function Layout({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navigation */}
-        <header className="sticky top-0 z-30 border-b border-[var(--border-glass)] bg-[var(--bg-glass-strong)] backdrop-blur-xl px-4 sm:px-6 py-3">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
+        <header className="sticky top-0 z-30 border-b border-[var(--border-glass)] bg-[var(--bg-glass-strong)] backdrop-blur-xl px-3 sm:px-6 py-3">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
               <button
+                type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden rounded-xl border border-[var(--border-glass)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                aria-label="Open navigation menu"
+                className="lg:hidden shrink-0 rounded-xl border border-[var(--border-glass)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <Menu className="h-5 w-5" />
               </button>
 
               {/* Global Search */}
-              <div className="relative w-full max-w-md">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+              <div className="relative w-full max-w-md min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-2.5 sm:left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
                 <input
+                  type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Global search across Audio, Video, Text & Sensor..."
-                  className="w-full rounded-xl border border-[var(--border-glass)] bg-white/5 pl-9 pr-8 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-violet-500/60 focus:outline-none"
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setSearchResults(null);
+                      (e.currentTarget as HTMLInputElement).blur();
+                    }
+                  }}
+                  aria-label="Global search across Audio, Video, Text & Sensor"
+                  placeholder={
+                    isNarrowScreen
+                      ? "Search AI..."
+                      : "Global search across Audio, Video, Text & Sensor..."
+                  }
+                  className="w-full min-w-0 rounded-xl border border-[var(--border-glass)] bg-white/5 pl-8 sm:pl-9 pr-8 py-2 text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-violet-500/60 focus:outline-none"
                 />
                 {searchQuery && (
                   <button
+                    type="button"
+                    aria-label="Clear search query"
                     onClick={() => {
                       setSearchQuery("");
                       setSearchResults(null);
@@ -206,111 +234,210 @@ export function Layout({
                   </button>
                 )}
 
-                {searchResults && (
-                  <div className="absolute left-0 right-0 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-[var(--border-glow)] bg-[var(--bg-secondary)] p-3 shadow-2xl z-50 space-y-3">
-                    <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-                      <span>
-                        {searching ? "Searching..." : `Results for "${searchResults.query}"`}
-                      </span>
-                      <button
-                        onClick={() => {
-                          navigate("/dashboard/assistant", {
-                            state: { initialQuery: searchResults.query },
-                          });
-                          setSearchResults(null);
-                        }}
-                        className="text-violet-400 hover:underline font-medium"
-                      >
-                        Ask Cross-Modal AI →
-                      </button>
+                {searchResults && (() => {
+                  const totalMatches =
+                    (searchResults.audio?.length || 0) +
+                    (searchResults.video?.length || 0) +
+                    (searchResults.video_detections?.length || 0) +
+                    (searchResults.text?.length || 0) +
+                    (searchResults.sensor?.length || 0);
+                  return (
+                    <div
+                      role="region"
+                      aria-label="Global search results"
+                      className="fixed left-3 right-3 top-[62px] sm:top-auto sm:absolute sm:left-0 sm:right-0 sm:mt-2 max-h-96 overflow-y-auto rounded-2xl border border-[var(--border-glow)] bg-[var(--bg-secondary)] p-3 shadow-2xl z-50 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                        <span className="truncate">
+                          {searching
+                            ? "Searching..."
+                            : `${totalMatches} match(es) for "${searchResults.query}"`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigate("/dashboard/assistant", {
+                              state: { initialQuery: searchResults.query },
+                            });
+                            setSearchResults(null);
+                          }}
+                          className="shrink-0 text-violet-400 hover:underline font-medium"
+                        >
+                          Ask Cross-Modal AI →
+                        </button>
+                      </div>
+
+                      {totalMatches === 0 && !searching && (
+                        <div className="rounded-lg border border-[var(--border-glass)] bg-white/5 p-3 text-xs text-[var(--text-secondary)]">
+                          No sufficiently relevant matches found across Audio, Video, Text, or Sensor datasets.
+                        </div>
+                      )}
+
+                      {searchResults.audio?.length > 0 && (
+                        <div>
+                          <div className="flex items-center justify-between text-[11px] font-semibold uppercase text-cyan-400 mb-1">
+                            <span>Audio Intelligence</span>
+                            <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium normal-case">
+                              Transcript
+                            </span>
+                          </div>
+                          {searchResults.audio.map((a: any, i: number) => (
+                            <button
+                              type="button"
+                              key={i}
+                              onClick={() => {
+                                navigate("/dashboard/audio");
+                                setSearchResults(null);
+                              }}
+                              className="block w-full rounded-lg p-2 text-left text-xs hover:bg-white/5"
+                            >
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {a.recording_id} [{a.time}]
+                              </span>{" "}
+                              <span className="text-[var(--text-secondary)]">
+                                {a.text?.slice(0, 110)}...
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {searchResults.video?.length > 0 && (
+                        <div>
+                          <div className="flex items-center justify-between text-[11px] font-semibold uppercase text-blue-400 mb-1">
+                            <span>Lecture Videos</span>
+                            <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-medium normal-case">
+                              Transcript
+                            </span>
+                          </div>
+                          {searchResults.video.map((v: any, i: number) => (
+                            <button
+                              type="button"
+                              key={i}
+                              onClick={() => {
+                                navigate("/dashboard/video");
+                                setSearchResults(null);
+                              }}
+                              className="block w-full rounded-lg p-2 text-left text-xs hover:bg-white/5"
+                            >
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {v.lecture} [{v.time_range}]
+                              </span>{" "}
+                              <span className="text-[var(--text-secondary)]">
+                                {v.text?.slice(0, 110)}...
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {searchResults.video_detections?.length > 0 && (
+                        <div>
+                          <div className="flex items-center justify-between text-[11px] font-semibold uppercase text-amber-400 mb-1">
+                            <span>Video Object &amp; PPE Detections</span>
+                            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium normal-case">
+                              Video Detection
+                            </span>
+                          </div>
+                          {searchResults.video_detections.map((vd: any, i: number) => (
+                            <button
+                              type="button"
+                              key={i}
+                              onClick={() => {
+                                navigate("/dashboard/video");
+                                setSearchResults(null);
+                              }}
+                              className="block w-full rounded-lg p-2 text-left text-xs hover:bg-white/5"
+                            >
+                              <div className="font-semibold text-[var(--text-primary)]">
+                                {vd.model_type === "ppe" ? "Lab PPE YOLOv11n" : "Sports YOLOv11n"} · {vd.source} ({vd.frame_range})
+                              </div>
+                              <div className="text-[var(--text-secondary)]">
+                                {vd.excerpt?.slice(0, 130)}
+                                {(vd.excerpt?.length || 0) > 130 ? "..." : ""}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {searchResults.text?.length > 0 && (
+                        <div>
+                          <div className="flex items-center justify-between text-[11px] font-semibold uppercase text-violet-400 mb-1">
+                            <span>Text Documents</span>
+                            <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-medium normal-case">
+                              Indexed Document
+                            </span>
+                          </div>
+                          {searchResults.text.map((t: any, i: number) => (
+                            <button
+                              type="button"
+                              key={i}
+                              onClick={() => {
+                                navigate("/dashboard/text");
+                                setSearchResults(null);
+                              }}
+                              className="block w-full rounded-lg p-2 text-left text-xs hover:bg-white/5"
+                            >
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {t.document_name} (p. {t.page_number})
+                              </span>{" "}
+                              <span className="text-[var(--text-secondary)]">
+                                {t.excerpt?.slice(0, 110)}...
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {searchResults.sensor?.length > 0 && (
+                        <div>
+                          <div className="flex items-center justify-between text-[11px] font-semibold uppercase text-emerald-400 mb-1">
+                            <span>Sensor / IoT Telemetry Archive</span>
+                            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium normal-case">
+                              Dataset Statistic
+                            </span>
+                          </div>
+                          {searchResults.sensor.map((s: any, i: number) => (
+                            <button
+                              type="button"
+                              key={i}
+                              onClick={() => {
+                                navigate("/dashboard/sensor");
+                                setSearchResults(null);
+                              }}
+                              className="block w-full rounded-lg p-2 text-left text-xs hover:bg-white/5"
+                            >
+                              <div className="font-semibold text-[var(--text-primary)]">
+                                {s.source_label} ({s.source_locator})
+                              </div>
+                              <div className="text-[var(--text-secondary)]">{s.excerpt}</div>
+                              <div className="text-[10px] text-[var(--text-muted)]">{s.scope_note}</div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {searchResults.provenance_note && (
+                        <div className="border-t border-[var(--border-glass)] pt-2 text-[10px] text-[var(--text-muted)]">
+                          {searchResults.provenance_note}
+                        </div>
+                      )}
                     </div>
-
-                    {searchResults.audio?.length > 0 && (
-                      <div>
-                        <div className="text-[11px] font-semibold uppercase text-cyan-400 mb-1">
-                          Audio Transcripts
-                        </div>
-                        {searchResults.audio.map((a: any, i: number) => (
-                          <button
-                            key={i}
-                            onClick={() => {
-                              navigate("/dashboard/audio");
-                              setSearchResults(null);
-                            }}
-                            className="block w-full rounded-lg p-2 text-left text-xs hover:bg-white/5"
-                          >
-                            <span className="font-semibold text-[var(--text-primary)]">
-                              {a.recording_id} [{a.time}]
-                            </span>{" "}
-                            <span className="text-[var(--text-secondary)]">
-                              {a.text?.slice(0, 110)}...
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {searchResults.video?.length > 0 && (
-                      <div>
-                        <div className="text-[11px] font-semibold uppercase text-blue-400 mb-1">
-                          Lecture Videos
-                        </div>
-                        {searchResults.video.map((v: any, i: number) => (
-                          <button
-                            key={i}
-                            onClick={() => {
-                              navigate("/dashboard/video");
-                              setSearchResults(null);
-                            }}
-                            className="block w-full rounded-lg p-2 text-left text-xs hover:bg-white/5"
-                          >
-                            <span className="font-semibold text-[var(--text-primary)]">
-                              {v.lecture} [{v.time_range}]
-                            </span>{" "}
-                            <span className="text-[var(--text-secondary)]">
-                              {v.text?.slice(0, 110)}...
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {searchResults.text?.length > 0 && (
-                      <div>
-                        <div className="text-[11px] font-semibold uppercase text-violet-400 mb-1">
-                          Text Documents
-                        </div>
-                        {searchResults.text.map((t: any, i: number) => (
-                          <button
-                            key={i}
-                            onClick={() => {
-                              navigate("/dashboard/text");
-                              setSearchResults(null);
-                            }}
-                            className="block w-full rounded-lg p-2 text-left text-xs hover:bg-white/5"
-                          >
-                            <span className="font-semibold text-[var(--text-primary)]">
-                              {t.document_name} (p. {t.page_number})
-                            </span>{" "}
-                            <span className="text-[var(--text-secondary)]">
-                              {t.excerpt?.slice(0, 110)}...
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
               {/* Notifications */}
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => setNotifOpen((v) => !v)}
                   className="relative rounded-xl border border-[var(--border-glass)] bg-white/5 p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   title="Recent Activity"
+                  aria-label="Recent Activity"
                 >
                   <Bell className="h-4 w-4" />
                   {recentActivity.length > 0 && (
@@ -358,9 +485,11 @@ export function Layout({
 
               {/* Theme Toggle */}
               <button
+                type="button"
                 onClick={toggleTheme}
                 className="rounded-xl border border-[var(--border-glass)] bg-white/5 p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
               >
                 {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>

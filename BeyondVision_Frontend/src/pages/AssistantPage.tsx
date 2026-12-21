@@ -37,6 +37,11 @@ const SUGGESTED_PROMPTS = [
     prompt: "Compare the MIT 6.0001 lecture video explanations of variables and branching with the lecture PDF slides.",
   },
   {
+    label: "Lab PPE + OSHA",
+    modalities: ["video", "text"],
+    prompt: "Compare stored Lab PPE YOLO observations (gloves, lab coat, glasses, mask, shoes) with referenced OSHA 3404 laboratory safety guidance.",
+  },
+  {
     label: "Audio + Video",
     modalities: ["audio", "video"],
     prompt: "Connect MS Excel analytical interview skills from audio recordings with Python programming basics in MIT 6.0001 Lecture 1 video.",
@@ -402,12 +407,39 @@ export function AssistantPage() {
                                         {it.excerpt}
                                       </div>
                                       {it.evidence_kind === "yolo_detection" && it.metadata && (
-                                        <div className="text-[10px] text-amber-200">
-                                          Frames: {it.metadata.frames_sampled ?? 0} · Detections:{" "}
-                                          {it.metadata.total_detections ?? 0} ·{" "}
-                                          {it.metadata.origin === "test_fixture"
-                                            ? "Test fixture"
-                                            : "Stored YOLO analysis"}
+                                        <div className="space-y-1 text-[10px]">
+                                          <div className="text-amber-200">
+                                            {it.metadata.model_type === "ppe" ? "Lab PPE YOLOv11n (Epoch 15)" : "YOLOv11n"} · Frames:{" "}
+                                            {it.metadata.frames_sampled ?? 0} · Detections:{" "}
+                                            {it.metadata.total_detections ?? 0} ·{" "}
+                                            {it.metadata.origin === "test_fixture"
+                                              ? "Test fixture"
+                                              : "Stored YOLO analysis"}
+                                          </div>
+                                          {it.metadata.model_type === "ppe" && it.metadata.ppe_assessment && (
+                                            <div className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[var(--text-primary)] space-y-0.5">
+                                              <div>
+                                                <strong>Advisory status:</strong>{" "}
+                                                {it.metadata.ppe_assessment.overall_status} (visual cue only; No Gloves unvalidated on unseen test)
+                                              </div>
+                                              {(it.metadata.ppe_assessment.conflict_resolutions?.length > 0 ||
+                                                it.metadata.ppe_assessment.uncertainty_warnings?.length > 0) && (
+                                                <div className="text-[var(--text-secondary)]">
+                                                  Conflicts resolved to Uncertain:{" "}
+                                                  {it.metadata.ppe_assessment.conflict_resolutions?.length ?? 0} · Warnings:{" "}
+                                                  {it.metadata.ppe_assessment.uncertainty_warnings?.length ?? 0}
+                                                </div>
+                                              )}
+                                              {it.metadata.osha_guidance?.citations?.length > 0 && (
+                                                <div className="text-cyan-300">
+                                                  Linked OSHA refs:{" "}
+                                                  {it.metadata.osha_guidance.citations
+                                                    .map((c: any) => `p.${c.page_number}`)
+                                                    .join(", ")}
+                                                </div>
+                                              )}
+                                            </div>
+                                          )}
                                         </div>
                                       )}
                                       <div className="text-[10px] text-[var(--text-muted)] flex flex-wrap items-center gap-2">
