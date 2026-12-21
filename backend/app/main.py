@@ -93,6 +93,14 @@ if _yolo_dataset_imgs.exists():
         name="yolo_dataset",
     )
 
+_ppe_dataset_dir = VIDEO_MODULE_DIR / "ppe_dataset"
+if _ppe_dataset_dir.exists():
+    app.mount(
+        "/media/ppe_dataset",
+        StaticFiles(directory=str(_ppe_dataset_dir)),
+        name="ppe_dataset",
+    )
+
 _yolo_plots_dir = VIDEO_MODULE_DIR / "runs" / "detect" / "BeyondVision"
 if _yolo_plots_dir.exists():
     app.mount(
