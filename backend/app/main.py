@@ -50,7 +50,7 @@ app.add_middleware(
 
 @app.middleware("http")
 async def protect_media_mounts(request: Request, call_next):
-    """Require an authenticated bv_session cookie (or Bearer token) for /media/* while preserving StaticFiles byte-range seeking."""
+    """Require an authenticated bv_session cookie (or Bearer token) for /media/* while preserving byte-range seeking and preventing post-logout cache reuse."""
     if request.url.path.startswith("/media/"):
         token = request.cookies.get(AUTH_COOKIE_NAME)
         if not token:
@@ -61,7 +61,11 @@ async def protect_media_mounts(request: Request, call_next):
             return JSONResponse(
                 status_code=401,
                 content={"detail": "Authentication required to access Beyond Vision media."},
+                headers={"Cache-Control": "no-store"},
             )
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
     return await call_next(request)
 
 # Register API routers

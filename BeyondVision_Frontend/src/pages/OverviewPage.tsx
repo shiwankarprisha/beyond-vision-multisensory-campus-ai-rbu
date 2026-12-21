@@ -47,10 +47,19 @@ export function OverviewPage() {
   const m = data.modalities;
   const chartData = [
     { modality: "Audio", artifacts: m.audio.transcripts + m.audio.summaries, raw: m.audio.recordings },
-    { modality: "Video", artifacts: m.video.lectures + m.video.analyses_run, raw: m.video.yolo_images },
+    {
+      modality: "Video",
+      artifacts: m.video.lectures + m.video.analyses_run,
+      raw: m.video.yolo_images + (m.video.ppe_eval_images ?? 0),
+    },
     { modality: "Text", artifacts: m.text.chunks, raw: m.text.documents },
     { modality: "Sensor", artifacts: m.sensor.anomalies, raw: Math.round(m.sensor.records / 100) },
   ];
+
+  const ppeValPct =
+    typeof m.video.ppe_val_map50 === "number" ? `${(m.video.ppe_val_map50 * 100).toFixed(1)}%` : "N/A";
+  const ppeTestPct =
+    typeof m.video.ppe_test_map50 === "number" ? `${(m.video.ppe_test_map50 * 100).toFixed(1)}%` : "N/A";
 
   const cards = [
     {
@@ -63,6 +72,7 @@ export function OverviewPage() {
       datasetInfo: `${m.audio.recordings} recordings · ${m.audio.transcripts} transcripts · ${m.audio.summaries} summaries`,
       modelInfo: m.audio.model,
       metric: `WER: ${m.audio.wer_best}`,
+      extraNote: null as string | null,
     },
     {
       title: "Video Intelligence",
@@ -70,10 +80,13 @@ export function OverviewPage() {
       accent: "from-blue-500 to-indigo-600",
       route: "/dashboard/video",
       status: m.video.status,
-      desc: "Custom YOLOv11n sports object detection & MIT lecture video transcription/FAISS Q&A.",
-      datasetInfo: `${m.video.yolo_images} YOLO images · ${m.video.lectures} processed lectures`,
+      desc: "Sports YOLOv11n detection, Experimental Lab PPE YOLOv11n (Epoch 15), and MIT lecture transcript/FAISS Q&A.",
+      datasetInfo: `${m.video.yolo_images} Sports imgs · ${m.video.ppe_eval_images ?? 0} PPE valid/test imgs · ${m.video.lectures} lectures · ${m.video.analyses_run} analyses`,
       modelInfo: m.video.model,
-      metric: m.video.map50 ? `mAP50: ${(m.video.map50 * 100).toFixed(1)}%` : "Ready",
+      metric: m.video.map50 ? `Sports mAP50: ${(m.video.map50 * 100).toFixed(1)}%` : "Ready",
+      extraNote: m.video.ppe_available
+        ? `Lab PPE (Exp. Epoch 15): Val ${ppeValPct} · Test ${ppeTestPct} mAP50 — advisory only; No Gloves has 0 unseen eval targets.`
+        : null,
     },
     {
       title: "Text Intelligence",
@@ -81,10 +94,11 @@ export function OverviewPage() {
       accent: "from-violet-500 to-purple-600",
       route: "/dashboard/text",
       status: m.text.status,
-      desc: "PyMuPDF extraction, BGE-small FAISS vector search, Map-Reduce summaries, and cross-document reasoning.",
+      desc: "PyMuPDF/OCR extraction, BGE-small FAISS vector search, Map-Reduce summaries, and cross-document reasoning.",
       datasetInfo: `${m.text.documents} documents · ${m.text.chunks} indexed chunks`,
       modelInfo: m.text.model,
       metric: m.text.recall_at_5 ? `Recall@5: ${(m.text.recall_at_5 * 100).toFixed(0)}%` : "Indexed",
+      extraNote: null as string | null,
     },
     {
       title: "Sensor Intelligence",
@@ -96,6 +110,7 @@ export function OverviewPage() {
       datasetInfo: `${m.sensor.records.toLocaleString()} readings · ${m.sensor.anomalies} threshold alerts`,
       modelInfo: m.sensor.model,
       metric: m.sensor.accuracy ? `Accuracy: ${(m.sensor.accuracy * 100).toFixed(1)}%` : "Trained",
+      extraNote: null as string | null,
     },
   ];
 
@@ -187,6 +202,11 @@ export function OverviewPage() {
                     <span className="font-semibold text-[var(--text-primary)]">Models: </span>
                     <span className="text-[var(--text-secondary)]">{c.modelInfo}</span>
                   </div>
+                  {c.extraNote && (
+                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-[var(--text-primary)]">
+                      {c.extraNote}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -256,6 +276,11 @@ export function OverviewPage() {
                 </div>
               ))}
             </div>
+            {data.settings_status?.note && (
+              <p className="mt-3 text-[11px] text-[var(--text-muted)]">
+                {data.settings_status.note}
+              </p>
+            )}
           </div>
         </GlassCard>
       </div>

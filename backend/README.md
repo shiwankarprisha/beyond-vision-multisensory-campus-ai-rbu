@@ -115,9 +115,9 @@ All `/api/*` endpoints except `/api/health` and `/api/auth/*` require an authent
   - Never commit `.env`, `backend/runtime/`, or `.auth_secret` to Git.
 
 ## 6. Testing & Evaluation
-Run the automated backend integration tests from `Beyond_Vision/backend/`:
+Run the complete automated backend test suite (`test_api.py`, `test_milestone_7_2.py`, `test_milestone_7_3.py`) from `Beyond_Vision/backend/`:
 ```powershell
-python tests/test_api.py
+python -m unittest discover -s tests -v
 ```
 Run the Phase 1 audio DSP, automatic `50/60 Hz` hum detection, and before/after WER benchmark:
 ```powershell
@@ -131,3 +131,53 @@ Run the Phase 3 printed RapidOCR evaluation, mixed-PDF FAISS citation check, and
 ```powershell
 python tests/evaluate_phase3_ocr.py
 ```
+
+---
+
+## 7. Local Demonstration Runbook (Prototype)
+
+> **Important Prototype Scope:** Beyond Vision runs strictly as a **local internship prototype** on historical and prepared datasets (`Audio_Dataset`, `Images_Dataset`/`ppe_dataset`, `Video_Dataset`, `Document_Dataset`, `Sensor_Dataset`). It is **not** a production deployment and **not** connected to live cameras, live microphones, or live IoT hardware.
+
+### 7.1 Prerequisites
+1. Local FastAPI environment (`backend/.venv` or Python 3.11–3.13 with `requirements.txt`) and FFmpeg on `PATH`.
+2. Sports YOLOv11n weights (`BeyondVision_video_trained/runs/detect/BeyondVision/sports_detection/weights/best.pt`) and experimental Lab PPE Epoch 15 checkpoint (`BeyondVision_video_trained/runs/detect/BeyondVision/ppe_detection/weights/best.pt`).
+3. Trained Sensor Random Forest bundle (`IoT sensor/models/occupancy_rf.pkl`).
+4. Cached local Hugging Face models (`BAAI/bge-small-en-v1.5`, `google/flan-t5-small`, `sentence-transformers/all-MiniLM-L6-v2`, `Systran/faster-whisper-small`).
+5. Prebuilt MIT lecture index (`BeyondVision_video_trained/lecture_system/vector_db/lectures.index`) and base Text RAG FAISS index (`BeyondVision_Text_Trained/04_Outputs/Text_Module/`).
+
+### 7.2 Start Local Servers
+1. Start backend API (`127.0.0.1:8000`):
+   ```powershell
+   cd Beyond_Vision\backend
+   uvicorn app.main:app --host 127.0.0.1 --port 8000
+   ```
+   Wait for `Text Intelligence FAISS + models pre-warmed.` in logs before running browser actions.
+2. Start frontend (`http://localhost:5173`):
+   ```powershell
+   cd Beyond_Vision\BeyondVision_Frontend
+   npm run dev -- --host 127.0.0.1 --port 5173
+   ```
+3. Sign in at `/login` with demo credentials (`demo@beyondvision.ai` / `BeyondVision@123`).
+
+### 7.3 Recommended Demo Sequence & Prompts
+1. **Overview & Global Search (`/dashboard`):** Confirm all 4 modalities, Sports + Lab PPE (Ep15) status cards, and search `"CO2 room occupancy"` (`Dataset Statistic`), `"OSHA laboratory"` (`Indexed Document`), `"Excel"` (`Transcript`), and `"python"` (`Transcript`).
+2. **Video Intelligence — Lab PPE + OSHA (`/dashboard/video`):** Switch to **Lab PPE YOLOv11n (Epoch 15 Experimental)**, analyze a prepared `valid/` or `test/` frame, and note raw detections, advisory status (`Detected PPE` / `Possible PPE Concern` / `Uncertain / Insufficient Evidence`), `No Gloves` unseen-test caveat, and linked `OSHA 3404 Laboratory Safety Guidance` page citations.
+3. **Cross-Modal Assistant (`/dashboard/assistant`):**
+   - **S1 — Lab PPE + OSHA** (select `Video + Text`, click `"Lab PPE + OSHA"` chip):
+     *Prompt:* `"Compare stored Lab PPE YOLO observations (gloves, lab coat, glasses, mask, shoes) with referenced OSHA 3404 laboratory safety guidance."`
+     *Expected:* Advisory PPE status separate from `OSHA 3404 Laboratory Safety Guidance` (`p.<N>`) excerpts, explicit `Epoch 15` / `No Gloves` / `Shoes` / `Mask` caveats, and unsynchronized-source disclosure.
+   - **S2 — Audio + Text** (select `Audio + Text`):
+     *Prompt:* `"Compare cyberbullying reporting precautions from the student presentation audio with OSHA laboratory biosafety guidance."`
+     *Expected:* Spoken excerpt from `Presentation_Audio [HH:MM:SS - HH:MM:SS]` + `OSHA 3404` page citation, labeled as distinct topics from separate unsynchronized recordings/documents.
+   - **S3 — Sensor + Text** (select `Sensor + Text`):
+     *Prompt:* `"Compare room air quality CO2 peaks and ambient sound levels from sensor logs with OSHA 3404 laboratory safety guidance."`
+     *Expected:* Historical `Occupancy_Estimation.csv` statistics/anomaly timestamp (`2017-12-...` / `2018-01-...`) paired with `OSHA 3404` page guidance, explicitly identified as historical dataset data (not live hardware).
+   - **S4 — Insufficient Premise Guard:**
+     *Prompt:* `"How do you bake a chocolate souffle on Mars permafrost?"`
+     *Expected:* `Insufficient` badge, zero fabricated citations, deterministic insufficiency statement.
+4. **Analytics (`/dashboard/analytics`):** Review Sports YOLOv11n (`20 Epochs`) vs Lab PPE YOLOv11n (`Validation seq 019` vs `Held-out Test seq 001` vs `results.csv`) and highlight `No Gloves` (`0 unseen targets` / `N/A`) plus weak small-object / violation classes.
+
+### 7.4 Mandatory Disclosure & Known Limits
+- **Dataset Independence:** Audio recordings, MIT lecture videos, Sports/PPE image sequences, Text PDFs, and UCI Sensor readings originate from separate domains and timestamps; Cross-Modal AI never treats them as simultaneous same-room observations.
+- **PPE Limits:** Experimental Epoch 15 checkpoint (`0.837` val / `0.805` test `mAP50` across 9/10 evaluated classes). `No Gloves` has `0` unseen validation/test targets (`N/A`); `Shoes` does not verify chemical/slip resistance; `Mask` does not verify respirator fit/certification.
+- **Sensor & Settings:** Sensor telemetry is historical (`Occupancy_Estimation.csv`) plus an offline Random Forest replay preset. Values saved in `SettingsPage` (`whisper_model`, `yolo_confidence`, `video_frame_interval_s`, `text_top_k`) are persisted locally only and do not alter active inference defaults.
