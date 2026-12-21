@@ -266,7 +266,34 @@ export function AssistantPage() {
 
                   {msg.role === "assistant" && msg.synthesis ? (
                     <div className="space-y-3">
-                      {Array.isArray(msg.evidence_items) && msg.evidence_items.length === 0 ? (
+                      {msg.evidence_sufficiency && (
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          <Badge
+                            variant={
+                              msg.evidence_sufficiency.status === "sufficient"
+                                ? "emerald"
+                                : msg.evidence_sufficiency.status === "partial"
+                                ? "amber"
+                                : "rose"
+                            }
+                          >
+                            Evidence:{" "}
+                            {msg.evidence_sufficiency.status === "sufficient"
+                              ? "Direct / Sufficient"
+                              : msg.evidence_sufficiency.status === "partial"
+                              ? "Partial / Indirect"
+                              : "Insufficient"}
+                          </Badge>
+                          {msg.evidence_sufficiency.reason && (
+                            <span className="text-[var(--text-secondary)]">
+                              {msg.evidence_sufficiency.reason}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {(msg.evidence_sufficiency?.status === "insufficient" ||
+                        (Array.isArray(msg.evidence_items) && msg.evidence_items.length === 0)) ? (
                         <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200 flex items-start gap-2">
                           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" />
                           <span>{msg.synthesis}</span>
@@ -324,7 +351,7 @@ export function AssistantPage() {
                               return { label: "Transcript Excerpt", variant: "cyan" as const };
                             };
                             return (
-                              <div key={modKey} className={`rounded-xl border p-2.5 space-y-2 ${st.box}`}>
+                              <div key={modKey} className={`rounded-xl border p-2.5 space-y-2 min-w-0 ${st.box}`}>
                                 <div className={`font-semibold ${st.title}`}>
                                   {st.label} ({modItems.length})
                                 </div>
@@ -333,10 +360,10 @@ export function AssistantPage() {
                                   return (
                                     <div
                                       key={idx}
-                                      className="rounded-lg bg-black/20 p-2 space-y-1 text-[var(--text-secondary)]"
+                                      className="rounded-lg bg-black/20 p-2 space-y-1 text-[var(--text-secondary)] min-w-0"
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-1">
-                                        <span className="font-semibold text-[var(--text-primary)] truncate">
+                                        <span className="font-semibold text-[var(--text-primary)] truncate min-w-0 max-w-full">
                                           {it.source_label} ({it.source_locator})
                                         </span>
                                         <Badge variant={kb.variant}>{kb.label}</Badge>
@@ -353,8 +380,15 @@ export function AssistantPage() {
                                             : "Stored YOLO analysis"}
                                         </div>
                                       )}
-                                      <div className="text-[10px] text-[var(--text-muted)]">
-                                        {it.score_type}: {it.score}
+                                      <div className="text-[10px] text-[var(--text-muted)] flex flex-wrap items-center gap-2">
+                                        <span>
+                                          {it.score_type}: {it.score}
+                                        </span>
+                                        {it.support_strength && (
+                                          <span className="uppercase font-semibold">
+                                            · {it.support_strength} support
+                                          </span>
+                                        )}
                                       </div>
                                     </div>
                                   );
@@ -364,6 +398,84 @@ export function AssistantPage() {
                           })}
                         </div>
                       )}
+
+                      {/* Claim-Level Grounding & Citations */}
+                      {Array.isArray(msg.evidence_claims) &&
+                        msg.evidence_claims.length > 0 &&
+                        Array.isArray(msg.evidence_claims[0]?.citations) && (
+                          <div className="rounded-xl border border-[var(--border-glass)] bg-black/20 p-2.5 text-[11px] space-y-2 min-w-0">
+                            <div className="font-semibold text-[var(--text-primary)] flex flex-wrap items-center justify-between gap-2">
+                              <span>Claim-Level Grounding &amp; Citations ({msg.evidence_claims.length})</span>
+                              {(() => {
+                                const counts = msg.evidence_claims.reduce(
+                                  (acc: { supported: number; partial: number; unsupported: number; insufficient: number }, cl: any) => {
+                                    const st = String(cl?.support_status || "partially_supported");
+                                    if (st === "supported") acc.supported += 1;
+                                    else if (st === "partially_supported") acc.partial += 1;
+                                    else if (st === "unsupported") acc.unsupported += 1;
+                                    else acc.insufficient += 1;
+                                    return acc;
+                                  },
+                                  { supported: 0, partial: 0, unsupported: 0, insufficient: 0 }
+                                );
+                                return (
+                                  <span className="text-[10px] text-[var(--text-muted)] font-normal">
+                                    Supported: {counts.supported} · Partial: {counts.partial} · Unsupported:{" "}
+                                    {counts.unsupported}
+                                    {counts.insufficient > 0 ? ` · Insufficient: ${counts.insufficient}` : ""}
+                                  </span>
+                                );
+                              })()}
+                            </div>
+                            <div className="space-y-1.5">
+                              {msg.evidence_claims.map((cl: any, idx: number) => {
+                                const st = String(cl.support_status || "partially_supported");
+                                const badgeVariant =
+                                  st === "supported"
+                                    ? ("emerald" as const)
+                                    : st === "partially_supported"
+                                    ? ("amber" as const)
+                                    : st === "unsupported"
+                                    ? ("rose" as const)
+                                    : ("neutral" as const);
+                                const badgeLabel =
+                                  st === "supported"
+                                    ? "Supported"
+                                    : st === "partially_supported"
+                                    ? "Partially supported"
+                                    : st === "unsupported"
+                                    ? "Unsupported"
+                                    : "Insufficient evidence";
+                                return (
+                                  <div
+                                    key={idx}
+                                    className="rounded-lg border border-[var(--border-glass)] bg-white/5 p-2 space-y-1 min-w-0"
+                                  >
+                                    <div className="flex flex-wrap items-start justify-between gap-1.5">
+                                      <span className="text-[var(--text-primary)] leading-snug flex-1 min-w-0 break-words">
+                                        {cl.claim}
+                                      </span>
+                                      <Badge variant={badgeVariant}>{badgeLabel}</Badge>
+                                    </div>
+                                    {Array.isArray(cl.citations) && cl.citations.length > 0 ? (
+                                      <div className="text-[10px] text-[var(--text-muted)] flex flex-wrap gap-x-2 gap-y-0.5">
+                                        {cl.citations.map((cit: any, ci: number) => (
+                                          <span key={ci} className="min-w-0 [overflow-wrap:anywhere]">
+                                            • {cit.source_label} ({cit.source_locator}) · {cit.kind_category}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <div className="text-[10px] text-[var(--text-muted)]">
+                                        No supporting source citation attached.
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
 
                       {/* Relationships, Potential Conflicts & Coverage Gaps */}
                       {((Array.isArray(msg.conflicts_or_gaps) && msg.conflicts_or_gaps.length > 0) ||

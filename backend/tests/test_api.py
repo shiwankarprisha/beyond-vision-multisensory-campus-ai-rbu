@@ -1454,6 +1454,108 @@ class BeyondVisionAPITests(unittest.TestCase):
                     if created_id:
                         shutil.rmtree(YOLO_FRAMES_DIR / created_id, ignore_errors=True)
 
+    def test_13_milestone_5_4_sufficiency_and_claim_grounding(self) -> None:
+        from unittest.mock import patch
+        from app.services import cross_modal_service, text_service
+
+        self.assertEqual(self._login_demo().status_code, 200)
+        llm = text_service._get_components()["rag"].llm
+
+        try:
+            # 1) Single-modality query emits sufficient verdict, single_modality_scope note, and claim-level citations
+            r_single = self.client.post(
+                "/api/cross-modal/ask",
+                json={
+                    "question": "What does OSHA 3404 say about hearing conservation and PPE at 85 dBA?",
+                    "modalities": ["text"],
+                },
+            )
+            self.assertEqual(r_single.status_code, 200)
+            b_s = r_single.json()
+            self.assertEqual(b_s["evidence_sufficiency"]["status"], "sufficient")
+            self.assertTrue(any(c["type"] == "single_modality_scope" for c in b_s["conflicts_or_gaps"]))
+            self.assertTrue(len(b_s["evidence_claims"]) > 0)
+            self.assertTrue(all("citations" in c and "support_status" in c for c in b_s["evidence_claims"]))
+            self.assertEqual(b_s["retrieval_diagnostics"]["grounding"]["unsupported_claims"], 0)
+            self.assertEqual(b_s["retrieval_diagnostics"]["grounding"]["claim_citation_accuracy"], 1.0)
+
+            # 2) Weak-only / low-OCR retrieval refuses confident conclusion -> status == "insufficient"
+            weak_ocr = [
+                {
+                    "document_name": "Blurry_OCR_Note",
+                    "document_type": "safety_guidance",
+                    "page_number": "1",
+                    "section": "Scanned Page 1",
+                    "chunk_id": "ocr_w1",
+                    "extraction_source": "rapidocr_printed",
+                    "ocr_confidence": 0.41,
+                    "text": "General notice regarding facility hallway signage.",
+                    "score": 0.655,
+                    "score_type": "dense_bge_cosine",
+                }
+            ]
+            with patch.object(text_service, "search_chunks", return_value=weak_ocr), patch.object(
+                llm, "generate", side_effect=AssertionError("LLM must skip on insufficient weak-only evidence")
+            ):
+                r_weak = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={
+                        "question": "What fume hood face velocity is mandatory inside Biology Lab B?",
+                        "modalities": ["text"],
+                    },
+                )
+                self.assertEqual(r_weak.status_code, 200)
+                b_w = r_weak.json()
+                self.assertEqual(b_w["evidence_sufficiency"]["status"], "insufficient")
+                self.assertIn("Insufficient grounded evidence", b_w["synthesis"])
+                self.assertTrue(b_w["retrieval_diagnostics"]["token_budget"]["llm_skipped"])
+
+            # 3) Audio (cyberbullying) + Text (OSHA lab biosafety) separates distinct topics honestly
+            r_dist = self.client.post(
+                "/api/cross-modal/ask",
+                json={
+                    "question": "Compare cyberbullying reporting precautions from presentation audio with OSHA laboratory biosafety guidance.",
+                    "modalities": ["audio", "text"],
+                },
+            )
+            self.assertEqual(r_dist.status_code, 200)
+            b_d = r_dist.json()
+            self.assertTrue(any(c["type"] == "distinct_topics" for c in b_d["conflicts_or_gaps"]))
+
+            # 4) Injected unsupported LLM claim -> rejected cleanly by unsupported_claim_guard & replaced with grounded fallback
+            hallucinated_llm = "OSHA 3404 confirms Lab Room 402 CO2 spiked to 2500 ppm during nuclear centrifuge tests."
+            with patch.object(llm, "generate", return_value=hallucinated_llm):
+                r_guard = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={
+                        "question": "Compare room air quality CO2 peaks with OSHA 3404 safety guidance.",
+                        "modalities": ["sensor", "text"],
+                    },
+                )
+                self.assertEqual(r_guard.status_code, 200)
+                b_g = r_guard.json()
+                tb_g = b_g["retrieval_diagnostics"]["token_budget"]
+                gr_g = b_g["retrieval_diagnostics"]["grounding"]
+                self.assertTrue(tb_g["synthesis_fallback"])
+                self.assertEqual(tb_g["fallback_reason"], "unsupported_claim_guard")
+                self.assertTrue(len(gr_g["rejected_llm_claims"]) >= 1)
+                self.assertNotIn("2500 ppm", b_g["synthesis"])
+                self.assertEqual(gr_g["unsupported_claims"], 0)
+                self.assertEqual(gr_g["claim_citation_accuracy"], 1.0)
+
+            # 5) Direct unit verification of _verify_answer_claims on an unsupported statement without items
+            ver_unit = cross_modal_service._verify_answer_claims(
+                "Lab Room 402 reported 2500 ppm CO2 at midnight.",
+                evidence_items=[],
+                conflicts_or_gaps=[],
+            )
+            self.assertEqual(ver_unit["claims"][0]["support_status"], "unsupported")
+            self.assertEqual(ver_unit["claims"][0]["citations"], [])
+            self.assertEqual(ver_unit["metrics"]["unsupported_claims"], 1)
+            self.assertEqual(ver_unit["metrics"]["unsupported_claim_rate"], 1.0)
+        finally:
+            self.client.delete("/api/cross-modal/history")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
