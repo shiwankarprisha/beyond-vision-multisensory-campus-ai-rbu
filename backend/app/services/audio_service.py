@@ -8,6 +8,7 @@ import mimetypes
 import re
 import shutil
 import sys
+import threading
 import wave
 from pathlib import Path
 from typing import Any, Literal
@@ -19,13 +20,41 @@ from app.core.config import (
     AUDIO_PROCESSED_DIR,
     AUDIO_UPLOAD_DIR,
 )
-from app.core.state import log_activity
+from app.core.state import get_shared_minilm, log_activity
 from app.utils.file_validation import save_validated_upload
 
 if str(AUDIO_MODULE_DIR) not in sys.path:
     sys.path.insert(0, str(AUDIO_MODULE_DIR))
 
 SUPPORTED_AUDIO_EXTS = {".wav", ".mp3", ".m4a", ".flac", ".ogg", ".aac"}
+
+AUDIO_DENSE_MIN_SCORE = 0.40
+AUDIO_TFIDF_MIN_SCORE = 0.28
+_SPOKEN_FILLER_STOP = frozenset({
+    "um", "uh", "erm", "hmm", "yeah", "okay", "like", "just",
+    "know", "really", "actually", "guess", "thing", "sort", "kind",
+})
+# Generic conversational / cross-modal words excluded from lexical boosting so unrelated queries stay below cutoff
+_GENERIC_AUDIO_QUERY_STOP = frozenset({
+    "about", "audio", "campus", "check", "compare", "connect", "could",
+    "data", "discuss", "discussed", "discussion", "discussions", "does",
+    "explain", "feel", "follow", "from", "good", "have", "help", "important",
+    "information", "lecture", "lectures", "look", "make", "need", "note",
+    "notes", "people", "quality", "question", "questions", "reading",
+    "readings", "record", "recorded", "recording", "room", "safe", "safety",
+    "said", "sensor", "sensors", "should", "slide", "slides", "student",
+    "students", "talk", "tell", "text", "that", "their", "them", "then",
+    "there", "these", "they", "think", "this", "time", "using", "video",
+    "want", "were", "what", "when", "where", "which", "with", "work",
+    "working", "would",
+})
+try:
+    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS as _SK_ENGLISH_STOP
+except Exception:
+    _SK_ENGLISH_STOP = frozenset()
+_AUDIO_BOOST_STOP = frozenset(_SK_ENGLISH_STOP) | _SPOKEN_FILLER_STOP | _GENERIC_AUDIO_QUERY_STOP
+_AUDIO_SEARCH_LOCK = threading.Lock()
+_AUDIO_SEARCH_CACHE: dict[str, Any] = {}
 
 
 def _wav_duration(path: Path) -> float | None:
@@ -531,39 +560,146 @@ def export_transcript(stem: str, fmt: str = "txt") -> tuple[str, str, str]:
     return content, "text/plain", f"{stem}_transcript.txt"
 
 
-def search_audio_transcripts(query: str, top_k: int = 3) -> list[dict[str, Any]]:
-    """Search across all available audio transcripts using TF-IDF passage matching."""
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    from sklearn.metrics.pairwise import cosine_similarity
-
-    passages: list[dict[str, Any]] = []
+def _audio_transcript_signature() -> tuple[list[tuple[str, Path]], tuple[tuple[str, int], ...]]:
+    entries: list[tuple[str, Path]] = []
+    sig: list[tuple[str, int]] = []
     for rec in _discover_recordings():
         t_path = _find_transcript_path(rec["id"])
         if not t_path:
             continue
-        tr = json.loads(t_path.read_text(encoding="utf-8"))
+        try:
+            sig.append((str(t_path), t_path.stat().st_mtime_ns))
+            entries.append((rec["id"], t_path))
+        except Exception:
+            continue
+    return entries, tuple(sig)
+
+
+def _parse_audio_passages(entries: list[tuple[str, Path]]) -> list[dict[str, Any]]:
+    passages: list[dict[str, Any]] = []
+    for rec_id, t_path in entries:
+        try:
+            tr = json.loads(t_path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
         segs = tr.get("segments", [])
-        for i in range(0, len(segs), 3):
+        # Overlapping 3-segment windows (stride=2) preserve sentence boundaries around segment splits
+        for i in range(0, len(segs), 2):
             chunk = segs[i : i + 3]
             if not chunk:
                 continue
+            txt = " ".join(c.get("text", "").strip() for c in chunk).strip()
+            if not txt:
+                continue
             passages.append(
                 {
-                    "recording_id": rec["id"],
+                    "recording_id": rec_id,
                     "time": f"{_fmt_time(chunk[0]['start'])} - {_fmt_time(chunk[-1]['end'])}",
-                    "text": " ".join(c["text"] for c in chunk),
+                    "text": txt,
                 }
             )
+    return passages
 
-    if not passages:
+
+def _collect_audio_passages() -> tuple[list[dict[str, Any]], tuple[tuple[str, int], ...]]:
+    entries, sig = _audio_transcript_signature()
+    return _parse_audio_passages(entries), sig
+
+
+def search_audio_transcripts(
+    query: str,
+    top_k: int = 3,
+    min_score: float | None = None,
+) -> list[dict[str, Any]]:
+    """Search across available audio transcripts using cached MiniLM embeddings or TF-IDF fallback."""
+    if not query.strip():
+        return []
+    entries, sig = _audio_transcript_signature()
+    if not entries:
         return []
 
-    vec = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
+    # Prefer shared local SentenceTransformer all-MiniLM-L6-v2 to avoid duplicate RAM and lexical false positives
+    try:
+        import numpy as np
+
+        model = get_shared_minilm(local_files_only=True)
+        with _AUDIO_SEARCH_LOCK:
+            if _AUDIO_SEARCH_CACHE.get("sig") != sig:
+                passages = _parse_audio_passages(entries)
+                if not passages:
+                    return []
+                texts = [p["text"] for p in passages]
+                embs = model.encode(texts, normalize_embeddings=True).astype("float32")
+                _AUDIO_SEARCH_CACHE["sig"] = sig
+                _AUDIO_SEARCH_CACHE["passages"] = passages
+                _AUDIO_SEARCH_CACHE["embs"] = embs
+            cached_passages = _AUDIO_SEARCH_CACHE["passages"]
+            cached_embs = _AUDIO_SEARCH_CACHE["embs"]
+
+        if not cached_passages:
+            return []
+
+        q_vec = model.encode([query], normalize_embeddings=True).astype("float32")[0]
+        sims = np.dot(cached_embs, q_vec)
+        cutoff = AUDIO_DENSE_MIN_SCORE if min_score is None else float(min_score)
+
+        # Conservative lexical calibration only when >=2 specific domain tokens match verbatim AND base cosine >= floor
+        q_content = {
+            tok
+            for tok in re.findall(r"[a-z0-9]+", query.lower())
+            if len(tok) >= 4 and tok not in _AUDIO_BOOST_STOP
+        }
+        adjusted_scores = sims.astype("float32").copy()
+        boost_floor = max(0.31, cutoff - 0.09)
+        if cutoff >= 0.31 and len(q_content) >= 2:
+            for idx_p, p_obj in enumerate(cached_passages):
+                base_s = float(sims[idx_p])
+                if base_s >= boost_floor:
+                    p_toks = set(re.findall(r"[a-z0-9]+", p_obj["text"].lower()))
+                    if len(q_content & p_toks) >= 2:
+                        if base_s < cutoff:
+                            adjusted_scores[idx_p] = min(cutoff + 0.02, base_s + 0.09)
+                        else:
+                            adjusted_scores[idx_p] = min(1.0, base_s + 0.05)
+
+        ranked = adjusted_scores.argsort()[::-1]
+        hits: list[dict[str, Any]] = []
+        for idx in ranked:
+            sc = float(adjusted_scores[int(idx)])
+            if sc < cutoff:
+                break
+            hits.append(
+                {
+                    **cached_passages[int(idx)],
+                    "score": round(sc, 3),
+                    "score_type": "dense_minilm_cosine",
+                }
+            )
+            if len(hits) >= top_k:
+                break
+        return hits
+    except Exception:
+        pass
+
+    # Lexical TF-IDF fallback with spoken filler filtering
+    passages = _parse_audio_passages(entries)
+    if not passages:
+        return []
+    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+
+    stop_words = sorted(set(ENGLISH_STOP_WORDS) | _SPOKEN_FILLER_STOP)
+    vec = TfidfVectorizer(stop_words=stop_words, ngram_range=(1, 2))
     mat = vec.fit_transform([p["text"] for p in passages])
     sims = cosine_similarity(vec.transform([query]), mat).ravel()
+    cutoff = AUDIO_TFIDF_MIN_SCORE if min_score is None else float(min_score)
     ranked = sims.argsort()[::-1][:top_k]
     return [
-        {**passages[int(i)], "score": round(float(sims[int(i)]), 3)}
+        {
+            **passages[int(i)],
+            "score": round(float(sims[int(i)]), 3),
+            "score_type": "tfidf_cosine",
+        }
         for i in ranked
-        if sims[int(i)] > 0.02
+        if float(sims[int(i)]) >= cutoff
     ]

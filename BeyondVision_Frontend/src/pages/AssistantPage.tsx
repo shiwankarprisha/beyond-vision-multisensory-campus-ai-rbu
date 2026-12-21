@@ -3,8 +3,10 @@ import { useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Activity,
+  AlertTriangle,
   AudioLines,
   BrainCircuit,
+  CheckCircle2,
   FileText,
   Layers,
   Loader2,
@@ -37,7 +39,7 @@ const SUGGESTED_PROMPTS = [
   {
     label: "Audio + Video",
     modalities: ["audio", "video"],
-    prompt: "Connect what speakers explain in the audio recordings with the lecture and sports video analysis.",
+    prompt: "Connect MS Excel analytical interview skills from audio recordings with Python programming basics in MIT 6.0001 Lecture 1 video.",
   },
   {
     label: "Sensor + Text",
@@ -256,66 +258,372 @@ export function AssistantPage() {
                       </Badge>
                     ))}
                     {msg.latency_sec && (
-                      <span className="ml-auto text-[10px] text-[var(--text-muted)]">
+                      <span
+                        className="ml-auto text-[10px] text-[var(--text-muted)]"
+                        title={
+                          msg.retrieval_diagnostics?.stage_latency_sec
+                            ? `Retrieval: ${msg.retrieval_diagnostics.stage_latency_sec.retrieval}s · Analysis: ${msg.retrieval_diagnostics.stage_latency_sec.analysis}s · Synthesis: ${msg.retrieval_diagnostics.stage_latency_sec.synthesis}s`
+                            : undefined
+                        }
+                      >
                         {msg.latency_sec}s
                       </span>
                     )}
                   </div>
 
-                  <div className="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm">
-                    {msg.content}
-                  </div>
+                  {msg.role === "assistant" && msg.synthesis ? (
+                    <div className="space-y-3">
+                      {(msg.evidence_sufficiency || msg.retrieval_diagnostics?.token_budget) && (
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          {msg.evidence_sufficiency && (
+                            <Badge
+                              variant={
+                                msg.evidence_sufficiency.status === "sufficient"
+                                  ? "emerald"
+                                  : msg.evidence_sufficiency.status === "partial"
+                                  ? "amber"
+                                  : "rose"
+                              }
+                            >
+                              Evidence:{" "}
+                              {msg.evidence_sufficiency.status === "sufficient"
+                                ? "Direct / Sufficient"
+                                : msg.evidence_sufficiency.status === "partial"
+                                ? "Partial / Indirect"
+                                : "Insufficient"}
+                            </Badge>
+                          )}
+                          {msg.retrieval_diagnostics?.token_budget && (
+                            <Badge
+                              variant={
+                                msg.retrieval_diagnostics.token_budget.llm_skipped
+                                  ? "neutral"
+                                  : msg.retrieval_diagnostics.token_budget.synthesis_fallback
+                                  ? "amber"
+                                  : "cyan"
+                              }
+                            >
+                              {msg.retrieval_diagnostics.token_budget.llm_skipped
+                                ? "Refusal (Insufficient)"
+                                : msg.retrieval_diagnostics.token_budget.synthesis_fallback
+                                ? `Extractive Fallback${
+                                    msg.retrieval_diagnostics.token_budget.fallback_reason
+                                      ? ` · ${String(msg.retrieval_diagnostics.token_budget.fallback_reason).replace(/_/g, " ")}`
+                                      : ""
+                                  }`
+                                : "FLAN-T5 Grounded"}
+                            </Badge>
+                          )}
+                          {msg.evidence_sufficiency?.reason && (
+                            <span className="text-[var(--text-secondary)]">
+                              {msg.evidence_sufficiency.reason}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
-                  {/* Grounded Source References */}
-                  {msg.role === "assistant" && msg.sources && Object.keys(msg.sources).length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-[var(--border-glass)] grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-                      {msg.sources.audio?.length > 0 && (
-                        <div className="rounded-xl bg-cyan-500/10 border border-cyan-500/25 p-2.5">
-                          <div className="font-semibold text-cyan-300 mb-1">
-                            Audio References ({msg.sources.audio.length})
-                          </div>
-                          {msg.sources.audio.map((a: any, i: number) => (
-                            <div key={i} className="text-[var(--text-secondary)] truncate">
-                              • {a.recording_id} [{a.time}] (score {a.score})
-                            </div>
-                          ))}
+                      {(msg.evidence_sufficiency?.status === "insufficient" ||
+                        (Array.isArray(msg.evidence_items) && msg.evidence_items.length === 0)) ? (
+                        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200 flex items-start gap-2">
+                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" />
+                          <span>{msg.synthesis}</span>
+                        </div>
+                      ) : (
+                        <div className="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm font-medium text-[var(--text-primary)]">
+                          {msg.synthesis}
                         </div>
                       )}
-                      {msg.sources.video?.length > 0 && (
-                        <div className="rounded-xl bg-blue-500/10 border border-blue-500/25 p-2.5">
-                          <div className="font-semibold text-blue-300 mb-1">
-                            Video References ({msg.sources.video.length})
-                          </div>
-                          {msg.sources.video.map((v: any, i: number) => (
-                            <div key={i} className="text-[var(--text-secondary)] truncate">
-                              • {v.title} [{v.time_range}]
-                            </div>
-                          ))}
+
+                      {/* Grounded Evidence Grouped by Modality with Observed vs Model Prediction Labels */}
+                      {Array.isArray(msg.evidence_items) && msg.evidence_items.length > 0 && (
+                        <div className="pt-2.5 border-t border-[var(--border-glass)] grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-[11px]">
+                          {(["audio", "video", "text", "sensor"] as const).map((modKey) => {
+                            const modItems = msg.evidence_items.filter(
+                              (it: any) => it.modality === modKey
+                            );
+                            if (!modItems.length) return null;
+                            const styleMap: Record<string, { box: string; title: string; label: string }> = {
+                              audio: {
+                                box: "bg-cyan-500/10 border-cyan-500/25",
+                                title: "text-cyan-300",
+                                label: "Audio Evidence",
+                              },
+                              video: {
+                                box: "bg-blue-500/10 border-blue-500/25",
+                                title: "text-blue-300",
+                                label: "Video & YOLO Evidence",
+                              },
+                              text: {
+                                box: "bg-violet-500/10 border-violet-500/25",
+                                title: "text-violet-300",
+                                label: "Text Document Guidance",
+                              },
+                              sensor: {
+                                box: "bg-emerald-500/10 border-emerald-500/25",
+                                title: "text-emerald-300",
+                                label: "Sensor / IoT Evidence",
+                              },
+                            };
+                            const st = styleMap[modKey];
+                            const kindBadge = (kind: string) => {
+                              if (kind === "recorded_measurement" || kind === "dataset_statistic") {
+                                return { label: "Observed Data", variant: "emerald" as const };
+                              }
+                              if (kind === "yolo_detection" || kind === "model_prediction") {
+                                return { label: "Model Prediction", variant: "amber" as const };
+                              }
+                              if (kind === "ocr_document_chunk") {
+                                return { label: "Document Guidance (OCR)", variant: "purple" as const };
+                              }
+                              if (kind === "document_chunk") {
+                                return { label: "Document Guidance", variant: "purple" as const };
+                              }
+                              return { label: "Transcript Excerpt", variant: "cyan" as const };
+                            };
+                            return (
+                              <div key={modKey} className={`rounded-xl border p-2.5 space-y-2 min-w-0 ${st.box}`}>
+                                <div className={`font-semibold ${st.title}`}>
+                                  {st.label} ({modItems.length})
+                                </div>
+                                {modItems.map((it: any, idx: number) => {
+                                  const kb = kindBadge(it.evidence_kind);
+                                  return (
+                                    <div
+                                      key={idx}
+                                      className="rounded-lg bg-black/20 p-2 space-y-1 text-[var(--text-secondary)] min-w-0"
+                                    >
+                                      <div className="flex flex-wrap items-center justify-between gap-1">
+                                        <span className="font-semibold text-[var(--text-primary)] truncate min-w-0 max-w-full">
+                                          {it.source_label} ({it.source_locator})
+                                        </span>
+                                        <Badge variant={kb.variant}>{kb.label}</Badge>
+                                      </div>
+                                      <div className="line-clamp-3 text-[11px] leading-snug">
+                                        {it.excerpt}
+                                      </div>
+                                      {it.evidence_kind === "yolo_detection" && it.metadata && (
+                                        <div className="text-[10px] text-amber-200">
+                                          Frames: {it.metadata.frames_sampled ?? 0} · Detections:{" "}
+                                          {it.metadata.total_detections ?? 0} ·{" "}
+                                          {it.metadata.origin === "test_fixture"
+                                            ? "Test fixture"
+                                            : "Stored YOLO analysis"}
+                                        </div>
+                                      )}
+                                      <div className="text-[10px] text-[var(--text-muted)] flex flex-wrap items-center gap-2">
+                                        <span>
+                                          {it.score_type}: {it.score}
+                                        </span>
+                                        {it.support_strength && (
+                                          <span className="uppercase font-semibold">
+                                            · {it.support_strength} support
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
-                      {msg.sources.text?.length > 0 && (
-                        <div className="rounded-xl bg-violet-500/10 border border-violet-500/25 p-2.5">
-                          <div className="font-semibold text-violet-300 mb-1">
-                            Text References ({msg.sources.text.length})
+
+                      {/* Claim-Level Grounding & Citations */}
+                      {Array.isArray(msg.evidence_claims) &&
+                        msg.evidence_claims.length > 0 &&
+                        Array.isArray(msg.evidence_claims[0]?.citations) && (
+                          <div className="rounded-xl border border-[var(--border-glass)] bg-black/20 p-2.5 text-[11px] space-y-2 min-w-0">
+                            <div className="font-semibold text-[var(--text-primary)] flex flex-wrap items-center justify-between gap-2">
+                              <span>Claim-Level Grounding &amp; Citations ({msg.evidence_claims.length})</span>
+                              {(() => {
+                                const counts = msg.evidence_claims.reduce(
+                                  (acc: { supported: number; partial: number; unsupported: number; insufficient: number }, cl: any) => {
+                                    const st = String(cl?.support_status || "partially_supported");
+                                    if (st === "supported") acc.supported += 1;
+                                    else if (st === "partially_supported") acc.partial += 1;
+                                    else if (st === "unsupported") acc.unsupported += 1;
+                                    else acc.insufficient += 1;
+                                    return acc;
+                                  },
+                                  { supported: 0, partial: 0, unsupported: 0, insufficient: 0 }
+                                );
+                                return (
+                                  <span className="text-[10px] text-[var(--text-muted)] font-normal">
+                                    Supported: {counts.supported} · Partial: {counts.partial} · Unsupported:{" "}
+                                    {counts.unsupported}
+                                    {counts.insufficient > 0 ? ` · Insufficient: ${counts.insufficient}` : ""}
+                                  </span>
+                                );
+                              })()}
+                            </div>
+                            <div className="space-y-1.5">
+                              {msg.evidence_claims.map((cl: any, idx: number) => {
+                                const st = String(cl.support_status || "partially_supported");
+                                const badgeVariant =
+                                  st === "supported"
+                                    ? ("emerald" as const)
+                                    : st === "partially_supported"
+                                    ? ("amber" as const)
+                                    : st === "unsupported"
+                                    ? ("rose" as const)
+                                    : ("neutral" as const);
+                                const badgeLabel =
+                                  st === "supported"
+                                    ? "Supported"
+                                    : st === "partially_supported"
+                                    ? "Partially supported"
+                                    : st === "unsupported"
+                                    ? "Unsupported"
+                                    : "Insufficient evidence";
+                                return (
+                                  <div
+                                    key={idx}
+                                    className="rounded-lg border border-[var(--border-glass)] bg-white/5 p-2 space-y-1 min-w-0"
+                                  >
+                                    <div className="flex flex-wrap items-start justify-between gap-1.5">
+                                      <span className="text-[var(--text-primary)] leading-snug flex-1 min-w-0 break-words">
+                                        {cl.claim}
+                                      </span>
+                                      <Badge variant={badgeVariant}>{badgeLabel}</Badge>
+                                    </div>
+                                    {Array.isArray(cl.citations) && cl.citations.length > 0 ? (
+                                      <div className="text-[10px] text-[var(--text-muted)] flex flex-wrap gap-x-2 gap-y-0.5">
+                                        {cl.citations.map((cit: any, ci: number) => (
+                                          <span key={ci} className="min-w-0 [overflow-wrap:anywhere]">
+                                            • {cit.source_label} ({cit.source_locator}) · {cit.kind_category}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <div className="text-[10px] text-[var(--text-muted)]">
+                                        No supporting source citation attached.
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
-                          {msg.sources.text.map((t: any, i: number) => (
-                            <div key={i} className="text-[var(--text-secondary)] truncate">
-                              • {t.document_name} (p. {t.page_number})
+                        )}
+
+                      {/* Relationships, Potential Conflicts & Coverage Gaps */}
+                      {((Array.isArray(msg.conflicts_or_gaps) && msg.conflicts_or_gaps.length > 0) ||
+                        (Array.isArray(msg.coverage_notes) && msg.coverage_notes.length > 0) ||
+                        (msg.modality_availability && Object.keys(msg.modality_availability).length > 0)) && (
+                        <div className="rounded-xl border border-[var(--border-glass)] bg-black/20 p-2.5 text-[11px] space-y-1.5">
+                          <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-cyan-400" />
+                            <span>Cross-Source Relationships, Conflicts &amp; Scope Notes</span>
+                          </div>
+                          {msg.modality_availability && Object.keys(msg.modality_availability).length > 0 && (
+                            <div className="space-y-1.5 pb-1">
+                              <div className="flex flex-wrap gap-1.5">
+                                {Object.entries(msg.modality_availability).map(([modName, info]: [string, any]) => {
+                                  const rawSt = String(info?.status || "unknown");
+                                  const statusLabel =
+                                    rawSt === "matched"
+                                      ? `matched (${info?.count ?? 0})`
+                                      : rawSt === "not_relevant"
+                                      ? "not relevant to query"
+                                      : rawSt === "below_threshold"
+                                      ? "below relevance threshold"
+                                      : rawSt === "unavailable"
+                                      ? "unavailable"
+                                      : rawSt.replace(/_/g, " ");
+                                  return (
+                                    <span
+                                      key={modName}
+                                      className="rounded-full border border-[var(--border-glass)] bg-white/5 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
+                                    >
+                                      <span className="uppercase font-semibold">{modName}</span>: {statusLabel}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                              {msg.modality_availability?.video?.stored_yolo_count === 0 && (
+                                <div className="text-[10px] text-[var(--text-muted)]">
+                                  Stored YOLO detections: none yet (run Video Intelligence on an image or video clip to include visual detections).
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          {(msg.conflicts_or_gaps || []).map((cg: any, i: number) => (
+                            <div
+                              key={i}
+                              className={`flex items-start gap-1.5 ${
+                                cg.severity === "warning" ? "text-amber-200" : "text-[var(--text-secondary)]"
+                              }`}
+                            >
+                              {cg.severity === "warning" && (
+                                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-300" />
+                              )}
+                              <span>
+                                <strong className="uppercase">{cg.type.replace("_", " ")}:</strong> {cg.summary}
+                              </span>
                             </div>
                           ))}
-                        </div>
-                      )}
-                      {msg.sources.sensor?.summary_findings?.length > 0 && (
-                        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-2.5">
-                          <div className="font-semibold text-emerald-300 mb-1">
-                            Sensor Dataset Evidence
-                          </div>
-                          <div className="text-[var(--text-secondary)] truncate">
-                            • {msg.sources.sensor.summary_findings[0]}
-                          </div>
                         </div>
                       )}
                     </div>
+                  ) : (
+                    <>
+                      <div className="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm">
+                        {msg.content}
+                      </div>
+
+                      {/* Legacy Source References Fallback */}
+                      {msg.role === "assistant" && msg.sources && Object.keys(msg.sources).length > 0 && (
+                        <div className="mt-3 pt-3 border-t border-[var(--border-glass)] grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+                          {msg.sources.audio?.length > 0 && (
+                            <div className="rounded-xl bg-cyan-500/10 border border-cyan-500/25 p-2.5">
+                              <div className="font-semibold text-cyan-300 mb-1">
+                                Audio References ({msg.sources.audio.length})
+                              </div>
+                              {msg.sources.audio.map((a: any, i: number) => (
+                                <div key={i} className="text-[var(--text-secondary)] truncate">
+                                  • {a.recording_id} [{a.time}] (score {a.score})
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {msg.sources.video?.length > 0 && (
+                            <div className="rounded-xl bg-blue-500/10 border border-blue-500/25 p-2.5">
+                              <div className="font-semibold text-blue-300 mb-1">
+                                Video References ({msg.sources.video.length})
+                              </div>
+                              {msg.sources.video.map((v: any, i: number) => (
+                                <div key={i} className="text-[var(--text-secondary)] truncate">
+                                  • {v.title} [{v.time_range}]
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {msg.sources.text?.length > 0 && (
+                            <div className="rounded-xl bg-violet-500/10 border border-violet-500/25 p-2.5">
+                              <div className="font-semibold text-violet-300 mb-1">
+                                Text References ({msg.sources.text.length})
+                              </div>
+                              {msg.sources.text.map((t: any, i: number) => (
+                                <div key={i} className="text-[var(--text-secondary)] truncate">
+                                  • {t.document_name} (p. {t.page_number})
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {msg.sources.sensor?.summary_findings?.length > 0 && (
+                            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-2.5">
+                              <div className="font-semibold text-emerald-300 mb-1">
+                                Sensor Dataset Evidence
+                              </div>
+                              <div className="text-[var(--text-secondary)] truncate">
+                                • {msg.sources.sensor.summary_findings[0]}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </motion.div>

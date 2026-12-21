@@ -959,6 +959,730 @@ class BeyondVisionAPITests(unittest.TestCase):
         finally:
             heavy_inference_limiter.reset()
 
+    def test_10_milestone_5_1_normalized_evidence_retrieval(self) -> None:
+        from unittest.mock import patch
+        from app.services import audio_service, cross_modal_service, sensor_service, text_service, video_service
+
+        required_fields = {
+            "modality",
+            "evidence_kind",
+            "source_label",
+            "source_locator",
+            "score",
+            "score_type",
+            "excerpt",
+            "metadata",
+        }
+
+        # 1) Relevant vs irrelevant Audio retrieval
+        aud_rel = audio_service.search_audio_transcripts("cyber bullying reporting precautions presentation", top_k=3)
+        self.assertTrue(len(aud_rel) > 0)
+        self.assertEqual(aud_rel[0]["recording_id"], "Presentation_Audio")
+        self.assertIn("score_type", aud_rel[0])
+        self.assertEqual(audio_service.search_audio_transcripts("bake chocolate souffle in convection oven", top_k=3), [])
+
+        # 2) Relevant vs irrelevant Video lecture retrieval
+        vid_rel = video_service.retrieve_lecture_chunks("while loop branching MIT lecture 2", k=3)
+        self.assertTrue(len(vid_rel) > 0)
+        self.assertEqual(vid_rel[0]["lecture"], "Lecture_02")
+        self.assertIn("score_type", vid_rel[0])
+        self.assertEqual(video_service.retrieve_lecture_chunks("coach athlete concussion safety helmet", k=3), [])
+        self.assertEqual(video_service.retrieve_lecture_chunks("bake chocolate souffle in convection oven", k=3), [])
+
+        # 3) Read-only YOLO analysis retrieval (isolated sample fixture)
+        sample_analyses = [
+            {
+                "analysis_id": "yolo_demo_p5",
+                "source": "Football_clip.mp4",
+                "created_at": "2026-12-20T12:00:00Z",
+                "summary": "Detected 3 object(s) across 4 sampled frames in Football_clip.mp4.",
+                "class_counts": {"person": 2, "sports_ball": 1},
+                "total_detections": 3,
+                "enhancement_summary": {"frames_total": 4, "frames_enhanced": 1, "severe_blur_frames": 0},
+                "frames": [
+                    {"frame_index": 0, "timestamp": "00:00.0", "detections": [{"label": "person"}]},
+                    {"frame_index": 1, "timestamp": "00:02.0", "detections": [{"label": "sports_ball"}]},
+                ],
+            }
+        ]
+        with patch.object(video_service, "get_video_analyses", return_value=sample_analyses):
+            yolo_rel = video_service.search_yolo_analyses("How many person and sports ball detections in football video?", top_k=3)
+            self.assertEqual(len(yolo_rel), 1)
+            self.assertEqual(yolo_rel[0]["analysis_id"], "yolo_demo_p5")
+            self.assertEqual(yolo_rel[0]["score_type"], "yolo_metadata_match")
+            self.assertEqual(video_service.search_yolo_analyses("bake chocolate souffle in oven", top_k=3), [])
+
+            # Combined Video + Sensor + Audio + Text cross-modal retrieval check
+            ev_bundle = cross_modal_service.retrieve_cross_modal_evidence(
+                "Compare sports ball football video detections with concussion safety guidance and CO2 occupancy.",
+                modalities=["audio", "video", "text", "sensor"],
+            )
+            self.assertEqual(len(ev_bundle["by_modality"]["audio"]), 0)
+            self.assertEqual(ev_bundle["retrieval_diagnostics"]["audio"]["status"], "below_threshold")
+            self.assertTrue(any(it["evidence_kind"] == "yolo_detection" for it in ev_bundle["by_modality"]["video"]))
+            self.assertTrue(any(it["evidence_kind"] == "document_chunk" for it in ev_bundle["by_modality"]["text"]))
+            self.assertTrue(any(it["evidence_kind"] == "dataset_statistic" for it in ev_bundle["by_modality"]["sensor"]))
+            self.assertTrue(any(it["evidence_kind"] == "recorded_measurement" for it in ev_bundle["by_modality"]["sensor"]))
+
+            for it in ev_bundle["evidence_items"]:
+                self.assertTrue(required_fields.issubset(it.keys()))
+
+        # 4) Sensor filtering rejects unrelated query & preserves prediction vs measurement kinds
+        sen_irrel = cross_modal_service.retrieve_cross_modal_evidence(
+            "What is a while loop in MIT lecture 2?",
+            modalities=["sensor"],
+        )
+        self.assertEqual(sen_irrel["by_modality"]["sensor"], [])
+        self.assertEqual(sen_irrel["retrieval_diagnostics"]["sensor"]["status"], "not_relevant")
+
+        sen_pred = cross_modal_service.retrieve_cross_modal_evidence(
+            "What is the Random Forest occupancy prediction model accuracy and peak CO2?",
+            modalities=["sensor"],
+        )
+        kinds_sen = {it["evidence_kind"] for it in sen_pred["by_modality"]["sensor"]}
+        self.assertIn("model_prediction", kinds_sen)
+        self.assertIn("recorded_measurement", kinds_sen)
+
+        # 5) Text OCR chunk provenance preserved cleanly + ask_cross_modal skips FLAN-T5 single-doc Q&A
+        mock_ocr_chunk = [
+            {
+                "document_name": "Scanned Lab Note",
+                "document_type": "safety_guidance",
+                "page_number": "2",
+                "section": "Page 2",
+                "topic": "Reviewed OCR / Uploaded document",
+                "chunk_id": "scan_p2_001",
+                "extraction_source": "rapidocr_printed",
+                "ocr_confidence": 0.91,
+                "excerpt": "Flush emergency eyewash stations weekly for 15 minutes.",
+                "text": "Flush emergency eyewash stations weekly for 15 minutes.",
+                "score": 0.84,
+                "score_type": "dense_bge_cosine",
+            }
+        ]
+        with patch.object(text_service, "search_chunks", return_value=mock_ocr_chunk), patch.object(
+            text_service, "ask_documents", side_effect=AssertionError("ask_documents should not run inside retrieval!")
+        ):
+            ocr_ret = cross_modal_service.retrieve_cross_modal_evidence("eyewash flushing interval", modalities=["text"])
+            self.assertEqual(ocr_ret["by_modality"]["text"][0]["evidence_kind"], "ocr_document_chunk")
+            self.assertEqual(ocr_ret["by_modality"]["text"][0]["metadata"]["ocr_confidence"], 0.91)
+            self.assertEqual(ocr_ret["by_modality"]["text"][0]["source_locator"], "p. 2 · Page 2")
+
+        # 6) Missing / unavailable modality fallback diagnostics & global /api/search compatibility
+        with patch.object(audio_service, "search_audio_transcripts", side_effect=RuntimeError("audio store locked")), patch.object(
+            sensor_service, "get_cross_modal_evidence", return_value={"available": False, "error": "missing model", "summary_findings": []}
+        ):
+            unavail = cross_modal_service.retrieve_cross_modal_evidence("OSHA PPE guidance", modalities=["audio", "sensor", "text"])
+            self.assertEqual(unavail["retrieval_diagnostics"]["audio"]["status"], "unavailable")
+            self.assertEqual(unavail["retrieval_diagnostics"]["sensor"]["status"], "unavailable")
+            self.assertTrue(len(unavail["by_modality"]["text"]) > 0)
+            self.assertTrue(any("Audio unavailable" in n for n in unavail["unavailable_notes"]))
+            self.assertTrue(any("Sensor data unavailable" in n for n in unavail["unavailable_notes"]))
+
+        self.assertEqual(self._login_demo().status_code, 200)
+        gsearch = self.client.get("/api/search", params={"q": "concussion"})
+        self.assertEqual(gsearch.status_code, 200)
+        self.assertTrue(len(gsearch.json()["text"]) > 0)
+        cm_resp = self.client.post(
+            "/api/cross-modal/ask",
+            json={"question": "Compare room CO2 levels with OSHA laboratory safety guidance.", "modalities": ["sensor", "text"]},
+        )
+        self.assertEqual(cm_resp.status_code, 200)
+        cm_body = cm_resp.json()
+        self.assertIn("evidence_items", cm_body)
+        self.assertIn("retrieval_diagnostics", cm_body)
+        self.assertIn("synthesis", cm_body)
+        self.assertIn("supporting_sources", cm_body)
+        self.assertIn("conflicts_or_gaps", cm_body)
+        self.assertIn("not synchronized", cm_body["content"])
+        self.client.delete("/api/cross-modal/history")
+
+    def test_11_milestone_5_2_two_stage_synthesis_and_conflicts(self) -> None:
+        from unittest.mock import patch
+        from app.core.state import get_shared_minilm
+        from app.services import audio_service, cross_modal_service, text_service, video_service
+
+        self.assertEqual(self._login_demo().status_code, 200)
+
+        # 1) Shared MiniLM singleton across Audio and Video
+        m_shared = get_shared_minilm(local_files_only=True)
+        audio_service.search_audio_transcripts("warmup query", top_k=1)
+        video_service.retrieve_lecture_chunks("while loop", k=1)
+        self.assertIs(video_service._LECTURE_INDEX_CACHE.get("model"), m_shared)
+
+        # 2) Sensor + Text synthesis (natural phrasing + 512-token compliance + label provenance)
+        r_st = self.client.post(
+            "/api/cross-modal/ask",
+            json={
+                "question": "How does indoor air quality CO2 peak data compare with OSHA laboratory safety guidance?",
+                "modalities": ["sensor", "text"],
+            },
+        )
+        self.assertEqual(r_st.status_code, 200)
+        b_st = r_st.json()
+        self.assertTrue(len(b_st["synthesis"]) > 10)
+        tb = b_st["retrieval_diagnostics"]["token_budget"]
+        self.assertTrue(tb["within_budget"])
+        self.assertLessEqual(tb["prompt_tokens"], 512)
+        self.assertEqual(set(tb["active_modalities"]), {"text", "sensor"})
+        cats = {s["kind_category"] for s in b_st["supporting_sources"]}
+        self.assertIn("Observed Data", cats)
+        self.assertIn("Document Guidance", cats)
+        self.assertTrue(any(c["type"] == "supporting" for c in b_st["conflicts_or_gaps"]))
+        self.assertTrue(any(c["type"] == "scope_difference" for c in b_st["conflicts_or_gaps"]))
+
+        # Every cited source must map strictly to a retrieved EvidenceItem
+        ev_locs = {(it["source_label"], it["source_locator"]) for it in b_st["evidence_items"]}
+        for sup in b_st["supporting_sources"]:
+            self.assertIn((sup["source_label"], sup["source_locator"]), ev_locs)
+
+        # 3) Video (YOLO 0 persons) + Sensor occupancy -> cautious potential_conflict with unsynchronized caveat
+        empty_yolo = [
+            {
+                "analysis_id": "yolo_p5_empty",
+                "source": "EmptyRoom_demo.mp4",
+                "created_at": "2026-12-20T15:00:00Z",
+                "summary": "Detected 0 object(s) across 2 sampled frames in EmptyRoom_demo.mp4.",
+                "class_counts": {},
+                "total_detections": 0,
+                "enhancement_summary": {"frames_total": 2, "frames_enhanced": 0, "severe_blur_frames": 0},
+                "frames": [{"frame_index": 0, "timestamp": "00:00.0", "detections": []}],
+            }
+        ]
+        with patch.object(video_service, "get_video_analyses", return_value=empty_yolo):
+            r_vs = self.client.post(
+                "/api/cross-modal/ask",
+                json={
+                    "question": "Check video person detections versus sensor room occupancy readings.",
+                    "modalities": ["video", "sensor"],
+                },
+            )
+            self.assertEqual(r_vs.status_code, 200)
+            b_vs = r_vs.json()
+            self.assertTrue(any(c["type"] == "potential_conflict" for c in b_vs["conflicts_or_gaps"]))
+            conflict_txt = " ".join(c["summary"] for c in b_vs["conflicts_or_gaps"] if c["type"] == "potential_conflict")
+            self.assertIn("unsynchronized", conflict_txt.lower())
+            self.assertIn("Model Prediction", {s["kind_category"] for s in b_vs["supporting_sources"]})
+
+        # 4) All-4 modalities token-budget check (never drops downstream Sensor/Text)
+        r_4 = self.client.post(
+            "/api/cross-modal/ask",
+            json={
+                "question": "Connect Excel analytical skills interview audio, Python while loops video lectures, lecture slides, and indoor CO2 sensor peaks.",
+                "modalities": ["audio", "video", "text", "sensor"],
+            },
+        )
+        self.assertEqual(r_4.status_code, 200)
+        b_4 = r_4.json()
+        tb_4 = b_4["retrieval_diagnostics"]["token_budget"]
+        self.assertTrue(tb_4["within_budget"])
+        self.assertLessEqual(tb_4["prompt_tokens"], 512)
+        self.assertEqual(set(tb_4["active_modalities"]), {"audio", "video", "text", "sensor"})
+        for m in ("audio", "video", "text", "sensor"):
+            self.assertGreater(tb_4["per_modality_tokens"][m], 0)
+
+        # 5) Unanswerable query -> skips LLM and returns insufficient-evidence message
+        with patch.object(text_service._get_components()["rag"].llm, "generate", side_effect=AssertionError("LLM should skip on empty evidence")):
+            r_un = self.client.post(
+                "/api/cross-modal/ask",
+                json={"question": "bake chocolate souffle on mars", "modalities": ["audio", "video", "text", "sensor"]},
+            )
+            self.assertEqual(r_un.status_code, 200)
+            b_un = r_un.json()
+            self.assertEqual(b_un["evidence_items"], [])
+            self.assertIn("Insufficient grounded evidence", b_un["synthesis"])
+            self.assertTrue(b_un["retrieval_diagnostics"]["token_budget"]["llm_skipped"])
+
+        self.client.delete("/api/cross-modal/history")
+
+    def test_11b_milestone_5_2_quality_stabilization_regressions(self) -> None:
+        from unittest.mock import patch
+        from app.services import audio_service, cross_modal_service, text_service
+
+        # 1) Tightened Audio lexical bonus rejects generic-word false positives while keeping relevant multi-clause hits
+        self.assertEqual(
+            audio_service.search_audio_transcripts(
+                "What safety precautions should campus students follow when people work in a chemical laboratory?",
+                top_k=3,
+            ),
+            [],
+        )
+        self.assertEqual(
+            audio_service.search_audio_transcripts(
+                "What should people tell students when they talk about good work time?",
+                top_k=3,
+            ),
+            [],
+        )
+        self.assertEqual(
+            audio_service.search_audio_transcripts(
+                "Compare room ventilation air quality and people count from indoor sensors.",
+                top_k=3,
+            ),
+            [],
+        )
+        rel_multi = audio_service.search_audio_transcripts(
+            "Connect MIT 6.0001 variables lecture video, lecture slides, MS Excel interview skills audio, and indoor CO2 air quality readings.",
+            top_k=3,
+        )
+        self.assertTrue(len(rel_multi) > 0)
+        self.assertEqual(rel_multi[0]["recording_id"], "Interview_Audio")
+
+        # 2) Poor FLAN-T5 outputs trigger readable deterministic fallback with intact citations & labels
+        self.assertEqual(
+            cross_modal_service._detect_generation_defect(
+                "Notes: - Document note (OSHA): Workers must wear goggles.",
+                cross_modal_service._strip_prompt_echoes("Notes: - Document note (OSHA): Workers must wear goggles. - Sensor note (CSV): peak 1270 ppm."),
+            ),
+            "prompt_echo",
+        )
+        self.assertEqual(
+            cross_modal_service._detect_generation_defect(
+                "BRANCHING, ITERATION, STRING MANIPULATION, GUESS AND CHECK.",
+                "BRANCHING, ITERATION, STRING MANIPULATION, GUESS AND CHECK.",
+            ),
+            "uppercase_slide_noise",
+        )
+        self.assertEqual(
+            cross_modal_service._detect_generation_defect(
+                "Repeat phrase here repeat phrase here repeat phrase here.",
+                "Repeat phrase here repeat phrase here repeat phrase here.",
+            ),
+            "repeated_phrase",
+        )
+        self.assertEqual(
+            cross_modal_service._detect_generation_defect(
+                "Cyberbullying will not stop until bullying does not. is actually the bullies.",
+                "Cyberbullying will not stop until bullying does not. is actually the bullies.",
+            ),
+            "fragmented_or_incomplete",
+        )
+        self.assertEqual(
+            cross_modal_service._detect_generation_defect(
+                "OSHA standard requires hearing PPE above 85 dBA. In addition, when workers.",
+                "OSHA standard requires hearing PPE above 85 dBA. In addition, when workers.",
+            ),
+            "fragmented_or_incomplete",
+        )
+
+        # End-to-end API fallback verification: broken LLM output -> readable fallback + full citation traceability
+        self.assertEqual(self._login_demo().status_code, 200)
+        llm = text_service._get_components()["rag"].llm
+        try:
+            broken_gen = (
+                'Notes: - Document note (OSHA 3404): "Assure healthful working conditions and healt - '
+                'Sensor note (Occupancy_Estimation.csv): CO2 peak.'
+            )
+            with patch.object(llm, "generate", return_value=broken_gen):
+                r_fb = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={
+                        "question": "Compare room air quality CO2 peaks from the sensor logs with OSHA 3404 laboratory safety guidance.",
+                        "modalities": ["sensor", "text"],
+                    },
+                )
+                self.assertEqual(r_fb.status_code, 200)
+                b_fb = r_fb.json()
+                tb_fb = b_fb["retrieval_diagnostics"]["token_budget"]
+                self.assertTrue(tb_fb["synthesis_fallback"])
+                self.assertIsNotNone(tb_fb["fallback_reason"])
+                self.assertIn("Sensor (observed data, Occupancy_Estimation.csv", b_fb["synthesis"])
+                self.assertIn("Text (document guidance, OSHA 3404 Laboratory Safety Guidance", b_fb["synthesis"])
+                self.assertNotIn("- Sensor note", b_fb["synthesis"])
+                ev_locs = {(it["source_label"], it["source_locator"]) for it in b_fb["evidence_items"]}
+                self.assertTrue(len(b_fb["supporting_sources"]) > 0)
+                for sup in b_fb["supporting_sources"]:
+                    self.assertIn((sup["source_label"], sup["source_locator"]), ev_locs)
+
+            # Good multi-source LLM output is preserved with relation note and provenance
+            coherent_gen = (
+                "OSHA 3404 Laboratory Safety Guidance outlines workplace chemical and air-quality practices, "
+                "while Occupancy_Estimation.csv records historical CO2 levels peaking at 1270.0 ppm."
+            )
+            with patch.object(llm, "generate", return_value=coherent_gen):
+                r_ok = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={
+                        "question": "Compare room air quality CO2 peaks from the sensor logs with OSHA 3404 laboratory safety guidance.",
+                        "modalities": ["sensor", "text"],
+                    },
+                )
+                self.assertEqual(r_ok.status_code, 200)
+                b_ok = r_ok.json()
+                self.assertFalse(b_ok["retrieval_diagnostics"]["token_budget"]["synthesis_fallback"])
+                self.assertIn("Occupancy_Estimation.csv records historical CO2 levels", b_ok["synthesis"])
+                self.assertIn("OSHA 3404", b_ok["synthesis"])
+        finally:
+            self.client.delete("/api/cross-modal/history")
+
+    def test_12_milestone_5_3_real_evidence_and_sensor_precision(self) -> None:
+        import importlib.util
+        import shutil
+        from unittest.mock import patch
+        from app.core.config import VIDEO_MODULE_DIR, YOLO_FRAMES_DIR
+        from app.core.state import _LOCK, VIDEO_ANALYSES_FILE, _write_json, get_video_analyses
+        from app.services import audio_service, cross_modal_service, video_service
+
+        # 1) Misleading keyword overlap must NOT pull Sensor or Audio evidence on unrelated queries
+        for misleading_q in (
+            "What safety precautions prevent noise-induced hearing loss in a chemistry lab?",
+            "How did people in the presentation sound while discussing random forest algorithms in a room?",
+            "What noise precautions apply inside a chemistry lab when people discuss blurry microscope slide frames and random forest trees?",
+            "Compare microscope slide blurry image frames in a classroom lab.",
+        ):
+            res_sen = cross_modal_service.retrieve_cross_modal_evidence(misleading_q, modalities=["sensor"])
+            self.assertEqual(res_sen["by_modality"]["sensor"], [], f"False Sensor match on: {misleading_q}")
+            self.assertEqual(res_sen["retrieval_diagnostics"]["sensor"]["status"], "not_relevant")
+
+        # 2) Genuine Sensor queries match occupancy, temperature, CO2 (+slope), light, sound, and RF prediction accurately
+        s_sound = cross_modal_service.retrieve_cross_modal_evidence(
+            "Compare room ambient sound levels and lighting brightness with occupancy logs.",
+            modalities=["sensor"],
+        )
+        sound_items = s_sound["by_modality"]["sensor"]
+        self.assertTrue(any("mean light" in it["excerpt"] and "mean sound" in it["excerpt"] for it in sound_items))
+        self.assertTrue(any("High Ambient Sound" in it["excerpt"] for it in sound_items))
+        # Verify full HH:MM:SS timestamp preserved in recorded_measurement source_locator
+        peak_sound = next(it for it in sound_items if it["evidence_kind"] == "recorded_measurement")
+        self.assertRegex(peak_sound["source_locator"], r"^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$")
+
+        s_slope = cross_modal_service.retrieve_cross_modal_evidence(
+            "Were there rapid CO2 slope spikes in the room sensor dataset?",
+            modalities=["sensor"],
+        )
+        self.assertTrue(any("Rapid CO2 Rise" in it["excerpt"] for it in s_slope["by_modality"]["sensor"]))
+
+        s_temp = cross_modal_service.retrieve_cross_modal_evidence(
+            "Check indoor room temperature readings.",
+            modalities=["sensor"],
+        )
+        self.assertTrue(any("temperature mean" in it["excerpt"] for it in s_temp["by_modality"]["sensor"]))
+        self.assertFalse(any("mean sound" in it["excerpt"] for it in s_temp["by_modality"]["sensor"]))
+
+        # 3) Empty video_analyses.json explicitly surfaces stored_yolo_count == 0 without fabricating detections
+        with patch.object(video_service, "get_video_analyses", return_value=[]):
+            v_empty = cross_modal_service.retrieve_cross_modal_evidence(
+                "How many person detections appeared in YOLO bounding boxes?",
+                modalities=["video"],
+            )
+            self.assertEqual(v_empty["by_modality"]["video"], [])
+            self.assertEqual(v_empty["retrieval_diagnostics"]["video"]["stored_yolo_count"], 0)
+            self.assertEqual(v_empty["retrieval_diagnostics"]["video"]["status"], "unavailable")
+            self.assertTrue(any("video_analyses.json is empty" in n for n in v_empty["unavailable_notes"]))
+
+        # 4) YOLO retrieval preserves confidence stats, frame refs, origin & rejects misleading visual noise
+        stored_sample = [
+            {
+                "analysis_id": "yolo_realshape1",
+                "source": "dataset/test/football_match.jpg",
+                "summary": "YOLOv11n on football_match.jpg: 3 detection(s).",
+                "class_counts": {"person": 2, "sports_ball": 1},
+                "total_detections": 3,
+                "enhancement_summary": {"frames_total": 1, "frames_enhanced": 1, "severe_blur_frames": 0},
+                "frames": [
+                    {
+                        "frame_index": 0,
+                        "timestamp": "football_match.jpg",
+                        "annotated_url": "/media/yolo_frames/yolo_realshape1/frame_000.jpg",
+                        "detections": [
+                            {"label": "person", "confidence": 0.91},
+                            {"label": "person", "confidence": 0.79},
+                            {"label": "sports_ball", "confidence": 0.84},
+                        ],
+                    }
+                ],
+            }
+        ]
+        with patch.object(video_service, "get_video_analyses", return_value=stored_sample):
+            # Misleading visual words with zero label/source match must NOT hit
+            self.assertEqual(
+                video_service.search_yolo_analyses("Check blurry campus microscopy slide frames", top_k=3),
+                [],
+            )
+            hits_y = video_service.search_yolo_analyses("How many people and sports balls were detected?", top_k=3)
+            self.assertEqual(len(hits_y), 1)
+            self.assertEqual(hits_y[0]["origin"], "stored_yolo_analysis")
+            self.assertIsNone(hits_y[0]["created_at"])  # Never fabricates created_at when absent
+            self.assertEqual(hits_y[0]["class_confidences"]["person"]["max_conf"], 0.91)
+            self.assertEqual(hits_y[0]["class_confidences"]["person"]["mean_conf"], 0.85)
+            self.assertIn("max 91%", hits_y[0]["excerpt"])
+            self.assertEqual(hits_y[0]["frame_refs"], ["/media/yolo_frames/yolo_realshape1/frame_000.jpg"])
+
+            # Verify cross_modal_service preserves confidence & origin metadata in EvidenceItem
+            ev_y = cross_modal_service.retrieve_cross_modal_evidence(
+                "How many people and sports balls were detected?",
+                modalities=["video"],
+            )
+            y_item = next(it for it in ev_y["evidence_items"] if it["evidence_kind"] == "yolo_detection")
+            self.assertEqual(y_item["metadata"]["class_confidences"]["sports_ball"]["max_conf"], 0.84)
+            self.assertEqual(y_item["metadata"]["origin"], "stored_yolo_analysis")
+
+        # 5) Real Audio + Video retrieval on actual stored datasets
+        av_ret = cross_modal_service.retrieve_cross_modal_evidence(
+            "Connect MS Excel analytical interview skills from audio recordings with Python programming basics in MIT 6.0001 Lecture 1 video.",
+            modalities=["audio", "video"],
+        )
+        self.assertTrue(len(av_ret["by_modality"]["audio"]) > 0)
+        self.assertTrue(len(av_ret["by_modality"]["video"]) > 0)
+
+        # 6) Optional end-to-end real YOLOv11n integration check on a real stored dataset image (restoring state)
+        test_img_dir = VIDEO_MODULE_DIR / "dataset" / "images" / "test"
+        if (
+            importlib.util.find_spec("cv2") is not None
+            and importlib.util.find_spec("ultralytics") is not None
+            and video_service.YOLO_WEIGHTS.exists()
+            and test_img_dir.exists()
+        ):
+            imgs = sorted(p for p in test_img_dir.iterdir() if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"})
+            if imgs:
+                orig_yolo = get_video_analyses()
+                created_id = None
+                try:
+                    rec = video_service.analyze_dataset_image(f"test/{imgs[0].name}", conf=0.35, enhance_mode="auto")
+                    created_id = rec["analysis_id"]
+                    ev_real = cross_modal_service.retrieve_cross_modal_evidence(
+                        "How many person or sports ball YOLO detections are in the dataset image?",
+                        modalities=["video"],
+                    )
+                    yolo_evs = [it for it in ev_real["evidence_items"] if it["evidence_kind"] == "yolo_detection"]
+                    self.assertTrue(len(yolo_evs) > 0)
+                    self.assertEqual(yolo_evs[0]["metadata"]["origin"], "stored_yolo_analysis")
+                    self.assertEqual(yolo_evs[0]["metadata"]["analysis_id"], created_id)
+                finally:
+                    with _LOCK:
+                        _write_json(VIDEO_ANALYSES_FILE, orig_yolo)
+                    if created_id:
+                        shutil.rmtree(YOLO_FRAMES_DIR / created_id, ignore_errors=True)
+
+    def test_13_milestone_5_4_sufficiency_and_claim_grounding(self) -> None:
+        from unittest.mock import patch
+        from app.services import cross_modal_service, text_service
+
+        self.assertEqual(self._login_demo().status_code, 200)
+        llm = text_service._get_components()["rag"].llm
+
+        try:
+            # 1) Single-modality query emits sufficient verdict, single_modality_scope note, and claim-level citations
+            r_single = self.client.post(
+                "/api/cross-modal/ask",
+                json={
+                    "question": "What does OSHA 3404 say about hearing conservation and PPE at 85 dBA?",
+                    "modalities": ["text"],
+                },
+            )
+            self.assertEqual(r_single.status_code, 200)
+            b_s = r_single.json()
+            self.assertEqual(b_s["evidence_sufficiency"]["status"], "sufficient")
+            self.assertTrue(any(c["type"] == "single_modality_scope" for c in b_s["conflicts_or_gaps"]))
+            self.assertTrue(len(b_s["evidence_claims"]) > 0)
+            self.assertTrue(all("citations" in c and "support_status" in c for c in b_s["evidence_claims"]))
+            self.assertEqual(b_s["retrieval_diagnostics"]["grounding"]["unsupported_claims"], 0)
+            self.assertEqual(b_s["retrieval_diagnostics"]["grounding"]["claim_citation_accuracy"], 1.0)
+
+            # 2) Weak-only / low-OCR retrieval refuses confident conclusion -> status == "insufficient"
+            weak_ocr = [
+                {
+                    "document_name": "Blurry_OCR_Note",
+                    "document_type": "safety_guidance",
+                    "page_number": "1",
+                    "section": "Scanned Page 1",
+                    "chunk_id": "ocr_w1",
+                    "extraction_source": "rapidocr_printed",
+                    "ocr_confidence": 0.41,
+                    "text": "General notice regarding facility hallway signage.",
+                    "score": 0.655,
+                    "score_type": "dense_bge_cosine",
+                }
+            ]
+            with patch.object(text_service, "search_chunks", return_value=weak_ocr), patch.object(
+                llm, "generate", side_effect=AssertionError("LLM must skip on insufficient weak-only evidence")
+            ):
+                r_weak = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={
+                        "question": "What fume hood face velocity is mandatory inside Biology Lab B?",
+                        "modalities": ["text"],
+                    },
+                )
+                self.assertEqual(r_weak.status_code, 200)
+                b_w = r_weak.json()
+                self.assertEqual(b_w["evidence_sufficiency"]["status"], "insufficient")
+                self.assertIn("Insufficient grounded evidence", b_w["synthesis"])
+                self.assertTrue(b_w["retrieval_diagnostics"]["token_budget"]["llm_skipped"])
+
+            # 3) Audio (cyberbullying) + Text (OSHA lab biosafety) separates distinct topics honestly
+            r_dist = self.client.post(
+                "/api/cross-modal/ask",
+                json={
+                    "question": "Compare cyberbullying reporting precautions from presentation audio with OSHA laboratory biosafety guidance.",
+                    "modalities": ["audio", "text"],
+                },
+            )
+            self.assertEqual(r_dist.status_code, 200)
+            b_d = r_dist.json()
+            self.assertTrue(any(c["type"] == "distinct_topics" for c in b_d["conflicts_or_gaps"]))
+
+            # 4) Injected unsupported LLM claim -> rejected cleanly by unsupported_claim_guard & replaced with grounded fallback
+            hallucinated_llm = "OSHA 3404 confirms Lab Room 402 CO2 spiked to 2500 ppm during nuclear centrifuge tests."
+            with patch.object(llm, "generate", return_value=hallucinated_llm):
+                r_guard = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={
+                        "question": "Compare room air quality CO2 peaks with OSHA 3404 safety guidance.",
+                        "modalities": ["sensor", "text"],
+                    },
+                )
+                self.assertEqual(r_guard.status_code, 200)
+                b_g = r_guard.json()
+                tb_g = b_g["retrieval_diagnostics"]["token_budget"]
+                gr_g = b_g["retrieval_diagnostics"]["grounding"]
+                self.assertTrue(tb_g["synthesis_fallback"])
+                self.assertEqual(tb_g["fallback_reason"], "unsupported_claim_guard")
+                self.assertTrue(len(gr_g["rejected_llm_claims"]) >= 1)
+                self.assertNotIn("2500 ppm", b_g["synthesis"])
+                self.assertEqual(gr_g["unsupported_claims"], 0)
+                self.assertEqual(gr_g["claim_citation_accuracy"], 1.0)
+
+            # 5) Direct unit verification of _verify_answer_claims on an unsupported statement without items
+            ver_unit = cross_modal_service._verify_answer_claims(
+                "Lab Room 402 reported 2500 ppm CO2 at midnight.",
+                evidence_items=[],
+                conflicts_or_gaps=[],
+            )
+            self.assertEqual(ver_unit["claims"][0]["support_status"], "unsupported")
+            self.assertEqual(ver_unit["claims"][0]["citations"], [])
+            self.assertEqual(ver_unit["metrics"]["unsupported_claims"], 1)
+            self.assertEqual(ver_unit["metrics"]["unsupported_claim_rate"], 1.0)
+        finally:
+            self.client.delete("/api/cross-modal/history")
+
+    def test_14_milestone_5_5_comparative_synthesis_and_hardened_grounding(self) -> None:
+        from unittest.mock import patch
+        from app.services import cross_modal_service, sensor_service, text_service, video_service
+
+        self.assertEqual(self._login_demo().status_code, 200)
+        llm = text_service._get_components()["rag"].llm
+
+        try:
+            # 1) Comparative OSHA vs CDC Text query preserves both distinct documents and synthesizes both facets
+            r_cmp = self.client.post(
+                "/api/cross-modal/ask",
+                json={
+                    "question": "Compare laboratory PPE precautions in OSHA 3404 with sports concussion precautions in CDC HEADS UP.",
+                    "modalities": ["text"],
+                },
+            )
+            self.assertEqual(r_cmp.status_code, 200)
+            b_cmp = r_cmp.json()
+            txt_docs = {it["source_label"] for it in b_cmp["evidence_items"] if it["modality"] == "text"}
+            self.assertGreaterEqual(len(txt_docs), 2)
+            self.assertEqual(b_cmp["retrieval_diagnostics"]["grounding"]["unsupported_claims"], 0)
+            self.assertEqual(b_cmp["retrieval_diagnostics"]["grounding"]["claim_citation_accuracy"], 1.0)
+            # Internal _full_text buffer must be stripped before API response / persistence
+            self.assertTrue(all("_full_text" not in it for it in b_cmp["evidence_items"]))
+            self.assertIn("stage_latency_sec", b_cmp["retrieval_diagnostics"])
+
+            # 2) Unrelated light-only Sensor + OSHA fire passage must NOT be labeled supporting without shared concept
+            mock_light_sensor = {
+                "available": True,
+                "stats": {"light_avg": {"mean": 110.2}},
+                "summary_findings": ["UCI Room Occupancy dataset (2017-12-22 to 2017-12-26): mean light 110.2."],
+            }
+            with patch.object(sensor_service, "get_cross_modal_evidence", return_value=mock_light_sensor):
+                ret_unrel = cross_modal_service.retrieve_cross_modal_evidence(
+                    "Compare ambient light levels in UCI sensors with fire exit rules in OSHA 3404.",
+                    modalities=["sensor", "text"],
+                )
+                ana_unrel = cross_modal_service._analyze_cross_modal_evidence(
+                    "Compare ambient light levels in UCI sensors with fire exit rules in OSHA 3404.",
+                    ret_unrel,
+                )
+                sen_txt_rels = [
+                    c for c in ana_unrel["conflicts_or_gaps"] if set(c.get("modalities") or []) == {"sensor", "text"}
+                ]
+                self.assertTrue(any(c["type"] == "distinct_topics" for c in sen_txt_rels))
+
+            # 3) Dual-Video (MIT lecture + stored YOLO fixture) retains BOTH facets in synthesis facets
+            dual_yolo_fixture = [
+                {
+                    "analysis_id": "yolo_dual_55",
+                    "source": "football_demo.jpg",
+                    "created_at": "2026-12-21T08:00:00Z",
+                    "is_fixture": True,
+                    "summary": "Detected 2 sports_ball object(s) in football_demo.jpg.",
+                    "class_counts": {"sports_ball": 2},
+                    "total_detections": 2,
+                    "enhancement_summary": {"frames_total": 1, "frames_enhanced": 0, "severe_blur_frames": 0},
+                    "frames": [{"frame_index": 0, "timestamp": "football_demo.jpg", "detections": [{"label": "sports_ball", "confidence": 0.88}]}],
+                }
+            ]
+            with patch.object(video_service, "get_video_analyses", return_value=dual_yolo_fixture):
+                r_dv = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={
+                        "question": "Compare Python variables in MIT 6.0001 Lecture 1 video with sports ball YOLO detections.",
+                        "modalities": ["video"],
+                    },
+                )
+                self.assertEqual(r_dv.status_code, 200)
+                b_dv = r_dv.json()
+                v_kinds = {it["evidence_kind"] for it in b_dv["evidence_items"]}
+                self.assertEqual(v_kinds, {"lecture_transcript", "yolo_detection"})
+
+            # 4) Adversarial negation-flip & entity-swap unit + E2E rejection
+            sample_evs = [
+                {
+                    "modality": "text",
+                    "evidence_kind": "document_chunk",
+                    "support_strength": "direct",
+                    "source_label": "OSHA 3404",
+                    "source_locator": "p. 14",
+                    "score": 0.82,
+                    "score_type": "dense_bge_cosine",
+                    "excerpt": "Laboratory workers must wear protective eye goggles and lab coats during chemical handling.",
+                },
+                {
+                    "modality": "sensor",
+                    "evidence_kind": "recorded_measurement",
+                    "support_strength": "direct",
+                    "source_label": "Occupancy_Estimation.csv",
+                    "source_locator": "2017-12-22 10:15:00",
+                    "score": 0.85,
+                    "score_type": "sensor_keyword_match",
+                    "excerpt": "CO2 Anomaly: peak 1270 ppm at 2017-12-22 10:15:00 (occupancy=3).",
+                },
+            ]
+            neg_ver = cross_modal_service._verify_answer_claims(
+                "OSHA 3404 confirms protective eye goggles and lab coats are not required during chemical handling.",
+                sample_evs,
+                [],
+            )
+            self.assertEqual(neg_ver["claims"][0]["support_status"], "unsupported")
+
+            swap_ver = cross_modal_service._verify_answer_claims(
+                "Protective chemical goggles caused sensor room occupancy peak 1270 ppm yesterday.",
+                sample_evs,
+                [],
+            )
+            self.assertEqual(swap_ver["claims"][0]["support_status"], "unsupported")
+
+            with patch.object(
+                llm,
+                "generate",
+                return_value="OSHA 3404 confirms protective eye goggles are not required in laboratories.",
+            ):
+                r_neg = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={"question": "What PPE does OSHA 3404 recommend for laboratories?", "modalities": ["text"]},
+                )
+                self.assertEqual(r_neg.status_code, 200)
+                b_neg = r_neg.json()
+                self.assertEqual(b_neg["retrieval_diagnostics"]["token_budget"]["fallback_reason"], "unsupported_claim_guard")
+                self.assertNotIn("not required", b_neg["synthesis"].lower())
+                self.assertEqual(b_neg["retrieval_diagnostics"]["grounding"]["unsupported_claims"], 0)
+        finally:
+            self.client.delete("/api/cross-modal/history")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
