@@ -66,7 +66,8 @@ def _select_sensor_evidence_items(question: str, sensor_ev: dict[str, Any]) -> l
     q_low = question.lower()
     q_tokens = set(re.findall(r"[a-z0-9_]+", q_low))
 
-    phrase_cues = (
+    # Explicit sensor/environmental phrases that unambiguously indicate environmental or IoT telemetry
+    strong_phrase_cues = (
         "air quality",
         "indoor air",
         "indoor climate",
@@ -76,37 +77,117 @@ def _select_sensor_evidence_items(question: str, sensor_ev: dict[str, Any]) -> l
         "stuffy room",
         "threshold alert",
         "environmental reading",
+        "environmental readings",
+        "environmental log",
+        "environmental logs",
+        "ambient sound",
+        "ambient noise",
+        "ambient light",
+        "sound level",
+        "sound levels",
+        "noise level",
+        "noise levels",
+        "light level",
+        "light levels",
+        "lighting level",
+        "lighting brightness",
+        "room lighting",
+        "room noise",
+        "room sound",
+        "room light",
+        "room air",
+        "empty room",
+        "room temperature",
+        "room occupancy",
+        "sensor occupancy",
+        "room condition",
+        "room conditions",
+        "co2 slope",
+        "co2 rise",
+        "co2 spike",
+        "co2 spikes",
+        "co2 peak",
+        "co2 peaks",
+        "temperature peak",
+        "temperature peaks",
     )
-    has_phrase_cue = any(p in q_low for p in phrase_cues)
+    has_strong_phrase = any(p in q_low for p in strong_phrase_cues)
 
-    domain_cues = {
-        "sensor", "sensors", "iot", "co2", "carbon", "air", "ventilation",
-        "temp", "temperature", "heat", "light", "lux", "sound", "noise",
-        "occupied", "occupancy", "empty", "crowd", "crowded", "people", "count",
-        "headcount", "pir", "motion", "anomaly", "anomalies", "peak", "peaks",
-        "room", "classroom", "lab", "environment", "environmental", "ambient",
-        "indoor", "humidity", "rf", "random", "forest", "reading", "readings",
+    # Strong standalone sensor/telemetry tokens
+    strong_tokens = {
+        "sensor", "sensors", "iot", "co2", "ventilation",
+        "temperature", "temp", "thermal", "humidity",
+        "occupancy", "occupied", "pir", "lux", "anomaly", "anomalies", "uci",
     }
-    if not (q_tokens & domain_cues) and not has_phrase_cue:
+
+    # Contextual pairs: require a telemetry/ambient anchor paired with a measurable phenomenon so casual 'room'/'lab'/'people'/'sound' never false-fire
+    context_anchors = {
+        "indoor", "ambient", "environmental", "environment", "dataset",
+        "logs", "log", "reading", "readings", "measurement", "measurements",
+        "metric", "metrics", "telemetry", "sensor", "sensors", "iot",
+    }
+    phenomenon_tokens = {
+        "air", "carbon", "heat", "warm", "cool",
+        "light", "lights", "lighting", "brightness", "illumination", "dark",
+        "sound", "noise", "loud", "acoustic", "quiet",
+        "people", "person", "empty", "crowd", "crowded", "headcount", "motion",
+        "peak", "peaks", "slope", "rise", "rising", "spike", "spikes",
+    }
+    has_contextual_pair = bool((q_tokens & context_anchors) and (q_tokens & phenomenon_tokens))
+
+    rf_ctx = {"sensor", "sensors", "iot", "occupancy", "occupied", "co2", "dataset", "accuracy", "predict", "prediction", "uci", "headcount"}
+    has_rf_occ_intent = ("random forest" in q_low or bool(q_tokens & {"rf"})) and bool(q_tokens & rf_ctx)
+
+    if not (q_tokens & strong_tokens) and not has_strong_phrase and not has_contextual_pair and not has_rf_occ_intent:
         return []
 
     findings: list[str] = sensor_ev.get("summary_findings") or []
     stats: dict[str, Any] = sensor_ev.get("stats") or {}
     items: list[EvidenceItem] = []
 
+    is_generic_overview = bool(
+        (q_tokens & {"sensor", "sensors", "iot", "uci", "telemetry"})
+        and not (
+            q_tokens
+            & {
+                "co2", "carbon", "ventilation", "temp", "temperature", "thermal",
+                "light", "lights", "lighting", "brightness", "lux", "illumination",
+                "sound", "noise", "loud", "acoustic", "occupancy", "occupied",
+                "empty", "people", "person", "headcount", "motion", "pir", "slope",
+            }
+        )
+    )
+
     wants_co2 = bool(
-        q_tokens & {"co2", "carbon", "air", "ventilation", "stuffy", "sensor", "sensors", "iot", "environment", "environmental", "indoor", "room", "classroom", "lab"}
-        or any(p in q_low for p in ("air quality", "indoor air", "breathing air", "stuffy room"))
+        is_generic_overview
+        or (q_tokens & {"co2", "carbon", "ventilation", "stuffy", "slope"})
+        or ((q_tokens & {"rise", "rising", "spike", "spikes"}) and bool(q_tokens & {"co2", "sensor", "sensors", "air", "indoor"}))
+        or any(p in q_low for p in ("air quality", "indoor air", "breathing air", "stuffy room", "co2 slope", "co2 rise", "co2 spike", "co2 peak"))
+        or ((q_tokens & context_anchors) and ("air" in q_tokens))
     )
     wants_temp = bool(
-        q_tokens & {"temp", "temperature", "heat", "climate", "sensor", "sensors", "iot", "environment", "environmental", "indoor", "room", "classroom", "lab"}
-        or "indoor climate" in q_low
+        is_generic_overview
+        or (q_tokens & {"temp", "temperature", "thermal", "heat"})
+        or ((q_tokens & context_anchors) and bool(q_tokens & {"warm", "cool", "climate"}))
+        or any(p in q_low for p in ("indoor climate", "room condition", "room conditions"))
     )
     wants_occ = bool(
-        q_tokens & {"occupied", "occupancy", "empty", "crowd", "crowded", "people", "count", "headcount", "motion", "pir", "room", "classroom", "sensor", "iot"}
-        or "how full" in q_low
+        is_generic_overview
+        or (q_tokens & {"occupied", "occupancy", "pir", "headcount", "motion"})
+        or any(p in q_low for p in ("how full", "room occupancy", "sensor occupancy", "occupied rate", "empty room"))
+        or ((q_tokens & {"sensor", "sensors", "iot", "dataset", "logs", "readings", "measurements", "telemetry"}) and bool(q_tokens & {"people", "person", "empty", "crowd", "crowded"}))
+        or has_rf_occ_intent
     )
-    wants_light_sound = bool(q_tokens & {"light", "lux", "sound", "noise", "ambient"})
+    wants_light = bool(
+        (q_tokens & {"lux", "illumination", "brightness"})
+        or any(p in q_low for p in ("ambient light", "light level", "light levels", "lighting level", "lighting brightness", "room light", "room lighting"))
+        or ((q_tokens & context_anchors) and bool(q_tokens & {"light", "lights", "lighting", "dark"}))
+    )
+    wants_sound = bool(
+        (q_tokens & {"acoustic"})
+        or any(p in q_low for p in ("ambient sound", "ambient noise", "sound level", "sound levels", "noise level", "noise levels", "room noise", "room sound"))
+        or ((q_tokens & context_anchors) and bool(q_tokens & {"sound", "noise", "loud", "quiet"}))
+    )
 
     # 1) Dataset statistics
     if stats:
@@ -123,13 +204,12 @@ def _select_sensor_evidence_items(question: str, sensor_ev: dict[str, Any]) -> l
             t = stats["temp_avg"]
             matched_parts.append(f"temperature mean {t['mean']} °C (min {t['min']}, max {t['max']} °C)")
             rel_hits += 1
-        if wants_light_sound:
-            if isinstance(stats.get("light_avg"), dict):
-                matched_parts.append(f"mean light {stats['light_avg']['mean']}")
-                rel_hits += 1
-            if isinstance(stats.get("sound_avg"), dict):
-                matched_parts.append(f"mean sound {stats['sound_avg']['mean']}")
-                rel_hits += 1
+        if wants_light and isinstance(stats.get("light_avg"), dict):
+            matched_parts.append(f"mean light {stats['light_avg']['mean']}")
+            rel_hits += 1
+        if wants_sound and isinstance(stats.get("sound_avg"), dict):
+            matched_parts.append(f"mean sound {stats['sound_avg']['mean']}")
+            rel_hits += 1
 
         if matched_parts:
             stat_summary = findings[0] if findings else "; ".join(matched_parts)
@@ -151,6 +231,10 @@ def _select_sensor_evidence_items(question: str, sensor_ev: dict[str, Any]) -> l
                         "date_range": date_loc,
                         "occupied_rate_pct": stats.get("occupied_rate_pct"),
                         "co2_max": (stats.get("S5_CO2") or {}).get("max"),
+                        "temp_max": (stats.get("temp_avg") or {}).get("max"),
+                        "light_mean": (stats.get("light_avg") or {}).get("mean"),
+                        "sound_mean": (stats.get("sound_avg") or {}).get("mean"),
+                        "origin": "sensor_dataset",
                         "synchronized": False,
                     },
                 )
@@ -160,7 +244,7 @@ def _select_sensor_evidence_items(question: str, sensor_ev: dict[str, Any]) -> l
     for f_line in findings[1:]:
         low = f_line.lower()
         if "random forest" in low:
-            if q_tokens & {"model", "accuracy", "predict", "prediction", "random", "forest", "rf", "people", "occupancy", "occupied", "headcount"}:
+            if has_rf_occ_intent or (q_tokens & {"model", "accuracy", "predict", "prediction", "random", "forest", "rf"} and wants_occ):
                 items.append(
                     EvidenceItem(
                         modality="sensor",
@@ -170,32 +254,44 @@ def _select_sensor_evidence_items(question: str, sensor_ev: dict[str, Any]) -> l
                         score=0.55,
                         score_type="sensor_keyword_match",
                         excerpt=f_line,
-                        metadata={"synchronized": False},
+                        metadata={"origin": "sensor_rf_evaluation", "synchronized": False},
                     )
                 )
             continue
 
         line_tokens = set(re.findall(r"[a-z0-9_]+", low))
         overlap = q_tokens & line_tokens
-        wants_co2_anom = ("co2" in low) and (wants_co2 or bool(q_tokens & {"peak", "peaks", "anomaly", "anomalies"}))
-        wants_temp_anom = ("temperature" in low or "temp" in low) and (wants_temp or bool(q_tokens & {"peak", "peaks", "anomaly", "anomalies"}))
-        wants_generic_anom = bool(q_tokens & {"anomaly", "anomalies", "peak", "peaks", "sensor", "iot"})
-        if overlap or wants_co2_anom or wants_temp_anom or wants_generic_anom:
-            ts_match = re.search(r"at\s+([0-9T:\-]+)", f_line)
+        wants_co2_anom = ("co2" in low) and wants_co2
+        wants_slope_anom = ("slope" in low) and (wants_co2 and bool(q_tokens & {"slope", "rise", "rising", "spike", "spikes", "rapid", "anomaly", "anomalies"}))
+        wants_sound_anom = ("sound" in low) and (wants_sound or bool(q_tokens & {"anomaly", "anomalies"}))
+        wants_temp_anom = ("temperature" in low or "temp" in low) and wants_temp
+        wants_generic_anom = bool(q_tokens & {"anomaly", "anomalies", "sensor", "sensors", "iot"})
+        if overlap or wants_co2_anom or wants_slope_anom or wants_sound_anom or wants_temp_anom or wants_generic_anom:
+            # Skip non-sound/CO2 anomalies unless specifically matched (e.g. 'peak' in a temperature-only query shouldn't pull sound anomaly)
+            if "sound" in low and not (wants_sound or wants_generic_anom or bool(q_tokens & {"sound", "noise", "loud", "acoustic"})):
+                continue
+            if "co2" in low and not (wants_co2 or wants_generic_anom):
+                continue
+            if ("temperature" in low or "temp" in low) and not (wants_temp or wants_generic_anom):
+                continue
+
+            ts_match = re.search(r"at\s+([0-9]{4}-[0-9]{2}-[0-9]{2}(?:[T ][0-9]{2}:[0-9]{2}:[0-9]{2})?)", f_line)
             locator = ts_match.group(1) if ts_match else "Dataset anomaly peak"
             occ_match = re.search(r"occupancy=(\d+)", f_line)
+            boost = 0.15 if (wants_sound_anom or wants_slope_anom or wants_co2_anom or wants_temp_anom) else 0.0
             items.append(
                 EvidenceItem(
                     modality="sensor",
                     evidence_kind="recorded_measurement",
                     source_label="Occupancy_Estimation.csv",
                     source_locator=locator,
-                    score=min(1.0, round(0.55 + 0.1 * len(overlap), 3)),
+                    score=min(1.0, round(0.55 + boost + 0.08 * len(overlap), 3)),
                     score_type="sensor_keyword_match",
                     excerpt=f_line,
                     metadata={
                         "timestamp": locator,
                         "occupancy_at_peak": int(occ_match.group(1)) if occ_match else None,
+                        "origin": "sensor_dataset",
                         "synchronized": False,
                     },
                 )
@@ -255,6 +351,7 @@ def retrieve_cross_modal_evidence(
 
     if "video" in modalities:
         try:
+            stored_yolo_count = len(video_service.get_video_analyses())
             vid_hits = video_service.retrieve_lecture_chunks(question, k=top_k_per_modality)
             yolo_hits = video_service.search_yolo_analyses(question, top_k=top_k_per_modality)
             vid_items: list[dict[str, Any]] = []
@@ -296,6 +393,8 @@ def retrieve_cross_modal_evidence(
                         "kind_category": "Model Prediction",
                         "analysis_id": y["analysis_id"],
                         "class_counts": y["class_counts"],
+                        "class_confidences": y.get("class_confidences", {}),
+                        "origin": y.get("origin", "stored_yolo_analysis"),
                         "text": y["excerpt"][:240],
                     }
                 )
@@ -310,17 +409,26 @@ def retrieve_cross_modal_evidence(
                         excerpt=y["excerpt"],
                         metadata={
                             "analysis_id": y["analysis_id"],
-                            "created_at": y.get("created_at", ""),
+                            "created_at": y.get("created_at"),
+                            "origin": y.get("origin", "stored_yolo_analysis"),
                             "total_detections": y["total_detections"],
                             "class_counts": y["class_counts"],
+                            "class_confidences": y.get("class_confidences", {}),
+                            "detections_preview": y.get("detections_preview", []),
                             "frames_sampled": y["frames_sampled"],
+                            "frame_refs": y.get("frame_refs", []),
                             "severe_blur_frames": y["severe_blur_frames"],
+                            "frames_enhanced": y.get("frames_enhanced", 0),
                         },
                     ).to_dict()
                 )
 
             sources["video"] = vid_sources
             by_modality["video"] = vid_items
+            q_det_ask = bool(
+                set(re.findall(r"[a-z0-9_]+", question.lower()))
+                & {"yolo", "detect", "detected", "detection", "detections", "bounding", "skateboard", "sports_ball"}
+            )
             if vid_items:
                 evidence_items.extend(vid_items)
                 diagnostics["video"] = {
@@ -328,10 +436,27 @@ def retrieve_cross_modal_evidence(
                     "count": len(vid_items),
                     "lecture_hits": len(vid_hits),
                     "yolo_hits": len(yolo_hits),
+                    "stored_yolo_count": stored_yolo_count,
                 }
+                if q_det_ask and not yolo_hits and stored_yolo_count == 0:
+                    unavailable_notes.append(
+                        "No stored YOLOv11 image/video analyses exist in runtime state (video_analyses.json is empty); only MIT lecture transcript segments matched."
+                    )
             else:
-                diagnostics["video"] = {"status": "below_threshold", "count": 0, "lecture_hits": 0, "yolo_hits": 0}
-                unavailable_notes.append("Video lecture index and YOLO analyses returned no relevant matches above threshold.")
+                status_v = "unavailable" if (stored_yolo_count == 0 and q_det_ask) else "below_threshold"
+                diagnostics["video"] = {
+                    "status": status_v,
+                    "count": 0,
+                    "lecture_hits": 0,
+                    "yolo_hits": 0,
+                    "stored_yolo_count": stored_yolo_count,
+                }
+                if stored_yolo_count == 0:
+                    unavailable_notes.append(
+                        "No stored YOLOv11 image/video analyses exist in runtime state (video_analyses.json is empty), and MIT lecture video segments returned no relevant matches above threshold."
+                    )
+                else:
+                    unavailable_notes.append("Video lecture index and stored YOLO analyses returned no relevant matches above threshold.")
         except Exception as exc:
             sources["video"] = []
             by_modality["video"] = []
@@ -533,9 +658,23 @@ def _analyze_cross_modal_evidence(
             }
         )
 
+    if vid_yolos and txt_osha:
+        conflicts_or_gaps.append(
+            {
+                "type": "supporting",
+                "severity": "info",
+                "modalities": ["video", "text"],
+                "summary": (
+                    f"Visual inspection vs. laboratory guidance: YOLOv11 prediction on {vid_yolos[0]['source_label']} "
+                    f"({vid_yolos[0]['source_locator']}) provides frame-level model predictions alongside {txt_osha[0]['source_label']} "
+                    f"({txt_osha[0]['source_locator']}); sources are unsynchronized."
+                ),
+            }
+        )
+
     if aud_items and (txt_items or vid_items):
-        partner_mod = "text" if txt_items else "video"
-        partner_item = (txt_items or vid_items)[0]
+        partner_mod = "video" if vid_items and not txt_items else ("text" if txt_items else "video")
+        partner_item = (vid_items if partner_mod == "video" else txt_items)[0]
         conflicts_or_gaps.append(
             {
                 "type": "complementary",
@@ -544,7 +683,7 @@ def _analyze_cross_modal_evidence(
                 "summary": (
                     f"Audio excerpt {aud_items[0]['source_label']} {aud_items[0]['source_locator']} "
                     f"provides spoken context alongside {partner_item['source_label']} ({partner_item['source_locator']}); "
-                    "spoken and document timestamps originate from separate recordings."
+                    "spoken and partner timestamps originate from separate recordings."
                 ),
             }
         )
@@ -707,9 +846,8 @@ _TRAILING_DANGLING_WORDS = frozenset({
 def _strip_slide_and_asr_noise(excerpt: str) -> str:
     """Clean markdown/OCR headers, MIT OCW slide clutter, and spoken filler artifacts."""
     cleaned = re.sub(r"\[[^\]]+\]", " ", excerpt)
-    cleaned = cleaned.replace("≥", "at least ").replace("≤", "at most ")
-    cleaned = re.sub(r">=", "at least ", cleaned)
-    cleaned = re.sub(r"<=", "at most ", cleaned)
+    cleaned = re.sub(r"\s*≥\s*", " at least ", cleaned)
+    cleaned = re.sub(r"\s*≤\s*", " at most ", cleaned)
     cleaned = re.sub(r"\(download slides[^)]*\)", " ", cleaned, flags=re.I)
     cleaned = re.sub(
         r"(?:The following content is provided under a Creative Commons license\.?|"
@@ -720,7 +858,7 @@ def _strip_slide_and_asr_noise(excerpt: str) -> str:
         flags=re.I,
     )
     cleaned = re.sub(r"\b\d+\.\d+\s+LECTURE\s+\d+\b", " ", cleaned, flags=re.I)
-    cleaned = re.sub(r"[|#*>]+", " ", cleaned)
+    cleaned = re.sub(r"[|#*]+|\s+>\s+", " ", cleaned)
     # Remove isolated ALL-CAPS slide banner tokens/phrases like "BRANCHING, ITERATION" or "LAST TIME - ... TODAY -"
     cleaned = re.sub(r"\b(?:LAST TIME|TODAY|WELCOME!|COURSE INFO|CONTROL FLOW:?)\b\s*[-:,]*", " ", cleaned)
     cleaned = re.sub(r"\s+-\s+", ", ", cleaned)
@@ -907,12 +1045,21 @@ def _detect_generation_defect(
     raw_text: str,
     cleaned_text: str,
     by_modality: dict[str, list[dict[str, Any]]] | None = None,
+    question: str = "",
 ) -> str | None:
     """Return a defect reason if FLAN-T5 output is poor/broken prose and should use deterministic fallback."""
     low = cleaned_text.strip().lower()
     raw_low = raw_text.strip().lower()
     if not low or len(low.split()) < 7 or len(low) < 40 or low.startswith("["):
         return "empty_or_short"
+
+    if question:
+        q_low = " ".join(question.lower().rstrip("?.! ").split())
+        low_trim = " ".join(low.rstrip("?.! ").split())
+        q_words = set(re.findall(r"[a-z0-9]+", q_low))
+        o_words = re.findall(r"[a-z0-9]+", low_trim)
+        if low_trim and (low_trim in q_low or (len(o_words) <= 14 and o_words and sum(1 for w in o_words if w in q_words) / len(o_words) >= 0.78)):
+            return "prompt_echo"
 
     boilerplate_phrases = (
         "synthesize the key facts",
@@ -1139,7 +1286,7 @@ def _generate_grounded_synthesis(
         raw_gen = ""
 
     cleaned = _strip_prompt_echoes(raw_gen)
-    defect = _detect_generation_defect(raw_gen, cleaned, by_modality=ret["by_modality"])
+    defect = _detect_generation_defect(raw_gen, cleaned, by_modality=ret["by_modality"], question=question)
     if defect is not None:
         final_syn = _compose_deterministic_synthesis(ret["by_modality"], analysis, question=question)
         budget_report["synthesis_fallback"] = True

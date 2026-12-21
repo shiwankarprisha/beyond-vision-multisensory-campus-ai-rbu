@@ -39,7 +39,7 @@ const SUGGESTED_PROMPTS = [
   {
     label: "Audio + Video",
     modalities: ["audio", "video"],
-    prompt: "Connect what speakers explain in the audio recordings with the lecture and sports video analysis.",
+    prompt: "Connect MS Excel analytical interview skills from audio recordings with Python programming basics in MIT 6.0001 Lecture 1 video.",
   },
   {
     label: "Sensor + Text",
@@ -341,9 +341,18 @@ export function AssistantPage() {
                                         </span>
                                         <Badge variant={kb.variant}>{kb.label}</Badge>
                                       </div>
-                                      <div className="line-clamp-2 text-[11px] leading-snug">
+                                      <div className="line-clamp-3 text-[11px] leading-snug">
                                         {it.excerpt}
                                       </div>
+                                      {it.evidence_kind === "yolo_detection" && it.metadata && (
+                                        <div className="text-[10px] text-amber-200">
+                                          Frames: {it.metadata.frames_sampled ?? 0} · Detections:{" "}
+                                          {it.metadata.total_detections ?? 0} ·{" "}
+                                          {it.metadata.origin === "test_fixture"
+                                            ? "Test fixture"
+                                            : "Stored YOLO analysis"}
+                                        </div>
+                                      )}
                                       <div className="text-[10px] text-[var(--text-muted)]">
                                         {it.score_type}: {it.score}
                                       </div>
@@ -358,12 +367,26 @@ export function AssistantPage() {
 
                       {/* Relationships, Potential Conflicts & Coverage Gaps */}
                       {((Array.isArray(msg.conflicts_or_gaps) && msg.conflicts_or_gaps.length > 0) ||
-                        (Array.isArray(msg.coverage_notes) && msg.coverage_notes.length > 0)) && (
+                        (Array.isArray(msg.coverage_notes) && msg.coverage_notes.length > 0) ||
+                        (msg.modality_availability && Object.keys(msg.modality_availability).length > 0)) && (
                         <div className="rounded-xl border border-[var(--border-glass)] bg-black/20 p-2.5 text-[11px] space-y-1.5">
                           <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                             <CheckCircle2 className="h-3.5 w-3.5 text-cyan-400" />
                             <span>Cross-Source Relationships, Conflicts &amp; Scope Notes</span>
                           </div>
+                          {msg.modality_availability && Object.keys(msg.modality_availability).length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pb-1">
+                              {Object.entries(msg.modality_availability).map(([modName, info]: [string, any]) => (
+                                <span
+                                  key={modName}
+                                  className="rounded-full border border-[var(--border-glass)] bg-white/5 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
+                                >
+                                  <span className="uppercase font-semibold">{modName}</span>:{" "}
+                                  {String(info?.status || "unknown").replace("_", " ")}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                           {(msg.conflicts_or_gaps || []).map((cg: any, i: number) => (
                             <div
                               key={i}

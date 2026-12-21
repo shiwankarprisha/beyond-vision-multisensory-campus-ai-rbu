@@ -589,7 +589,7 @@ def search_yolo_analyses(
     top_k: int = 3,
     min_score: float = YOLO_METADATA_MIN_SCORE,
 ) -> list[dict[str, Any]]:
-    """Read-only search over persisted YOLOv11n analyses in runtime state without modifying models or media."""
+    """Read-only search over persisted YOLOv11n analyses preserving detection labels, confidences, and frame locators."""
     import re
     from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
@@ -605,11 +605,20 @@ def search_yolo_analyses(
     if not q_tokens:
         return []
 
-    visual_cue_tokens = {
-        "video", "frame", "frames", "yolo", "detect", "detected", "detection",
-        "detections", "object", "objects", "image", "visual", "blur", "blurry",
-        "clarity", "clahe", "sports", "lab", "campus", "person", "people",
-        "crowd", "occupied", "activity",
+    # Separate explicit detection-intent queries from broad visual/campus terms to avoid false positives
+    detection_intent_tokens = {
+        "yolo", "detect", "detected", "detection", "detections", "object", "objects", "bounding",
+    }
+    visual_domain_tokens = {
+        "video", "frame", "frames", "image", "visual", "sports", "person", "people",
+        "crowd", "occupied", "occupancy", "activity", "skateboard", "football", "ball",
+    }
+    generic_overlap_stop = {"clip", "analysis", "campus", "lab", "blur", "blurry", "image", "images", "frame", "frames", "video", "detected", "detect", "detections"}
+
+    label_synonyms = {
+        "person": {"person", "people", "human", "humans", "pedestrian", "player", "players", "athlete", "athletes"},
+        "sports_ball": {"sports_ball", "ball", "balls", "football", "soccer", "basketball"},
+        "skateboard": {"skateboard", "skateboards", "skater", "skating"},
     }
 
     scored: list[dict[str, Any]] = []
@@ -620,13 +629,55 @@ def search_yolo_analyses(
         frames = an.get("frames") or []
         enh = an.get("enhancement_summary") or {}
         timestamps = [str(f.get("timestamp", "")) for f in frames if f.get("timestamp")]
+        frame_refs = [
+            str(f.get("annotated_url") or f.get("enhanced_url") or f.get("original_url"))
+            for f in frames
+            if f.get("annotated_url") or f.get("enhanced_url") or f.get("original_url")
+        ]
         severe_blur = int(enh.get("severe_blur_frames") or 0)
         enhanced_n = int(enh.get("frames_enhanced") or 0)
 
-        label_tokens = {str(lbl).lower() for lbl in class_counts.keys()}
-        label_tokens.update(tok for lbl in class_counts.keys() for tok in str(lbl).lower().split("_") if tok)
+        # Aggregate actual stored confidence values without fabricating missing scores
+        conf_by_cls: dict[str, list[float]] = {}
+        detections_preview: list[dict[str, Any]] = []
+        for f in frames:
+            f_idx = f.get("frame_index")
+            f_ts = f.get("timestamp")
+            for d in f.get("detections", []) or []:
+                lbl = str(d.get("label", "")).strip()
+                if not lbl:
+                    continue
+                c_val = d.get("confidence")
+                if isinstance(c_val, (int, float)):
+                    conf_by_cls.setdefault(lbl, []).append(float(c_val))
+                if len(detections_preview) < 8:
+                    preview_item: dict[str, Any] = {
+                        "label": lbl,
+                        "frame_index": f_idx,
+                        "timestamp": f_ts,
+                    }
+                    if isinstance(c_val, (int, float)):
+                        preview_item["confidence"] = round(float(c_val), 4)
+                    detections_preview.append(preview_item)
+
+        class_confidences: dict[str, dict[str, Any]] = {}
+        for lbl, count_val in sorted(class_counts.items()):
+            vals = conf_by_cls.get(lbl, [])
+            entry: dict[str, Any] = {"count": int(count_val)}
+            if vals:
+                entry["mean_conf"] = round(sum(vals) / len(vals), 4)
+                entry["max_conf"] = round(max(vals), 4)
+            class_confidences[str(lbl)] = entry
+
+        label_tokens: set[str] = set()
+        for lbl in class_counts.keys():
+            low_lbl = str(lbl).lower()
+            label_tokens.add(low_lbl)
+            label_tokens.update(tok for tok in low_lbl.split("_") if tok)
+            label_tokens.update(label_synonyms.get(low_lbl, set()))
+
         corpus_text = " ".join([
-            source.replace("_", " ").replace(".", " "),
+            source.replace("_", " ").replace(".", " ").replace("/", " "),
             summary,
             " ".join(f"{k} {v}" for k, v in class_counts.items()),
             " ".join(str(d.get("label", "")) for f in frames for d in f.get("detections", [])),
@@ -634,30 +685,44 @@ def search_yolo_analyses(
         doc_tokens = set(re.findall(r"[a-z0-9_]+", corpus_text.lower())) | label_tokens
 
         overlap = q_tokens & doc_tokens
-        visual_hits = q_tokens & visual_cue_tokens
+        specific_overlap = overlap - generic_overlap_stop
+        det_intent = q_tokens & detection_intent_tokens
+        visual_hits = q_tokens & visual_domain_tokens
         label_hits = q_tokens & label_tokens
-        if not overlap and not visual_hits:
+
+        # Require genuine entity/label overlap OR explicit YOLO/object detection intent
+        if not specific_overlap and not label_hits and not (det_intent and ("yolo" in det_intent or bool(q_tokens & {"video", "image", "frame", "frames", "clip", "analysis"}))):
             continue
 
-        # Weight explicit class-label/source overlap heavily; visual domain terms boost relevant analyses
         token_cov = len(overlap) / max(1, min(len(q_tokens), 5))
         label_boost = 0.25 if label_hits else 0.0
-        visual_boost = 0.15 if (visual_hits and overlap) else (0.22 if len(visual_hits) >= 2 else 0.0)
-        score = min(1.0, round(0.65 * token_cov + label_boost + visual_boost, 3))
+        intent_boost = 0.15 if (det_intent and (specific_overlap or label_hits)) else (0.22 if len(det_intent) >= 1 and ("yolo" in det_intent or len(visual_hits) >= 1) else 0.0)
+        score = min(1.0, round(0.65 * token_cov + label_boost + intent_boost, 3))
         if score < min_score:
             continue
 
-        counts_str = ", ".join(f"{k}: {v}" for k, v in sorted(class_counts.items())) or "no objects detected"
+        class_parts: list[str] = []
+        for k, v in sorted(class_counts.items()):
+            cc = class_confidences.get(str(k), {})
+            if "max_conf" in cc and "mean_conf" in cc:
+                class_parts.append(f"{k}: {v} (max {cc['max_conf'] * 100:.0f}%, avg {cc['mean_conf'] * 100:.0f}%)")
+            else:
+                class_parts.append(f"{k}: {v}")
+        counts_str = ", ".join(class_parts) or "no objects detected"
         t_range = f"{timestamps[0]} -> {timestamps[-1]}" if len(timestamps) >= 2 else (timestamps[0] if timestamps else "N/A")
         scored.append(
             {
                 "analysis_id": an.get("analysis_id", ""),
                 "source": source,
-                "created_at": an.get("created_at", ""),
+                "created_at": an.get("created_at"),
+                "origin": "test_fixture" if an.get("is_fixture") else "stored_yolo_analysis",
                 "total_detections": int(an.get("total_detections") or 0),
                 "class_counts": class_counts,
+                "class_confidences": class_confidences,
+                "detections_preview": detections_preview,
                 "frames_sampled": len(frames),
                 "frame_range": t_range,
+                "frame_refs": frame_refs[:4],
                 "severe_blur_frames": severe_blur,
                 "frames_enhanced": enhanced_n,
                 "excerpt": f"{summary} Detected classes: {counts_str} (sampled {len(frames)} frame(s); {t_range}).",

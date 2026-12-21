@@ -1,12 +1,17 @@
-"""Phase 5 Milestone 5.2 Evaluation:
-- Two-stage grounded synthesis (Stage A deterministic analysis + Stage B FLAN-T5 <= 512 tokens)
-- Audio+Text, Video+Text, Sensor+Text, Video+Sensor (potential conflict), 3+ modalities, unanswerable, missing modality
-- Citation traceability, Observed vs Model Prediction vs Document Guidance labels, token-budget compliance, CPU latency & RSS memory
+"""Phase 5 Milestones 5.2 & 5.3 Evaluation:
+- Real stored evidence integration (Audio, Video lectures, Text, Sensor/IoT, and real YOLOv11 on stored test image when CV deps exist)
+- Clearly distinguishes [REAL_DATA], [REAL_YOLO_STORED_IMAGE], and [SYNTHETIC_FIXTURE]
+- Covers all Stage 3 scenarios:
+  Audio+Video, Audio+Text, Video+Text, Video+Sensor (real YOLO + fixture conflict), Sensor+Text,
+  3-modality, 4-modality, Unanswerable, Missing/Unavailable, Misleading keyword overlap, Unsynchronized scopes
+- Measures retrieval relevance, citation correctness, evidence coverage, token budget <= 512, CPU latency & RSS memory
 """
 
 from __future__ import annotations
 
+import importlib.util
 import os
+import shutil
 import sys
 import time
 from typing import Any
@@ -16,8 +21,17 @@ BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
-from app.core.state import clear_cross_modal_history, get_cross_modal_history, get_shared_minilm  # noqa: E402
-from app.services import audio_service, cross_modal_service, sensor_service, text_service, video_service  # noqa: E402
+from app.core.config import VIDEO_MODULE_DIR, YOLO_FRAMES_DIR  # noqa: E402
+from app.core.state import (  # noqa: E402
+    _LOCK,
+    CROSS_MODAL_HISTORY_FILE,
+    VIDEO_ANALYSES_FILE,
+    _write_json,
+    get_cross_modal_history,
+    get_shared_minilm,
+    get_video_analyses,
+)
+from app.services import audio_service, cross_modal_service, text_service, video_service  # noqa: E402
 
 
 def get_rss_mb() -> float:
@@ -53,9 +67,8 @@ def get_rss_mb() -> float:
 
 def run_evaluation() -> None:
     rss_start = get_rss_mb()
-    print(f"=== MILESTONE 5.2 CROSS-MODAL SYNTHESIS EVALUATION (CPU cores={os.cpu_count()}, start RSS={rss_start} MB) ===")
+    print(f"=== MILESTONE 5.3 REAL EVIDENCE & RETRIEVAL EVALUATION (CPU cores={os.cpu_count()}, start RSS={rss_start} MB) ===")
 
-    # Warm Text + Shared MiniLM once and confirm single shared instance
     text_service._get_components()
     m_shared = get_shared_minilm(local_files_only=True)
     audio_service.search_audio_transcripts("warmup", top_k=1)
@@ -63,13 +76,18 @@ def run_evaluation() -> None:
     assert video_service._LECTURE_INDEX_CACHE.get("model") is m_shared, "Video should share MiniLM singleton"
     rss_warm = get_rss_mb()
     print(f"- Warmed BGE-small + FLAN-T5-small + single shared MiniLM; RSS={rss_warm} MB (+{round(rss_warm - rss_start, 2)} MB)")
+    print(f"- Initial stored YOLO analyses in runtime video_analyses.json: {len(get_video_analyses())}")
 
     orig_hist = get_cross_modal_history()
-    sample_yolo_empty = [
+    orig_yolo = get_video_analyses()
+    temp_yolo_ids: list[str] = []
+
+    sample_yolo_empty_fixture = [
         {
             "analysis_id": "yolo_eval_empty0",
             "source": "EmptyLab_clip.mp4",
             "created_at": "2026-12-20T14:00:00Z",
+            "is_fixture": True,
             "summary": "Detected 0 object(s) across 3 sampled frames in EmptyLab_clip.mp4.",
             "class_counts": {},
             "total_detections": 0,
@@ -81,62 +99,122 @@ def run_evaluation() -> None:
         }
     ]
 
+    # Check if real stored YOLO test image + ultralytics/cv2/best.pt are available for temporary Stage 1 evaluation
+    real_yolo_img_rel: str | None = None
+    test_img_dir = VIDEO_MODULE_DIR / "dataset" / "images" / "test"
+    can_run_real_yolo = (
+        importlib.util.find_spec("cv2") is not None
+        and importlib.util.find_spec("ultralytics") is not None
+        and video_service.YOLO_WEIGHTS.exists()
+        and test_img_dir.exists()
+    )
+    if can_run_real_yolo:
+        imgs = sorted(p for p in test_img_dir.iterdir() if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"})
+        if imgs:
+            real_yolo_img_rel = f"test/{imgs[0].name}"
+
     try:
-        scenarios: list[tuple[str, str, list[str], dict[str, Any]]] = [
-            (
-                "1_Audio+Text",
-                "Compare cyberbullying reporting precautions from the student presentation audio with campus safety guidance.",
-                ["audio", "text"],
-                {},
-            ),
-            (
-                "2_Video+Text",
-                "Compare while loops and branching in MIT 6.0001 Lecture 2 video with the Lecture 2 slides.",
-                ["video", "text"],
-                {},
-            ),
-            (
-                "3_Sensor+Text",
-                "Compare room air quality CO2 peaks from the sensor logs with OSHA 3404 laboratory safety guidance.",
-                ["sensor", "text"],
-                {},
-            ),
-            (
-                "4_Video+Sensor_Conflict",
-                "Does the analyzed EmptyLab video show any person detections compared to sensor room occupancy logs?",
-                ["video", "sensor"],
-                {"yolo_fixture": sample_yolo_empty},
-            ),
-            (
-                "5_MultiModality_All4",
-                "Connect MIT 6.0001 variables lecture video, lecture slides, MS Excel interview skills audio, and indoor CO2 air quality readings.",
-                ["audio", "video", "text", "sensor"],
-                {},
-            ),
-            (
-                "6_Unanswerable_Negative",
-                "How do you bake a chocolate souffle on Mars permafrost?",
-                ["audio", "video", "text", "sensor"],
-                {},
-            ),
-            (
-                "7_Missing_Modality",
-                "Compare OSHA PPE controls with recorded audio discussions.",
-                ["audio", "text"],
-                {"fail_audio": True},
-            ),
+        scenarios: list[dict[str, Any]] = [
+            {
+                "name": "01_Audio+Video [REAL_DATA]",
+                "q": "Connect MS Excel analytical interview skills from audio recordings with Python programming basics in MIT 6.0001 Lecture 1 video.",
+                "mods": ["audio", "video"],
+                "expect_matched": {"audio", "video"},
+            },
+            {
+                "name": "02_Audio+Text [REAL_DATA]",
+                "q": "Compare cyberbullying reporting precautions from the student presentation audio with campus safety guidance.",
+                "mods": ["audio", "text"],
+                "expect_matched": {"audio", "text"},
+            },
+            {
+                "name": "03_Video+Text [REAL_DATA]",
+                "q": "Compare while loops and branching in MIT 6.0001 Lecture 2 video with the Lecture 2 slides.",
+                "mods": ["video", "text"],
+                "expect_matched": {"video", "text"},
+            },
+            {
+                "name": "04_Sensor+Text [REAL_DATA]",
+                "q": "Compare room air quality CO2 peaks and ambient sound levels from sensor logs with OSHA 3404 safety guidance.",
+                "mods": ["sensor", "text"],
+                "expect_matched": {"sensor", "text"},
+            },
+            {
+                "name": "05_Video(FixtureConflict)+Sensor [SYNTHETIC_FIXTURE]",
+                "q": "Does the analyzed EmptyLab video show any person detections compared to sensor room occupancy logs?",
+                "mods": ["video", "sensor"],
+                "yolo_fixture": sample_yolo_empty_fixture,
+                "expect_matched": {"video", "sensor"},
+            },
+            {
+                "name": "06_MultiModality_3Mod [REAL_DATA]",
+                "q": "Connect cyberbullying presentation audio with Python variables in MIT 6.0001 Lecture 1 video and lecture slides.",
+                "mods": ["audio", "video", "text"],
+                "expect_matched": {"audio", "video", "text"},
+            },
+            {
+                "name": "07_MultiModality_All4 [REAL_DATA]",
+                "q": "Connect MIT 6.0001 variables lecture video, lecture slides, MS Excel interview skills audio, and indoor CO2 air quality readings.",
+                "mods": ["audio", "video", "text", "sensor"],
+                "expect_matched": {"audio", "video", "text", "sensor"},
+            },
+            {
+                "name": "08_Unanswerable_Negative [REAL_DATA]",
+                "q": "How do you bake a chocolate souffle on Mars permafrost?",
+                "mods": ["audio", "video", "text", "sensor"],
+                "expect_matched": set(),
+            },
+            {
+                "name": "09_Missing_Unavailable [CONTROLLED_FAILURE]",
+                "q": "Compare OSHA PPE controls with recorded audio discussions and YOLO detections.",
+                "mods": ["audio", "video", "text"],
+                "fail_audio": True,
+                "expect_matched": {"text"},
+            },
+            {
+                "name": "10_Misleading_Keyword_Overlap [REAL_DATA]",
+                "q": "What noise precautions apply inside a chemistry lab when people discuss blurry microscope slide frames and random forest trees?",
+                "mods": ["audio", "video", "text", "sensor"],
+                "expect_forbid": {"audio", "sensor"},
+            },
         ]
+
+        if real_yolo_img_rel:
+            rec = video_service.analyze_dataset_image(real_yolo_img_rel, conf=0.35, enhance_mode="auto")
+            temp_yolo_ids.append(rec["analysis_id"])
+            scenarios.insert(
+                4,
+                {
+                    "name": f"04b_Video(RealYOLO:{real_yolo_img_rel})+Sensor+Text [REAL_YOLO_STORED_IMAGE]",
+                    "q": "How many sports ball YOLO detections appear in the football image alongside sports concussion signs and symptoms safety guidelines and room occupancy sensors?",
+                    "mods": ["video", "sensor", "text"],
+                    "expect_matched": {"video", "sensor", "text"},
+                },
+            )
+            scenarios.insert(
+                5,
+                {
+                    "name": "04c_Misleading_Visual_On_RealYOLO [REAL_YOLO_STORED_IMAGE]",
+                    "q": "Check blurry campus microscopy slides in video frames.",
+                    "mods": ["video"],
+                    "expect_matched": set(),
+                },
+            )
 
         all_citation_ok = True
         all_budget_ok = True
+        all_expect_ok = True
         latencies: list[float] = []
 
-        for name, q, mods, opts in scenarios:
+        for sc in scenarios:
+            name = sc["name"]
+            q = sc["q"]
+            mods = sc["mods"]
             t0 = time.perf_counter()
-            if opts.get("yolo_fixture"):
-                with patch.object(video_service, "get_video_analyses", return_value=opts["yolo_fixture"]):
+            if sc.get("yolo_fixture"):
+                with patch.object(video_service, "get_video_analyses", return_value=sc["yolo_fixture"]):
                     res = cross_modal_service.ask_cross_modal(q, mods)
-            elif opts.get("fail_audio"):
+            elif sc.get("fail_audio"):
                 with patch.object(audio_service, "search_audio_transcripts", side_effect=RuntimeError("audio offline")):
                     res = cross_modal_service.ask_cross_modal(q, mods)
             else:
@@ -152,26 +230,38 @@ def run_evaluation() -> None:
             cite_ok = all((s["source_label"], s["source_locator"]) in ev_locators for s in res["supporting_sources"])
             all_citation_ok = all_citation_ok and cite_ok
 
+            matched_mods = {m for m, d in res["modality_availability"].items() if d.get("status") == "matched"}
+            expect_ok = True
+            if "expect_matched" in sc:
+                expect_ok = sc["expect_matched"].issubset(matched_mods) if sc["expect_matched"] else (matched_mods == set())
+            if "expect_forbid" in sc:
+                expect_ok = expect_ok and matched_mods.isdisjoint(sc["expect_forbid"])
+            all_expect_ok = all_expect_ok and expect_ok
+
             rel_types = [c["type"] for c in res["conflicts_or_gaps"]]
-            matched_mods = [m for m, d in res["modality_availability"].items() if d.get("status") == "matched"]
-            print(f"\n[{name}] latency={dt:.3f}s | matched={matched_mods} | items={len(res['evidence_items'])} | "
-                  f"prompt_tokens={tb.get('prompt_tokens')}/512 | per_mod_tok={tb.get('per_modality_tokens')} | "
-                  f"cite_exact={cite_ok} | rel_types={rel_types}")
+            print(
+                f"\n[{name}] latency={dt:.3f}s | matched={sorted(matched_mods)} | items={len(res['evidence_items'])} | "
+                f"prompt_tokens={tb.get('prompt_tokens')}/512 | cite_exact={cite_ok} | expect_ok={expect_ok} | rel_types={rel_types}"
+            )
             print(f"  Synthesis: {res['synthesis']}")
-            for cg in res["conflicts_or_gaps"]:
-                if cg["type"] in ("potential_conflict", "insufficient_comparison", "supporting"):
-                    print(f"  - [{cg['type']}] {cg['summary']}")
+            for it in res["evidence_items"]:
+                if it["evidence_kind"] == "yolo_detection":
+                    confs = (it.get("metadata") or {}).get("class_confidences")
+                    print(f"  * YOLO Evidence: {it['source_label']} ({it['source_locator']}) | origin={(it.get('metadata') or {}).get('origin')} | conf={confs}")
 
         rss_end = get_rss_mb()
         print(
             f"\nSUMMARY: cases={len(scenarios)}, avg_latency={round(sum(latencies)/len(latencies), 3)}s, "
-            f"all_within_512_tokens={all_budget_ok}, all_citations_traceable={all_citation_ok}, end_RSS={rss_end} MB"
+            f"all_within_512_tokens={all_budget_ok}, all_citations_traceable={all_citation_ok}, "
+            f"all_retrieval_expectations_ok={all_expect_ok}, real_yolo_tested={bool(real_yolo_img_rel)}, end_RSS={rss_end} MB"
         )
+        assert all_budget_ok and all_citation_ok and all_expect_ok, "One or more Milestone 5.3 assertions failed!"
     finally:
-        # Restore cross_modal_history so evaluation leaves zero state artifacts
-        from app.core.state import _LOCK, CROSS_MODAL_HISTORY_FILE, _write_json
         with _LOCK:
             _write_json(CROSS_MODAL_HISTORY_FILE, orig_hist)
+            _write_json(VIDEO_ANALYSES_FILE, orig_yolo)
+        for yid in temp_yolo_ids:
+            shutil.rmtree(YOLO_FRAMES_DIR / yid, ignore_errors=True)
 
 
 if __name__ == "__main__":

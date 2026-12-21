@@ -1315,6 +1315,145 @@ class BeyondVisionAPITests(unittest.TestCase):
         finally:
             self.client.delete("/api/cross-modal/history")
 
+    def test_12_milestone_5_3_real_evidence_and_sensor_precision(self) -> None:
+        import importlib.util
+        import shutil
+        from unittest.mock import patch
+        from app.core.config import VIDEO_MODULE_DIR, YOLO_FRAMES_DIR
+        from app.core.state import _LOCK, VIDEO_ANALYSES_FILE, _write_json, get_video_analyses
+        from app.services import audio_service, cross_modal_service, video_service
+
+        # 1) Misleading keyword overlap must NOT pull Sensor or Audio evidence on unrelated queries
+        for misleading_q in (
+            "What safety precautions prevent noise-induced hearing loss in a chemistry lab?",
+            "How did people in the presentation sound while discussing random forest algorithms in a room?",
+            "What noise precautions apply inside a chemistry lab when people discuss blurry microscope slide frames and random forest trees?",
+            "Compare microscope slide blurry image frames in a classroom lab.",
+        ):
+            res_sen = cross_modal_service.retrieve_cross_modal_evidence(misleading_q, modalities=["sensor"])
+            self.assertEqual(res_sen["by_modality"]["sensor"], [], f"False Sensor match on: {misleading_q}")
+            self.assertEqual(res_sen["retrieval_diagnostics"]["sensor"]["status"], "not_relevant")
+
+        # 2) Genuine Sensor queries match occupancy, temperature, CO2 (+slope), light, sound, and RF prediction accurately
+        s_sound = cross_modal_service.retrieve_cross_modal_evidence(
+            "Compare room ambient sound levels and lighting brightness with occupancy logs.",
+            modalities=["sensor"],
+        )
+        sound_items = s_sound["by_modality"]["sensor"]
+        self.assertTrue(any("mean light" in it["excerpt"] and "mean sound" in it["excerpt"] for it in sound_items))
+        self.assertTrue(any("High Ambient Sound" in it["excerpt"] for it in sound_items))
+        # Verify full HH:MM:SS timestamp preserved in recorded_measurement source_locator
+        peak_sound = next(it for it in sound_items if it["evidence_kind"] == "recorded_measurement")
+        self.assertRegex(peak_sound["source_locator"], r"^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$")
+
+        s_slope = cross_modal_service.retrieve_cross_modal_evidence(
+            "Were there rapid CO2 slope spikes in the room sensor dataset?",
+            modalities=["sensor"],
+        )
+        self.assertTrue(any("Rapid CO2 Rise" in it["excerpt"] for it in s_slope["by_modality"]["sensor"]))
+
+        s_temp = cross_modal_service.retrieve_cross_modal_evidence(
+            "Check indoor room temperature readings.",
+            modalities=["sensor"],
+        )
+        self.assertTrue(any("temperature mean" in it["excerpt"] for it in s_temp["by_modality"]["sensor"]))
+        self.assertFalse(any("mean sound" in it["excerpt"] for it in s_temp["by_modality"]["sensor"]))
+
+        # 3) Empty video_analyses.json explicitly surfaces stored_yolo_count == 0 without fabricating detections
+        with patch.object(video_service, "get_video_analyses", return_value=[]):
+            v_empty = cross_modal_service.retrieve_cross_modal_evidence(
+                "How many person detections appeared in YOLO bounding boxes?",
+                modalities=["video"],
+            )
+            self.assertEqual(v_empty["by_modality"]["video"], [])
+            self.assertEqual(v_empty["retrieval_diagnostics"]["video"]["stored_yolo_count"], 0)
+            self.assertEqual(v_empty["retrieval_diagnostics"]["video"]["status"], "unavailable")
+            self.assertTrue(any("video_analyses.json is empty" in n for n in v_empty["unavailable_notes"]))
+
+        # 4) YOLO retrieval preserves confidence stats, frame refs, origin & rejects misleading visual noise
+        stored_sample = [
+            {
+                "analysis_id": "yolo_realshape1",
+                "source": "dataset/test/football_match.jpg",
+                "summary": "YOLOv11n on football_match.jpg: 3 detection(s).",
+                "class_counts": {"person": 2, "sports_ball": 1},
+                "total_detections": 3,
+                "enhancement_summary": {"frames_total": 1, "frames_enhanced": 1, "severe_blur_frames": 0},
+                "frames": [
+                    {
+                        "frame_index": 0,
+                        "timestamp": "football_match.jpg",
+                        "annotated_url": "/media/yolo_frames/yolo_realshape1/frame_000.jpg",
+                        "detections": [
+                            {"label": "person", "confidence": 0.91},
+                            {"label": "person", "confidence": 0.79},
+                            {"label": "sports_ball", "confidence": 0.84},
+                        ],
+                    }
+                ],
+            }
+        ]
+        with patch.object(video_service, "get_video_analyses", return_value=stored_sample):
+            # Misleading visual words with zero label/source match must NOT hit
+            self.assertEqual(
+                video_service.search_yolo_analyses("Check blurry campus microscopy slide frames", top_k=3),
+                [],
+            )
+            hits_y = video_service.search_yolo_analyses("How many people and sports balls were detected?", top_k=3)
+            self.assertEqual(len(hits_y), 1)
+            self.assertEqual(hits_y[0]["origin"], "stored_yolo_analysis")
+            self.assertIsNone(hits_y[0]["created_at"])  # Never fabricates created_at when absent
+            self.assertEqual(hits_y[0]["class_confidences"]["person"]["max_conf"], 0.91)
+            self.assertEqual(hits_y[0]["class_confidences"]["person"]["mean_conf"], 0.85)
+            self.assertIn("max 91%", hits_y[0]["excerpt"])
+            self.assertEqual(hits_y[0]["frame_refs"], ["/media/yolo_frames/yolo_realshape1/frame_000.jpg"])
+
+            # Verify cross_modal_service preserves confidence & origin metadata in EvidenceItem
+            ev_y = cross_modal_service.retrieve_cross_modal_evidence(
+                "How many people and sports balls were detected?",
+                modalities=["video"],
+            )
+            y_item = next(it for it in ev_y["evidence_items"] if it["evidence_kind"] == "yolo_detection")
+            self.assertEqual(y_item["metadata"]["class_confidences"]["sports_ball"]["max_conf"], 0.84)
+            self.assertEqual(y_item["metadata"]["origin"], "stored_yolo_analysis")
+
+        # 5) Real Audio + Video retrieval on actual stored datasets
+        av_ret = cross_modal_service.retrieve_cross_modal_evidence(
+            "Connect MS Excel analytical interview skills from audio recordings with Python programming basics in MIT 6.0001 Lecture 1 video.",
+            modalities=["audio", "video"],
+        )
+        self.assertTrue(len(av_ret["by_modality"]["audio"]) > 0)
+        self.assertTrue(len(av_ret["by_modality"]["video"]) > 0)
+
+        # 6) Optional end-to-end real YOLOv11n integration check on a real stored dataset image (restoring state)
+        test_img_dir = VIDEO_MODULE_DIR / "dataset" / "images" / "test"
+        if (
+            importlib.util.find_spec("cv2") is not None
+            and importlib.util.find_spec("ultralytics") is not None
+            and video_service.YOLO_WEIGHTS.exists()
+            and test_img_dir.exists()
+        ):
+            imgs = sorted(p for p in test_img_dir.iterdir() if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"})
+            if imgs:
+                orig_yolo = get_video_analyses()
+                created_id = None
+                try:
+                    rec = video_service.analyze_dataset_image(f"test/{imgs[0].name}", conf=0.35, enhance_mode="auto")
+                    created_id = rec["analysis_id"]
+                    ev_real = cross_modal_service.retrieve_cross_modal_evidence(
+                        "How many person or sports ball YOLO detections are in the dataset image?",
+                        modalities=["video"],
+                    )
+                    yolo_evs = [it for it in ev_real["evidence_items"] if it["evidence_kind"] == "yolo_detection"]
+                    self.assertTrue(len(yolo_evs) > 0)
+                    self.assertEqual(yolo_evs[0]["metadata"]["origin"], "stored_yolo_analysis")
+                    self.assertEqual(yolo_evs[0]["metadata"]["analysis_id"], created_id)
+                finally:
+                    with _LOCK:
+                        _write_json(VIDEO_ANALYSES_FILE, orig_yolo)
+                    if created_id:
+                        shutil.rmtree(YOLO_FRAMES_DIR / created_id, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
