@@ -258,7 +258,14 @@ export function AssistantPage() {
                       </Badge>
                     ))}
                     {msg.latency_sec && (
-                      <span className="ml-auto text-[10px] text-[var(--text-muted)]">
+                      <span
+                        className="ml-auto text-[10px] text-[var(--text-muted)]"
+                        title={
+                          msg.retrieval_diagnostics?.stage_latency_sec
+                            ? `Retrieval: ${msg.retrieval_diagnostics.stage_latency_sec.retrieval}s · Analysis: ${msg.retrieval_diagnostics.stage_latency_sec.analysis}s · Synthesis: ${msg.retrieval_diagnostics.stage_latency_sec.synthesis}s`
+                            : undefined
+                        }
+                      >
                         {msg.latency_sec}s
                       </span>
                     )}
@@ -266,25 +273,48 @@ export function AssistantPage() {
 
                   {msg.role === "assistant" && msg.synthesis ? (
                     <div className="space-y-3">
-                      {msg.evidence_sufficiency && (
+                      {(msg.evidence_sufficiency || msg.retrieval_diagnostics?.token_budget) && (
                         <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                          <Badge
-                            variant={
-                              msg.evidence_sufficiency.status === "sufficient"
-                                ? "emerald"
+                          {msg.evidence_sufficiency && (
+                            <Badge
+                              variant={
+                                msg.evidence_sufficiency.status === "sufficient"
+                                  ? "emerald"
+                                  : msg.evidence_sufficiency.status === "partial"
+                                  ? "amber"
+                                  : "rose"
+                              }
+                            >
+                              Evidence:{" "}
+                              {msg.evidence_sufficiency.status === "sufficient"
+                                ? "Direct / Sufficient"
                                 : msg.evidence_sufficiency.status === "partial"
-                                ? "amber"
-                                : "rose"
-                            }
-                          >
-                            Evidence:{" "}
-                            {msg.evidence_sufficiency.status === "sufficient"
-                              ? "Direct / Sufficient"
-                              : msg.evidence_sufficiency.status === "partial"
-                              ? "Partial / Indirect"
-                              : "Insufficient"}
-                          </Badge>
-                          {msg.evidence_sufficiency.reason && (
+                                ? "Partial / Indirect"
+                                : "Insufficient"}
+                            </Badge>
+                          )}
+                          {msg.retrieval_diagnostics?.token_budget && (
+                            <Badge
+                              variant={
+                                msg.retrieval_diagnostics.token_budget.llm_skipped
+                                  ? "neutral"
+                                  : msg.retrieval_diagnostics.token_budget.synthesis_fallback
+                                  ? "amber"
+                                  : "cyan"
+                              }
+                            >
+                              {msg.retrieval_diagnostics.token_budget.llm_skipped
+                                ? "Refusal (Insufficient)"
+                                : msg.retrieval_diagnostics.token_budget.synthesis_fallback
+                                ? `Extractive Fallback${
+                                    msg.retrieval_diagnostics.token_budget.fallback_reason
+                                      ? ` · ${String(msg.retrieval_diagnostics.token_budget.fallback_reason).replace(/_/g, " ")}`
+                                      : ""
+                                  }`
+                                : "FLAN-T5 Grounded"}
+                            </Badge>
+                          )}
+                          {msg.evidence_sufficiency?.reason && (
                             <span className="text-[var(--text-secondary)]">
                               {msg.evidence_sufficiency.reason}
                             </span>
@@ -487,16 +517,35 @@ export function AssistantPage() {
                             <span>Cross-Source Relationships, Conflicts &amp; Scope Notes</span>
                           </div>
                           {msg.modality_availability && Object.keys(msg.modality_availability).length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pb-1">
-                              {Object.entries(msg.modality_availability).map(([modName, info]: [string, any]) => (
-                                <span
-                                  key={modName}
-                                  className="rounded-full border border-[var(--border-glass)] bg-white/5 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
-                                >
-                                  <span className="uppercase font-semibold">{modName}</span>:{" "}
-                                  {String(info?.status || "unknown").replace("_", " ")}
-                                </span>
-                              ))}
+                            <div className="space-y-1.5 pb-1">
+                              <div className="flex flex-wrap gap-1.5">
+                                {Object.entries(msg.modality_availability).map(([modName, info]: [string, any]) => {
+                                  const rawSt = String(info?.status || "unknown");
+                                  const statusLabel =
+                                    rawSt === "matched"
+                                      ? `matched (${info?.count ?? 0})`
+                                      : rawSt === "not_relevant"
+                                      ? "not relevant to query"
+                                      : rawSt === "below_threshold"
+                                      ? "below relevance threshold"
+                                      : rawSt === "unavailable"
+                                      ? "unavailable"
+                                      : rawSt.replace(/_/g, " ");
+                                  return (
+                                    <span
+                                      key={modName}
+                                      className="rounded-full border border-[var(--border-glass)] bg-white/5 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
+                                    >
+                                      <span className="uppercase font-semibold">{modName}</span>: {statusLabel}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                              {msg.modality_availability?.video?.stored_yolo_count === 0 && (
+                                <div className="text-[10px] text-[var(--text-muted)]">
+                                  Stored YOLO detections: none yet (run Video Intelligence on an image or video clip to include visual detections).
+                                </div>
+                              )}
                             </div>
                           )}
                           {(msg.conflicts_or_gaps || []).map((cg: any, i: number) => (

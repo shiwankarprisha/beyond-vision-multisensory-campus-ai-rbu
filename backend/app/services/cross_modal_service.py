@@ -300,10 +300,175 @@ def _select_sensor_evidence_items(question: str, sensor_ev: dict[str, Any]) -> l
     return items
 
 
+def _clean_excerpt_preview(text: str, max_chars: int = 360) -> str:
+    """Trim excerpt on sentence/word boundaries for concise UI display while keeping full text internally."""
+    compact = " ".join((text or "").split())
+    if len(compact) <= max_chars:
+        return compact
+    clipped = compact[:max_chars]
+    last_punct = max(clipped.rfind(". "), clipped.rfind("! "), clipped.rfind("? "))
+    if last_punct >= int(max_chars * 0.55):
+        return clipped[: last_punct + 1].strip()
+    last_space = clipped.rfind(" ")
+    if last_space >= int(max_chars * 0.65):
+        return clipped[:last_space].rstrip(" ,;:-") + "..."
+    return clipped
+
+
+def _get_item_full_text(item: dict[str, Any]) -> str:
+    return str(item.get("_full_text") or item.get("excerpt") or "")
+
+
+_SUBQUERY_WRAPPER_RE = re.compile(
+    r"\b(?:from|in|within|inside|across|using)\s+(?:the\s+)?(?:recorded\s+)?"
+    r"(?:audio(?:\s+recordings?)?|lecture\s+videos?|video(?:\s+lectures?|\s+frames?)?|"
+    r"pdf\s+slides?|official\s+campus\s+documents?|documents?|sensor\s+logs?|sensors?|yolo\s+detections?)\b",
+    flags=re.I,
+)
+
+_SUBQUERY_GENERIC_TOKENS = frozenset({
+    "compare", "contrast", "connect", "combine", "summarize", "explain", "check",
+    "what", "which", "where", "when", "how", "does", "with", "alongside", "versus",
+    "between", "available", "findings", "campus", "official", "recorded", "audio",
+    "video", "text", "sensor", "sensors", "document", "documents", "slides", "logs",
+    "precautions", "guidance", "guidelines", "safety", "based", "there", "their",
+})
+
+
+def _build_modality_subqueries(question: str, modality: str) -> list[str]:
+    """Build conservative modality-focused sub-queries for compound multi-modal questions."""
+    q = " ".join((question or "").split())
+    if not q:
+        return []
+    queries = [q]
+    q_low = q.lower()
+    has_compound = bool(
+        re.search(r"\b(?:compare|contrast|connect|alongside|versus|vs\.?|and|with|both)\b|[;,]", q_low)
+    )
+    if not has_compound and len(q.split()) < 11:
+        return queries
+
+    raw_clauses = re.split(
+        r"\b(?:compare|contrast|connect|alongside|versus|vs\.?|with|while|and)\b|[;,]",
+        q,
+        flags=re.I,
+    )
+    mod_cues: dict[str, tuple[str, ...]] = {
+        "audio": ("audio", "recording", "interview", "presentation", "speech", "excel", "cyberbullying", "bullying"),
+        "video": ("video", "lecture", "6.0001", "mit", "yolo", "detection", "detections", "frame", "image", "football", "ball", "person", "skateboard"),
+        "text": ("text", "document", "documents", "pdf", "slide", "slides", "osha", "cdc", "concussion", "biosafety", "ppe", "guidance", "guidelines", "laboratory", "sports"),
+    }
+    cues = mod_cues.get(modality, ())
+    targeted: list[str] = []
+    other_clean: list[str] = []
+    for cl in raw_clauses:
+        cleaned = _SUBQUERY_WRAPPER_RE.sub(" ", cl)
+        cleaned = " ".join(cleaned.split()).strip(" ?!.,;:-")
+        if not cleaned or cleaned.lower() == q_low.rstrip("?.!"):
+            continue
+        toks = [t for t in re.findall(r"[a-z0-9]+", cleaned.lower()) if len(t) >= 3 and t not in _SUBQUERY_GENERIC_TOKENS]
+        if len(toks) < 2:
+            continue
+        cl_low = cleaned.lower()
+        if any(c in cl_low for c in cues):
+            targeted.append(cleaned)
+        elif len(toks) >= 3:
+            other_clean.append(cleaned)
+
+    pool = (targeted + other_clean) if modality == "text" else (targeted or other_clean)
+    for cand in pool:
+        if cand not in queries and cand.lower() != q_low.rstrip("?.!"):
+            queries.append(cand)
+        if len(queries) >= 3:
+            break
+    return queries
+
+
+def _select_diverse_text_hits(hits: list[dict[str, Any]], top_k: int, question: str = "") -> list[dict[str, Any]]:
+    """Demote bibliography/boilerplate hits, prioritize topic-aligned passages above min_score, and diversify pages/docs."""
+    if len(hits) <= 1:
+        return hits[:top_k]
+
+    def _is_bib(c: dict[str, Any]) -> bool:
+        sec = str(c.get("section") or "").lower()
+        txt = str(c.get("text") or "").strip().lower()
+        return (
+            "references" in sec
+            or txt.startswith("references ")
+            or txt.startswith("bibliography")
+            or "table of contents" in sec
+            or txt.startswith("contents introduction")
+            or txt.count("http://") + txt.count("https://") >= 2
+            or "additional osha information on safety hazards" in txt
+            or "national academy press" in txt
+            or "evidence-based biosafety:" in txt
+            or len(txt.split()) < 16
+        )
+
+    doc_meta_stop = _CONTENT_STOP_WORDS | _SUBQUERY_GENERIC_TOKENS | {"osha", "cdc", "mit", "laboratory", "lab", "peak", "peaks"}
+    q_spec = {
+        t for t in re.findall(r"[a-z0-9]+", question.lower())
+        if len(t) >= 3 and t not in doc_meta_stop
+    } if question else set()
+
+    def _rank_key(h: dict[str, Any]) -> float:
+        base = float(h.get("score", 0.0))
+        if not q_spec:
+            return base
+        h_toks = set(re.findall(r"[a-z0-9]+", f"{h.get('section', '')} {h.get('text', '')}".lower()))
+        hits_q = sum(1 for qt in q_spec if qt in h_toks)
+        return base + min(0.06, 0.03 * hits_q)
+
+    sub = sorted([h for h in hits if not _is_bib(h)], key=_rank_key, reverse=True)
+    bib = sorted([h for h in hits if _is_bib(h)], key=_rank_key, reverse=True)
+    ordered = sub + bib
+
+    chosen: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str]] = set()
+    seen_pages: set[tuple[str, str]] = set()
+    doc_cnt: dict[str, int] = {}
+
+    for h in ordered:
+        key = (str(h["document_name"]), str(h["page_number"]), str(h.get("chunk_id") or ""))
+        if key in seen:
+            continue
+        doc = str(h["document_name"])
+        if doc_cnt.get(doc, 0) >= 1:
+            continue
+        chosen.append(h)
+        seen.add(key)
+        seen_pages.add((doc, str(h["page_number"])))
+        doc_cnt[doc] = 1
+        if len(chosen) >= top_k:
+            return chosen
+
+    for h in ordered:
+        key = (str(h["document_name"]), str(h["page_number"]), str(h.get("chunk_id") or ""))
+        page_key = (str(h["document_name"]), str(h["page_number"]))
+        if key in seen or page_key in seen_pages:
+            continue
+        chosen.append(h)
+        seen.add(key)
+        seen_pages.add(page_key)
+        if len(chosen) >= top_k:
+            return chosen
+
+    for h in ordered:
+        key = (str(h["document_name"]), str(h["page_number"]), str(h.get("chunk_id") or ""))
+        if key in seen:
+            continue
+        chosen.append(h)
+        seen.add(key)
+        if len(chosen) >= top_k:
+            break
+    return chosen
+
+
 def retrieve_cross_modal_evidence(
     question: str,
     modalities: list[str],
     top_k_per_modality: int = 3,
+    include_full_text: bool = False,
 ) -> dict[str, Any]:
     """Retrieve normalized EvidenceItem records per requested modality using calibrated relevance filtering."""
     by_modality: dict[str, list[dict[str, Any]]] = {}
@@ -314,22 +479,30 @@ def retrieve_cross_modal_evidence(
 
     if "audio" in modalities:
         try:
-            audio_hits = audio_service.search_audio_transcripts(question, top_k=top_k_per_modality)
+            merged_audio: dict[tuple[str, str], dict[str, Any]] = {}
+            for sq in _build_modality_subqueries(question, "audio"):
+                for h in audio_service.search_audio_transcripts(sq, top_k=top_k_per_modality):
+                    key = (str(h["recording_id"]), str(h["time"]))
+                    if key not in merged_audio or float(h["score"]) > float(merged_audio[key]["score"]):
+                        merged_audio[key] = h
+            audio_hits = sorted(merged_audio.values(), key=lambda x: float(x["score"]), reverse=True)[:top_k_per_modality]
             if audio_hits:
                 sources["audio"] = audio_hits
-                aud_items = [
-                    EvidenceItem(
+                aud_items: list[dict[str, Any]] = []
+                for h in audio_hits:
+                    d = EvidenceItem(
                         modality="audio",
                         evidence_kind="transcript_excerpt",
                         source_label=h["recording_id"],
                         source_locator=f"[{h['time']}]",
                         score=float(h["score"]),
                         score_type=str(h.get("score_type", "dense_minilm_cosine")),
-                        excerpt=h["text"][:320],
+                        excerpt=_clean_excerpt_preview(h["text"], 320),
                         metadata={"recording_id": h["recording_id"], "time": h["time"]},
                     ).to_dict()
-                    for h in audio_hits
-                ]
+                    if include_full_text:
+                        d["_full_text"] = h["text"]
+                    aud_items.append(d)
                 by_modality["audio"] = aud_items
                 evidence_items.extend(aud_items)
                 diagnostics["audio"] = {
@@ -352,8 +525,19 @@ def retrieve_cross_modal_evidence(
     if "video" in modalities:
         try:
             stored_yolo_count = len(video_service.get_video_analyses())
-            vid_hits = video_service.retrieve_lecture_chunks(question, k=top_k_per_modality)
-            yolo_hits = video_service.search_yolo_analyses(question, top_k=top_k_per_modality)
+            merged_vid: dict[tuple[str, str], dict[str, Any]] = {}
+            merged_yolo: dict[str, dict[str, Any]] = {}
+            for sq in _build_modality_subqueries(question, "video"):
+                for h in video_service.retrieve_lecture_chunks(sq, k=top_k_per_modality):
+                    vkey = (str(h["lecture"]), str(h["time_range"]))
+                    if vkey not in merged_vid or float(h["score"]) > float(merged_vid[vkey]["score"]):
+                        merged_vid[vkey] = h
+                for y in video_service.search_yolo_analyses(sq, top_k=top_k_per_modality):
+                    ykey = str(y.get("analysis_id") or y.get("source"))
+                    if ykey not in merged_yolo or float(y["score"]) > float(merged_yolo[ykey]["score"]):
+                        merged_yolo[ykey] = y
+            vid_hits = sorted(merged_vid.values(), key=lambda x: float(x["score"]), reverse=True)[:top_k_per_modality]
+            yolo_hits = sorted(merged_yolo.values(), key=lambda x: float(x["score"]), reverse=True)[:top_k_per_modality]
             vid_items: list[dict[str, Any]] = []
             vid_sources: list[dict[str, Any]] = []
 
@@ -369,18 +553,19 @@ def retrieve_cross_modal_evidence(
                         "text": h["text"][:240],
                     }
                 )
-                vid_items.append(
-                    EvidenceItem(
-                        modality="video",
-                        evidence_kind="lecture_transcript",
-                        source_label=h["lecture"],
-                        source_locator=f"[{h['time_range']}]",
-                        score=float(h["score"]),
-                        score_type=str(h.get("score_type", "dense_minilm_cosine")),
-                        excerpt=h["text"][:320],
-                        metadata={"lecture": h["lecture"], "time_range": h["time_range"]},
-                    ).to_dict()
-                )
+                d = EvidenceItem(
+                    modality="video",
+                    evidence_kind="lecture_transcript",
+                    source_label=h["lecture"],
+                    source_locator=f"[{h['time_range']}]",
+                    score=float(h["score"]),
+                    score_type=str(h.get("score_type", "dense_minilm_cosine")),
+                    excerpt=_clean_excerpt_preview(h["text"], 320),
+                    metadata={"lecture": h["lecture"], "time_range": h["time_range"]},
+                ).to_dict()
+                if include_full_text:
+                    d["_full_text"] = h["text"]
+                vid_items.append(d)
 
             for y in yolo_hits:
                 vid_sources.append(
@@ -398,36 +583,37 @@ def retrieve_cross_modal_evidence(
                         "text": y["excerpt"][:240],
                     }
                 )
-                vid_items.append(
-                    EvidenceItem(
-                        modality="video",
-                        evidence_kind="yolo_detection",
-                        source_label=y["source"],
-                        source_locator=f"analysis:{y['analysis_id']} [{y['frame_range']}]",
-                        score=float(y["score"]),
-                        score_type=str(y["score_type"]),
-                        excerpt=y["excerpt"],
-                        metadata={
-                            "analysis_id": y["analysis_id"],
-                            "created_at": y.get("created_at"),
-                            "origin": y.get("origin", "stored_yolo_analysis"),
-                            "total_detections": y["total_detections"],
-                            "class_counts": y["class_counts"],
-                            "class_confidences": y.get("class_confidences", {}),
-                            "detections_preview": y.get("detections_preview", []),
-                            "frames_sampled": y["frames_sampled"],
-                            "frame_refs": y.get("frame_refs", []),
-                            "severe_blur_frames": y["severe_blur_frames"],
-                            "frames_enhanced": y.get("frames_enhanced", 0),
-                        },
-                    ).to_dict()
-                )
+                d = EvidenceItem(
+                    modality="video",
+                    evidence_kind="yolo_detection",
+                    source_label=y["source"],
+                    source_locator=f"analysis:{y['analysis_id']} [{y['frame_range']}]",
+                    score=float(y["score"]),
+                    score_type=str(y["score_type"]),
+                    excerpt=y["excerpt"],
+                    metadata={
+                        "analysis_id": y["analysis_id"],
+                        "created_at": y.get("created_at"),
+                        "origin": y.get("origin", "stored_yolo_analysis"),
+                        "total_detections": y["total_detections"],
+                        "class_counts": y["class_counts"],
+                        "class_confidences": y.get("class_confidences", {}),
+                        "detections_preview": y.get("detections_preview", []),
+                        "frames_sampled": y["frames_sampled"],
+                        "frame_refs": y.get("frame_refs", []),
+                        "severe_blur_frames": y["severe_blur_frames"],
+                        "frames_enhanced": y.get("frames_enhanced", 0),
+                    },
+                ).to_dict()
+                if include_full_text:
+                    d["_full_text"] = y["excerpt"]
+                vid_items.append(d)
 
             sources["video"] = vid_sources
             by_modality["video"] = vid_items
             q_det_ask = bool(
                 set(re.findall(r"[a-z0-9_]+", question.lower()))
-                & {"yolo", "detect", "detected", "detection", "detections", "bounding", "skateboard", "sports_ball"}
+                & {"yolo", "detect", "detected", "detection", "detections", "bounding", "skateboard", "sports_ball", "football", "object", "objects"}
             )
             if vid_items:
                 evidence_items.extend(vid_items)
@@ -465,11 +651,27 @@ def retrieve_cross_modal_evidence(
 
     if "text" in modalities:
         try:
-            text_hits = text_service.search_chunks(
-                question,
-                top_k=max(3, top_k_per_modality),
-                min_score=text_service.TEXT_DENSE_MIN_SCORE,
-            )
+            merged_text: dict[tuple[str, str, str], dict[str, Any]] = {}
+            text_target_k = max(4, top_k_per_modality)
+            for sq in _build_modality_subqueries(question, "text"):
+                try:
+                    batch = text_service.search_chunks(
+                        sq,
+                        top_k=max(6, top_k_per_modality * 2),
+                        min_score=text_service.TEXT_DENSE_MIN_SCORE,
+                        diverse=True,
+                    )
+                except TypeError:
+                    batch = text_service.search_chunks(
+                        sq,
+                        top_k=max(6, top_k_per_modality * 2),
+                        min_score=text_service.TEXT_DENSE_MIN_SCORE,
+                    )
+                for c in batch:
+                    tkey = (str(c["document_name"]), str(c["page_number"]), str(c.get("chunk_id") or ""))
+                    if tkey not in merged_text or float(c["score"]) > float(merged_text[tkey]["score"]):
+                        merged_text[tkey] = c
+            text_hits = _select_diverse_text_hits(list(merged_text.values()), top_k=text_target_k, question=question)
             if text_hits:
                 sources["text"] = [
                     {
@@ -483,8 +685,9 @@ def retrieve_cross_modal_evidence(
                     }
                     for c in text_hits
                 ]
-                txt_items = [
-                    EvidenceItem(
+                txt_items: list[dict[str, Any]] = []
+                for c in text_hits:
+                    d = EvidenceItem(
                         modality="text",
                         evidence_kind=(
                             "ocr_document_chunk"
@@ -495,7 +698,7 @@ def retrieve_cross_modal_evidence(
                         source_locator=f"p. {c['page_number']} · {c['section']}",
                         score=float(c["score"]),
                         score_type=str(c.get("score_type", "dense_bge_cosine")),
-                        excerpt=c["text"][:360],
+                        excerpt=_clean_excerpt_preview(c["text"], 360),
                         metadata={
                             "document_type": c.get("document_type", "document"),
                             "page_number": c["page_number"],
@@ -505,13 +708,15 @@ def retrieve_cross_modal_evidence(
                             "ocr_confidence": c.get("ocr_confidence"),
                         },
                     ).to_dict()
-                    for c in text_hits
-                ]
+                    if include_full_text:
+                        d["_full_text"] = c["text"]
+                    txt_items.append(d)
                 by_modality["text"] = txt_items
                 evidence_items.extend(txt_items)
                 diagnostics["text"] = {
                     "status": "matched",
                     "count": len(txt_items),
+                    "distinct_docs": len({it["source_label"] for it in txt_items}),
                     "score_type": "dense_bge_cosine",
                     "top_score": txt_items[0]["score"],
                 }
@@ -567,25 +772,28 @@ def retrieve_cross_modal_evidence(
 
 
 _CONTENT_STOP_WORDS = frozenset({
-    "about", "across", "after", "against", "all", "also", "alongside", "and",
-    "any", "are", "because", "before", "between", "both", "but", "can",
-    "compare", "compared", "conditions", "connect", "could", "data", "dataset",
-    "datasets", "describe", "did", "different", "does", "during", "each",
-    "evidence", "excerpt", "explain", "findings", "for", "from", "guidance",
-    "had", "has", "have", "historical", "how", "identify", "into", "its",
-    "level", "levels", "like", "logs", "match", "matched", "measurement",
-    "measurements", "metric", "metrics", "modalities", "modality", "model",
-    "more", "most", "not", "notes", "observed", "only", "other", "our", "out",
-    "outline", "outlines", "overall", "practice", "practices", "prediction",
-    "predictions", "provided", "provides", "question", "readings", "records",
-    "regarding", "report", "reports", "retrieved", "safety", "same",
-    "separate", "should", "show", "shows", "some", "source", "sources",
-    "state", "states", "statistics", "such", "summarize", "summary", "than",
-    "that", "the", "their", "them", "then", "there", "these", "they", "this",
-    "those", "three", "through", "timestamps", "transcript", "under",
-    "unsynchronized", "use", "using", "versus", "very", "was", "what", "when",
-    "where", "whereas", "which", "while", "who", "why", "will", "with",
-    "within", "without", "would", "you",
+    "about", "across", "additional", "after", "again", "against", "all", "along",
+    "alongside", "also", "and", "another", "any", "are", "around", "back",
+    "because", "before", "between", "both", "but", "can", "come", "compare",
+    "compared", "conditions", "connect", "could", "data", "dataset", "datasets",
+    "describe", "did", "different", "does", "during", "each", "evidence",
+    "excerpt", "explain", "findings", "for", "free", "from", "going", "good",
+    "guidance", "had", "has", "have", "high", "historical", "how", "identify",
+    "information", "into", "its", "know", "level", "levels", "like", "logs",
+    "many", "match", "matched", "measurement", "measurements", "metric",
+    "metrics", "modalities", "modality", "model", "more", "most", "much",
+    "need", "not", "notes", "observed", "okay", "once", "only", "other", "our",
+    "out", "outline", "outlines", "overall", "part", "people", "practice",
+    "practices", "prediction", "predictions", "provided", "provides", "question",
+    "readings", "records", "regarding", "report", "reports", "retrieved", "right",
+    "safety", "said", "same", "say", "separate", "should", "show", "shows",
+    "some", "something", "source", "sources", "state", "states", "statistics",
+    "still", "such", "summarize", "summary", "take", "than", "that", "the",
+    "their", "them", "then", "there", "these", "they", "thing", "things",
+    "think", "this", "those", "three", "through", "timestamps", "transcript",
+    "under", "unsynchronized", "use", "using", "versus", "very", "want", "was",
+    "well", "what", "when", "where", "whereas", "which", "while", "who", "why",
+    "will", "with", "within", "without", "work", "would", "yeah", "years", "you",
 })
 
 
@@ -639,7 +847,7 @@ def _is_reference_bibliography_item(item: dict[str, Any]) -> bool:
 def _assess_item_support_strength(question: str, item: dict[str, Any]) -> Literal["direct", "indirect", "weak"]:
     """Classify per-item support strength without mixing raw modality scores."""
     q_toks = _extract_content_tokens(question, min_len=3)
-    item_text = f"{item.get('source_label', '')} {item.get('excerpt', '')}"
+    item_text = f"{item.get('source_label', '')} {_get_item_full_text(item)}"
     it_toks = _extract_content_tokens(item_text, min_len=3)
     overlap = q_toks & it_toks
     mod = item.get("modality", "")
@@ -740,7 +948,7 @@ def _assess_evidence_sufficiency(
                 indirect_count += 1
             else:
                 weak_count += 1
-            all_matched_toks.update(_extract_content_tokens(f"{it['source_label']} {it['excerpt']}", min_len=3))
+            all_matched_toks.update(_extract_content_tokens(f"{it['source_label']} {_get_item_full_text(it)}", min_len=3))
         per_mod[mod] = {
             "status": "matched",
             "best_strength": best,
@@ -764,10 +972,17 @@ def _assess_evidence_sufficiency(
         reason = "Retrieved passages lack direct concept overlap with the core question; evidence is insufficient for a supported conclusion."
     elif len(matched_mods) < len(requested):
         missing = [m for m in requested if m not in matched_mods]
+        unavail_mods = [m for m in missing if per_mod[m].get("status") == "unavailable"]
+        irrel_mods = [m for m in missing if per_mod[m].get("status") != "unavailable"]
+        gap_parts: list[str] = []
+        if unavail_mods:
+            gap_parts.append(f"unavailable: {', '.join(unavail_mods)}")
+        if irrel_mods:
+            gap_parts.append(f"not relevant/below threshold: {', '.join(irrel_mods)}")
         status = "partial"
         reason = (
             f"Partial evidence coverage: {len(matched_mods)} of {len(requested)} requested modalities matched "
-            f"(missing/unavailable: {', '.join(missing)})."
+            f"({'; '.join(gap_parts)})."
         )
     elif direct_count == 0:
         status = "partial"
@@ -797,6 +1012,34 @@ def _assess_evidence_sufficiency(
         "weak_count": weak_count,
         "per_modality": per_mod,
     }
+
+
+_DOMAIN_CONCEPT_GROUPS: dict[str, set[str]] = {
+    "air_ventilation": {"co2", "carbon", "ventilation", "air", "fume", "fumes", "exhaust", "respiratory", "breathing", "hygiene"},
+    "acoustic_noise": {"sound", "noise", "acoustic", "loud", "quiet", "decibel", "dba", "hearing", "earplugs", "earmuffs", "conservation"},
+    "thermal_fire": {"temperature", "temp", "thermal", "heat", "warm", "cool", "fire", "flammable", "burn"},
+    "occupancy_presence": {"occupancy", "occupied", "headcount", "empty", "crowd", "crowded"},
+    "lab_ppe_safety": {"laboratory", "lab", "ppe", "goggles", "eyewear", "gloves", "coat", "coats", "chemical", "biosafety", "hazard", "hazards", "eyewash", "protective"},
+    "sports_safety": {"sports", "sports_ball", "ball", "football", "basketball", "soccer", "skateboard", "concussion", "helmet", "athlete", "athletes", "coach", "concussions"},
+    "programming_cs": {"python", "variable", "variables", "loop", "loops", "while", "branching", "conditional", "program", "programming", "code", "string", "strings", "function", "iteration", "computer"},
+    "data_analytics": {"excel", "spreadsheet", "analytical", "skills", "pivot", "table", "vlookup", "interview"},
+}
+
+
+def _shared_domain_concepts(items_a: list[dict[str, Any]], items_b: list[dict[str, Any]]) -> tuple[list[str], list[str]]:
+    """Return shared literal content tokens AND shared semantic domain concept labels."""
+    toks_a: set[str] = set()
+    toks_b: set[str] = set()
+    for x in items_a[:4]:
+        toks_a.update(_extract_content_tokens(f"{x['source_label']} {_get_item_full_text(x)}", min_len=3))
+    for y in items_b[:4]:
+        toks_b.update(_extract_content_tokens(f"{y['source_label']} {_get_item_full_text(y)}", min_len=3))
+    shared_tokens = sorted(t for t in (toks_a & toks_b) if len(t) >= 4)[:5]
+    shared_concepts: list[str] = []
+    for cname, cwords in _DOMAIN_CONCEPT_GROUPS.items():
+        if (toks_a & cwords) and (toks_b & cwords):
+            shared_concepts.append(cname.replace("_", " "))
+    return shared_tokens, shared_concepts[:4]
 
 
 def _analyze_cross_modal_evidence(
@@ -834,91 +1077,141 @@ def _analyze_cross_modal_evidence(
     aud_items = by_mod.get("audio") or []
     sen_items = by_mod.get("sensor") or []
 
-    # Helper to measure topical alignment between two evidence lists without conflating separate topics
-    def _pair_topical_overlap(items_a: list[dict[str, Any]], items_b: list[dict[str, Any]]) -> set[str]:
-        toks_a: set[str] = set()
-        toks_b: set[str] = set()
-        for x in items_a[:2]:
-            toks_a.update(_extract_content_tokens(f"{x['source_label']} {x['excerpt']}", min_len=4))
-        for y in items_b[:2]:
-            toks_b.update(_extract_content_tokens(f"{y['source_label']} {y['excerpt']}", min_len=4))
-        return toks_a & toks_b
-
-    # 1) Complementary / Supporting vs Distinct-Topic Relationships
+    # 1) Concept-Grounded Supporting / Complementary vs Distinct-Topic Relationships
     vid_lectures = [v for v in vid_items if v["evidence_kind"] == "lecture_transcript"]
     vid_yolos = [v for v in vid_items if v["evidence_kind"] == "yolo_detection"]
-    txt_mit = [t for t in txt_items if "6.0001" in t["source_label"] or "lecture" in t["source_label"].lower()]
-    if vid_lectures and txt_mit:
-        shared_terms = sorted(_pair_topical_overlap(vid_lectures, txt_mit))[:5]
-        term_note = f" Shared concepts: {', '.join(shared_terms)}." if shared_terms else ""
-        conflicts_or_gaps.append(
-            {
-                "type": "supporting",
-                "severity": "info",
-                "modalities": ["video", "text"],
-                "summary": (
-                    f"Lecture alignment: Video segment {vid_lectures[0]['source_label']} {vid_lectures[0]['source_locator']} "
-                    f"supports {txt_mit[0]['source_label']} ({txt_mit[0]['source_locator']}).{term_note}"
-                ),
-            }
-        )
 
-    txt_osha = [t for t in txt_items if "osha" in t["source_label"].lower() or t.get("metadata", {}).get("document_type") == "lab_safety"]
-    if sen_items and txt_osha:
-        conflicts_or_gaps.append(
-            {
-                "type": "supporting",
-                "severity": "info",
-                "modalities": ["sensor", "text"],
-                "summary": (
-                    f"Safety vs. Sensor context: Sensor findings ({sen_items[0]['source_locator']}) "
-                    f"can be evaluated alongside {txt_osha[0]['source_label']} ({txt_osha[0]['source_locator']}), "
-                    "noting that UCI Sensor readings are historical environmental logs rather than campus laboratory sensors."
-                ),
-            }
-        )
+    if vid_lectures and txt_items:
+        sh_toks, sh_concepts = _shared_domain_concepts(vid_lectures, txt_items)
+        if ("programming cs" in sh_concepts) or (len(sh_toks) >= 2 and any("6.0001" in t["source_label"] or "lecture" in t["source_label"].lower() for t in txt_items)):
+            concept_lbl = ", ".join(sh_toks[:4] if sh_toks else sh_concepts)
+            mit_or_top = next((t for t in txt_items if "6.0001" in t["source_label"] or "lecture" in t["source_label"].lower()), txt_items[0])
+            conflicts_or_gaps.append(
+                {
+                    "type": "supporting",
+                    "severity": "info",
+                    "modalities": ["video", "text"],
+                    "summary": (
+                        f"Lecture alignment (shared concepts: {concept_lbl}): Video segment {vid_lectures[0]['source_label']} "
+                        f"{vid_lectures[0]['source_locator']} supports {mit_or_top['source_label']} ({mit_or_top['source_locator']})."
+                    ),
+                }
+            )
 
-    txt_cdc = [t for t in txt_items if "cdc" in t["source_label"].lower() or "concussion" in t["excerpt"].lower()]
-    if vid_yolos and txt_cdc:
-        conflicts_or_gaps.append(
-            {
-                "type": "supporting",
-                "severity": "info",
-                "modalities": ["video", "text"],
-                "summary": (
-                    f"Sports activity context: YOLOv11 detection {vid_yolos[0]['source_label']} ({vid_yolos[0]['source_locator']}) "
-                    f"pairs with safety guidance in {txt_cdc[0]['source_label']} ({txt_cdc[0]['source_locator']}) across separate unsynchronized sources."
-                ),
-            }
-        )
+    if sen_items and txt_items:
+        sh_toks, sh_concepts = _shared_domain_concepts(sen_items, txt_items)
+        env_concepts = [c for c in sh_concepts if c in ("air ventilation", "acoustic noise", "thermal fire", "occupancy presence")]
+        if env_concepts or sh_toks:
+            concept_lbl = ", ".join(env_concepts or sh_toks[:4])
+            aligned_txt = next(
+                (t for t in txt_items if any(_shared_domain_concepts(sen_items, [t])[i] for i in (0, 1))),
+                txt_items[0],
+            )
+            conflicts_or_gaps.append(
+                {
+                    "type": "supporting",
+                    "severity": "info",
+                    "modalities": ["sensor", "text"],
+                    "summary": (
+                        f"Concept-aligned Sensor vs. guidance context (shared: {concept_lbl}): Sensor findings ({sen_items[0]['source_locator']}) "
+                        f"align thematically with {aligned_txt['source_label']} ({aligned_txt['source_locator']}), "
+                        "noting that UCI Sensor readings are historical environmental logs rather than campus room sensors."
+                    ),
+                }
+            )
+        else:
+            conflicts_or_gaps.append(
+                {
+                    "type": "distinct_topics",
+                    "severity": "info",
+                    "modalities": ["sensor", "text"],
+                    "summary": (
+                        f"Distinct topics (no shared environmental/safety concept): Sensor findings ({sen_items[0]['source_locator']}) "
+                        f"and {txt_items[0]['source_label']} ({txt_items[0]['source_locator']}) address separate subjects."
+                    ),
+                }
+            )
 
-    if vid_yolos and txt_osha:
-        conflicts_or_gaps.append(
-            {
-                "type": "supporting",
-                "severity": "info",
-                "modalities": ["video", "text"],
-                "summary": (
-                    f"Visual inspection vs. laboratory guidance: YOLOv11 prediction on {vid_yolos[0]['source_label']} "
-                    f"({vid_yolos[0]['source_locator']}) provides frame-level model predictions alongside {txt_osha[0]['source_label']} "
-                    f"({txt_osha[0]['source_locator']}); sources are unsynchronized."
-                ),
-            }
-        )
+    if vid_yolos and txt_items:
+        sh_toks, sh_concepts = _shared_domain_concepts(vid_yolos, txt_items)
+        relevant_vis = [c for c in sh_concepts if c in ("sports safety", "lab ppe safety", "occupancy presence")]
+        if relevant_vis or sh_toks:
+            concept_lbl = ", ".join(relevant_vis or sh_toks[:4])
+            conflicts_or_gaps.append(
+                {
+                    "type": "supporting",
+                    "severity": "info",
+                    "modalities": ["video", "text"],
+                    "summary": (
+                        f"Visual inspection vs. safety guidance (shared: {concept_lbl}): YOLOv11 prediction on {vid_yolos[0]['source_label']} "
+                        f"({vid_yolos[0]['source_locator']}) pairs with {txt_items[0]['source_label']} ({txt_items[0]['source_locator']}) "
+                        "across unsynchronized sources."
+                    ),
+                }
+            )
+        else:
+            conflicts_or_gaps.append(
+                {
+                    "type": "distinct_topics",
+                    "severity": "info",
+                    "modalities": ["video", "text"],
+                    "summary": (
+                        f"Distinct topics across visual and document sources: YOLOv11 prediction on {vid_yolos[0]['source_label']} "
+                        f"and {txt_items[0]['source_label']} ({txt_items[0]['source_locator']}) do not share direct object/policy concepts."
+                    ),
+                }
+            )
+
+    # Cross-document Text comparison when 2+ distinct documents are retrieved
+    txt_by_doc: list[dict[str, Any]] = []
+    seen_docs: set[str] = set()
+    for t in txt_items:
+        if t["source_label"] not in seen_docs:
+            seen_docs.add(t["source_label"])
+            txt_by_doc.append(t)
+    if len(txt_by_doc) >= 2:
+        sh_toks, sh_concepts = _shared_domain_concepts([txt_by_doc[0]], [txt_by_doc[1]])
+        if sh_toks or sh_concepts:
+            concept_lbl = ", ".join(sh_toks[:4] or sh_concepts[:3])
+            conflicts_or_gaps.append(
+                {
+                    "type": "supporting",
+                    "severity": "info",
+                    "modalities": ["text"],
+                    "summary": (
+                        f"Cross-document alignment (shared: {concept_lbl}): {txt_by_doc[0]['source_label']} ({txt_by_doc[0]['source_locator']}) "
+                        f"and {txt_by_doc[1]['source_label']} ({txt_by_doc[1]['source_locator']}) cover overlapping principles across separate scopes."
+                    ),
+                }
+            )
+        else:
+            conflicts_or_gaps.append(
+                {
+                    "type": "distinct_topics",
+                    "severity": "info",
+                    "modalities": ["text"],
+                    "summary": (
+                        f"Separate document scopes: {txt_by_doc[0]['source_label']} ({txt_by_doc[0]['source_locator']}) "
+                        f"and {txt_by_doc[1]['source_label']} ({txt_by_doc[1]['source_locator']}) address distinct topics."
+                    ),
+                }
+            )
 
     if aud_items and (txt_items or vid_items):
         partner_mod = "video" if vid_items and not txt_items else ("text" if txt_items else "video")
         partner_list = vid_items if partner_mod == "video" else txt_items
         partner_item = partner_list[0]
-        shared_terms = sorted(_pair_topical_overlap(aud_items, partner_list))[:5]
-        if shared_terms:
+        sh_toks, sh_concepts = _shared_domain_concepts(aud_items, partner_list)
+        aud_aligned = bool(sh_concepts) or len(sh_toks) >= 2
+        if aud_aligned:
+            concept_lbl = ", ".join(sh_concepts[:3] or sh_toks[:4])
             conflicts_or_gaps.append(
                 {
                     "type": "complementary",
                     "severity": "info",
                     "modalities": ["audio", partner_mod],
                     "summary": (
-                        f"Topically aligned complementary evidence (shared: {', '.join(shared_terms)}): "
+                        f"Topically aligned complementary evidence (shared: {concept_lbl}): "
                         f"Audio excerpt {aud_items[0]['source_label']} {aud_items[0]['source_locator']} "
                         f"complements {partner_item['source_label']} ({partner_item['source_locator']}); "
                         "spoken and partner timestamps originate from separate recordings."
@@ -940,12 +1233,12 @@ def _analyze_cross_modal_evidence(
             )
 
     # Disclose clearly when Sensor dataset belongs to an independent historical domain vs. spoken/lecture media
-    if sen_items and (aud_items or vid_lectures) and not txt_osha and not vid_yolos:
+    if sen_items and (aud_items or vid_lectures) and not txt_items and not vid_yolos:
         conflicts_or_gaps.append(
             {
                 "type": "distinct_topics",
                 "severity": "info",
-                "modalities": ["sensor"] + ([ "audio"] if aud_items else []) + (["video"] if vid_lectures else []),
+                "modalities": ["sensor"] + (["audio"] if aud_items else []) + (["video"] if vid_lectures else []),
                 "summary": (
                     f"Independent telemetry domain: UCI Sensor logs ({sen_items[0]['source_locator']}) record office environmental "
                     "measurements and are unrelated in time/location to audio or lecture recordings."
@@ -1299,8 +1592,8 @@ def _build_token_budgeted_prompt(
         max_input = 3072
         evidence_budget = 2200
     else:
-        max_input = MAX_SEQ2SEQ_ENCODER_TOKENS
-        overhead = _count_tokens(header + footer, tokenizer) + 16
+        max_input = MAX_SEQ2SEQ_ENCODER_TOKENS - 6
+        overhead = _count_tokens(header + footer, tokenizer) + 18
         evidence_budget = max(180, max_input - overhead)
 
     per_mod_budget = max(48, evidence_budget // max(1, len(matched_mods)))
@@ -1315,10 +1608,29 @@ def _build_token_budgeted_prompt(
 
     for mod in matched_mods:
         items = by_modality[mod]
+        # Prefer diverse facets within a modality (e.g., Video lecture + YOLO, or 2 distinct Text docs)
+        chosen_for_prompt: list[dict[str, Any]] = []
+        if mod == "video":
+            lec = next((it for it in items if it.get("evidence_kind") == "lecture_transcript"), None)
+            yolo = next((it for it in items if it.get("evidence_kind") == "yolo_detection"), None)
+            for cand in (lec, yolo):
+                if cand is not None:
+                    chosen_for_prompt.append(cand)
+        elif mod == "text":
+            seen_d: set[str] = set()
+            for it in items:
+                if it["source_label"] not in seen_d:
+                    seen_d.add(it["source_label"])
+                    chosen_for_prompt.append(it)
+                if len(chosen_for_prompt) >= 2:
+                    break
+        if not chosen_for_prompt:
+            chosen_for_prompt = list(items[:2])
+
         snippets: list[str] = []
         used = 0
-        for it in items[:2]:
-            prose = _clean_prose_for_seq2seq(question, it["excerpt"])
+        for it in chosen_for_prompt[:2]:
+            prose = _clean_prose_for_seq2seq(question, _get_item_full_text(it))
             if not prose:
                 continue
             # Keep natural prose without "- Note (...):" bullets that FLAN-T5-small mimics verbatim
@@ -1563,9 +1875,52 @@ def _item_searchable_corpus(item: dict[str, Any]) -> str:
         str(_kind_category(str(item.get("evidence_kind") or ""))),
         str(item.get("source_label") or ""),
         str(item.get("source_locator") or ""),
-        str(item.get("excerpt") or ""),
+        _get_item_full_text(item),
         " ".join(meta_vals),
     ])
+
+
+_NEGATION_WORDS = frozenset({
+    "no", "not", "never", "neither", "nor", "none", "nothing", "nowhere",
+    "without", "absent", "zero", "cannot", "cant", "didnt", "doesnt",
+    "dont", "isnt", "arent", "wasnt", "werent", "havent", "hasnt",
+    "shouldnt", "mustnt", "wouldnt", "couldnt", "exclude", "excludes",
+})
+
+
+def _extract_negated_phrases(text: str) -> list[tuple[str, set[str]]]:
+    """Extract negation triggers paired with the local [-2, +6] content-word window they negate."""
+    norm = text.lower().replace("'", "")
+    norm = re.sub(r"\boccupancy\s*=\s*0\b", "occupancy zero", norm)
+    norm = re.sub(r"(?<![.\d])\b0(?:\.0+)?(?=\s+[a-z])", "zero", norm)
+    tokens = re.findall(r"[a-z0-9]+", norm)
+    out: list[tuple[str, set[str]]] = []
+    for i, tok in enumerate(tokens):
+        if tok in _NEGATION_WORDS:
+            win = {
+                w for w in tokens[max(0, i - 2) : min(len(tokens), i + 6)]
+                if len(w) >= 3 and w not in _NEGATION_WORDS and w not in _CONTENT_STOP_WORDS
+            }
+            if win:
+                out.append((tok, win))
+    return out
+
+
+def _has_polarity_conflict(claim_text: str, cited_corpora: list[str]) -> bool:
+    """Detect unsupported negation reversals when evidence lacks negation in the same local window."""
+    neg_windows = _extract_negated_phrases(claim_text)
+    if not neg_windows:
+        return False
+    combined_ev = " ".join(cited_corpora)
+    comb_toks = set(re.findall(r"[a-z0-9]+", combined_ev.lower()))
+    ev_neg_windows = [win for corp in cited_corpora for _, win in _extract_negated_phrases(corp)]
+    for _, anchor_words in neg_windows:
+        ev_has_local_neg = any((ev_win & anchor_words) for ev_win in ev_neg_windows)
+        if ev_has_local_neg:
+            continue
+        if anchor_words & comb_toks:
+            return True
+    return False
 
 
 def _verify_answer_claims(
@@ -1626,10 +1981,12 @@ def _verify_answer_claims(
             )
             continue
 
-        # 2) Check Stage A deterministic cross-source / relationship / scope notes
+        # 2) Check Stage A deterministic cross-source relationship notes (exclude scope metadata entries)
         matched_rel = None
         best_rel_cov = 0.0
         for cg, r_toks, r_nums in rel_summaries:
+            if cg.get("type") in ("single_modality_scope", "scope_difference"):
+                continue
             if not r_toks:
                 continue
             ov = len(c_toks & r_toks) / max(1, len(c_toks))
@@ -1730,13 +2087,28 @@ def _verify_answer_claims(
 
         missing_nums = sorted(c_nums - covered_nums)
         tok_coverage = (len(covered_toks) / len(c_toks)) if c_toks else 0.0
+        best_single_cov = (
+            max((len(matched_toks_by_idx[i]) for i in chosen_indices), default=0) / len(c_toks)
+        ) if c_toks else 0.0
+        is_contrast_claim = bool(
+            re.search(r"\b(?:whereas|while|compared|comparison|alongside|contrast|distinct|aligned)\b", c_low)
+        )
+        # Guard against improperly stitching unrelated entity + number across separate items
+        disjoint_stitch = (
+            len(chosen_indices) >= 2
+            and not is_contrast_claim
+            and bool(c_toks)
+            and best_single_cov < 0.45
+        )
+        cited_corpora = [ev_corpora[i] for i in chosen_indices]
+        polarity_mismatch = _has_polarity_conflict(c_text, cited_corpora) if chosen_indices else False
 
-        if missing_nums or not chosen_indices or (c_toks and tok_coverage < 0.45):
+        if missing_nums or not chosen_indices or (c_toks and tok_coverage < 0.45) or polarity_mismatch or disjoint_stitch:
             claim_status: Literal["supported", "partially_supported", "unsupported"] = "unsupported"
             unsupported_count += 1
         else:
             strengths = [str(evidence_items[i].get("support_strength") or "indirect") for i in chosen_indices]
-            if tok_coverage >= 0.70 and "direct" in strengths and len(chosen_indices) >= 1:
+            if tok_coverage >= 0.70 and best_single_cov >= 0.55 and "direct" in strengths and len(chosen_indices) >= 1:
                 claim_status = "supported"
                 supported_count += 1
             else:
@@ -1792,6 +2164,62 @@ def _verify_answer_claims(
     }
 
 
+def _select_synthesis_facets(
+    by_modality: dict[str, list[dict[str, Any]]],
+    matched_mods: list[str],
+    max_facets: int = 4,
+) -> list[tuple[str, dict[str, Any]]]:
+    """Select distinct, non-redundant facets across modalities (and within Video/Text/Sensor when distinct)."""
+    selected: list[tuple[str, dict[str, Any]]] = []
+    used_keys: set[tuple[str, str, str]] = set()
+
+    def _add(m: str, item: dict[str, Any]) -> bool:
+        k = (m, str(item["source_label"]), str(item["source_locator"]))
+        if k in used_keys or len(selected) >= max_facets:
+            return False
+        used_keys.add(k)
+        selected.append((m, item))
+        return True
+
+    # Pass 1: top item from each matched modality (prioritizing non-reference text when available)
+    for mod in matched_mods:
+        items = by_modality.get(mod) or []
+        if not items:
+            continue
+        if mod == "text":
+            non_ref = next((it for it in items if not _is_reference_bibliography_item(it)), items[0])
+            _add(mod, non_ref)
+        else:
+            _add(mod, items[0])
+
+    # Pass 2: include crucial secondary facets if budget remains:
+    # (a) Video: add YOLO detection alongside lecture_transcript (or vice-versa)
+    if len(selected) < max_facets and by_modality.get("video"):
+        v_items = by_modality["video"]
+        for cand_kind in ("yolo_detection", "lecture_transcript"):
+            cand = next((v for v in v_items if v.get("evidence_kind") == cand_kind), None)
+            if cand is not None:
+                _add("video", cand)
+
+    # (b) Text: add second distinct document for cross-document / comparative answers
+    if len(selected) < max_facets and by_modality.get("text"):
+        for t in by_modality["text"]:
+            if not _is_reference_bibliography_item(t) and not any(
+                m == "text" and it["source_label"] == t["source_label"] for m, it in selected
+            ):
+                _add("text", t)
+                break
+
+    # (c) Sensor: add recorded_measurement alongside dataset_statistic if distinct
+    if len(selected) < max_facets and by_modality.get("sensor"):
+        for s in by_modality["sensor"]:
+            if s.get("evidence_kind") == "recorded_measurement":
+                _add("sensor", s)
+                break
+
+    return selected
+
+
 def _compose_deterministic_synthesis(
     by_modality: dict[str, list[dict[str, Any]]],
     analysis: dict[str, Any],
@@ -1802,6 +2230,7 @@ def _compose_deterministic_synthesis(
         return f"Insufficient grounded evidence to provide a supported conclusion: {sufficiency.get('reason', 'No sufficiently relevant evidence matched.')}"
 
     matched_mods = analysis["matched_modalities"]
+    facets = _select_synthesis_facets(by_modality, matched_mods, max_facets=4)
     clauses: list[str] = []
     verb_map = {
         "Observed Data": "records",
@@ -1809,13 +2238,12 @@ def _compose_deterministic_synthesis(
         "Document Guidance": "states",
         "Transcript Excerpt": "notes",
     }
-    for mod in matched_mods:
-        top = by_modality[mod][0]
-        cat_label = _kind_category(top["evidence_kind"])
+    for mod, item in facets:
+        cat_label = _kind_category(item["evidence_kind"])
         verb = verb_map.get(cat_label, "reports")
-        snippet = _format_readable_excerpt(question, top["excerpt"])
+        snippet = _format_readable_excerpt(question, _get_item_full_text(item))
         clauses.append(
-            f"{mod.capitalize()} ({cat_label.lower()}, {top['source_label']} {top['source_locator']}) {verb}: {snippet}"
+            f"{mod.capitalize()} ({cat_label.lower()}, {item['source_label']} {item['source_locator']}) {verb}: {snippet}"
         )
     rel_note = next(
         (
@@ -1935,7 +2363,9 @@ def _generate_grounded_synthesis(
             budget_report["synthesis_fallback"] = False
             budget_report["fallback_reason"] = None
 
+    t_ver0 = time.perf_counter()
     final_ver = _verify_answer_claims(final_syn, evidence_items, conflicts_or_gaps)
+    budget_report["verification_sec"] = round(time.perf_counter() - t_ver0, 4)
     budget_report["llm_skipped"] = False
     budget_report["model_id"] = getattr(llm, "model_id", "google/flan-t5-small")
     if rejected_llm_claims:
@@ -1945,11 +2375,31 @@ def _generate_grounded_synthesis(
 
 def ask_cross_modal(question: str, modalities: list[str]) -> dict[str, Any]:
     t0 = time.perf_counter()
-    ret = retrieve_cross_modal_evidence(question=question, modalities=modalities)
+    ret = retrieve_cross_modal_evidence(
+        question=question,
+        modalities=modalities,
+        include_full_text=True,
+    )
+    t_ret = round(time.perf_counter() - t0, 3)
+
+    t1 = time.perf_counter()
     analysis = _analyze_cross_modal_evidence(question=question, ret=ret)
+    t_ana = round(time.perf_counter() - t1, 3)
+
+    t2 = time.perf_counter()
     synthesis, token_report, claim_ver = _generate_grounded_synthesis(
         question=question, ret=ret, analysis=analysis
     )
+    t_syn_total = round(time.perf_counter() - t2, 3)
+    ver_sec = float(token_report.get("verification_sec") or 0.0)
+    t_syn_only = round(max(0.0, t_syn_total - ver_sec), 3)
+
+    # Strip internal full-text verification buffer before building persisted history/API payload
+    for it in ret["evidence_items"]:
+        it.pop("_full_text", None)
+    for items_list in ret["by_modality"].values():
+        for it in items_list:
+            it.pop("_full_text", None)
 
     matched_mods = analysis["matched_modalities"]
     conflicts_or_gaps = analysis["conflicts_or_gaps"]
@@ -1993,6 +2443,13 @@ def ask_cross_modal(question: str, modalities: list[str]) -> dict[str, Any]:
         **ret["retrieval_diagnostics"],
         "token_budget": token_report,
         "grounding": grounding_metrics,
+        "stage_latency_sec": {
+            "retrieval": t_ret,
+            "analysis": t_ana,
+            "synthesis": t_syn_only,
+            "verification": round(ver_sec, 4),
+            "total": elapsed,
+        },
     }
 
     user_msg = {

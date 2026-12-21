@@ -1556,6 +1556,133 @@ class BeyondVisionAPITests(unittest.TestCase):
         finally:
             self.client.delete("/api/cross-modal/history")
 
+    def test_14_milestone_5_5_comparative_synthesis_and_hardened_grounding(self) -> None:
+        from unittest.mock import patch
+        from app.services import cross_modal_service, sensor_service, text_service, video_service
+
+        self.assertEqual(self._login_demo().status_code, 200)
+        llm = text_service._get_components()["rag"].llm
+
+        try:
+            # 1) Comparative OSHA vs CDC Text query preserves both distinct documents and synthesizes both facets
+            r_cmp = self.client.post(
+                "/api/cross-modal/ask",
+                json={
+                    "question": "Compare laboratory PPE precautions in OSHA 3404 with sports concussion precautions in CDC HEADS UP.",
+                    "modalities": ["text"],
+                },
+            )
+            self.assertEqual(r_cmp.status_code, 200)
+            b_cmp = r_cmp.json()
+            txt_docs = {it["source_label"] for it in b_cmp["evidence_items"] if it["modality"] == "text"}
+            self.assertGreaterEqual(len(txt_docs), 2)
+            self.assertEqual(b_cmp["retrieval_diagnostics"]["grounding"]["unsupported_claims"], 0)
+            self.assertEqual(b_cmp["retrieval_diagnostics"]["grounding"]["claim_citation_accuracy"], 1.0)
+            # Internal _full_text buffer must be stripped before API response / persistence
+            self.assertTrue(all("_full_text" not in it for it in b_cmp["evidence_items"]))
+            self.assertIn("stage_latency_sec", b_cmp["retrieval_diagnostics"])
+
+            # 2) Unrelated light-only Sensor + OSHA fire passage must NOT be labeled supporting without shared concept
+            mock_light_sensor = {
+                "available": True,
+                "stats": {"light_avg": {"mean": 110.2}},
+                "summary_findings": ["UCI Room Occupancy dataset (2017-12-22 to 2017-12-26): mean light 110.2."],
+            }
+            with patch.object(sensor_service, "get_cross_modal_evidence", return_value=mock_light_sensor):
+                ret_unrel = cross_modal_service.retrieve_cross_modal_evidence(
+                    "Compare ambient light levels in UCI sensors with fire exit rules in OSHA 3404.",
+                    modalities=["sensor", "text"],
+                )
+                ana_unrel = cross_modal_service._analyze_cross_modal_evidence(
+                    "Compare ambient light levels in UCI sensors with fire exit rules in OSHA 3404.",
+                    ret_unrel,
+                )
+                sen_txt_rels = [
+                    c for c in ana_unrel["conflicts_or_gaps"] if set(c.get("modalities") or []) == {"sensor", "text"}
+                ]
+                self.assertTrue(any(c["type"] == "distinct_topics" for c in sen_txt_rels))
+
+            # 3) Dual-Video (MIT lecture + stored YOLO fixture) retains BOTH facets in synthesis facets
+            dual_yolo_fixture = [
+                {
+                    "analysis_id": "yolo_dual_55",
+                    "source": "football_demo.jpg",
+                    "created_at": "2026-12-21T08:00:00Z",
+                    "is_fixture": True,
+                    "summary": "Detected 2 sports_ball object(s) in football_demo.jpg.",
+                    "class_counts": {"sports_ball": 2},
+                    "total_detections": 2,
+                    "enhancement_summary": {"frames_total": 1, "frames_enhanced": 0, "severe_blur_frames": 0},
+                    "frames": [{"frame_index": 0, "timestamp": "football_demo.jpg", "detections": [{"label": "sports_ball", "confidence": 0.88}]}],
+                }
+            ]
+            with patch.object(video_service, "get_video_analyses", return_value=dual_yolo_fixture):
+                r_dv = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={
+                        "question": "Compare Python variables in MIT 6.0001 Lecture 1 video with sports ball YOLO detections.",
+                        "modalities": ["video"],
+                    },
+                )
+                self.assertEqual(r_dv.status_code, 200)
+                b_dv = r_dv.json()
+                v_kinds = {it["evidence_kind"] for it in b_dv["evidence_items"]}
+                self.assertEqual(v_kinds, {"lecture_transcript", "yolo_detection"})
+
+            # 4) Adversarial negation-flip & entity-swap unit + E2E rejection
+            sample_evs = [
+                {
+                    "modality": "text",
+                    "evidence_kind": "document_chunk",
+                    "support_strength": "direct",
+                    "source_label": "OSHA 3404",
+                    "source_locator": "p. 14",
+                    "score": 0.82,
+                    "score_type": "dense_bge_cosine",
+                    "excerpt": "Laboratory workers must wear protective eye goggles and lab coats during chemical handling.",
+                },
+                {
+                    "modality": "sensor",
+                    "evidence_kind": "recorded_measurement",
+                    "support_strength": "direct",
+                    "source_label": "Occupancy_Estimation.csv",
+                    "source_locator": "2017-12-22 10:15:00",
+                    "score": 0.85,
+                    "score_type": "sensor_keyword_match",
+                    "excerpt": "CO2 Anomaly: peak 1270 ppm at 2017-12-22 10:15:00 (occupancy=3).",
+                },
+            ]
+            neg_ver = cross_modal_service._verify_answer_claims(
+                "OSHA 3404 confirms protective eye goggles and lab coats are not required during chemical handling.",
+                sample_evs,
+                [],
+            )
+            self.assertEqual(neg_ver["claims"][0]["support_status"], "unsupported")
+
+            swap_ver = cross_modal_service._verify_answer_claims(
+                "Protective chemical goggles caused sensor room occupancy peak 1270 ppm yesterday.",
+                sample_evs,
+                [],
+            )
+            self.assertEqual(swap_ver["claims"][0]["support_status"], "unsupported")
+
+            with patch.object(
+                llm,
+                "generate",
+                return_value="OSHA 3404 confirms protective eye goggles are not required in laboratories.",
+            ):
+                r_neg = self.client.post(
+                    "/api/cross-modal/ask",
+                    json={"question": "What PPE does OSHA 3404 recommend for laboratories?", "modalities": ["text"]},
+                )
+                self.assertEqual(r_neg.status_code, 200)
+                b_neg = r_neg.json()
+                self.assertEqual(b_neg["retrieval_diagnostics"]["token_budget"]["fallback_reason"], "unsupported_claim_guard")
+                self.assertNotIn("not required", b_neg["synthesis"].lower())
+                self.assertEqual(b_neg["retrieval_diagnostics"]["grounding"]["unsupported_claims"], 0)
+        finally:
+            self.client.delete("/api/cross-modal/history")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

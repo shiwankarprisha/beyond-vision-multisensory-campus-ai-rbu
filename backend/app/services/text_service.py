@@ -579,22 +579,41 @@ def cross_reason(question: str) -> dict[str, Any]:
 TEXT_DENSE_MIN_SCORE = 0.65
 
 
+def _is_low_value_text_chunk(hit: dict[str, Any]) -> bool:
+    """Identify bibliography/reference lists, URL sheets, TOC pages, or short cover boilerplate for demotion."""
+    sec = str(hit.get("section") or "").lower()
+    txt = str(hit.get("text") or "").strip().lower()
+    if "references" in sec or txt.startswith("references ") or txt.startswith("bibliography"):
+        return True
+    if "table of contents" in sec or txt.startswith("contents introduction") or len(txt.split()) < 16:
+        return True
+    if txt.count("http://") + txt.count("https://") >= 2 or "additional osha information on safety hazards" in txt:
+        return True
+    if "national academy press" in txt or "evidence-based biosafety:" in txt:
+        return True
+    if "creative commons license" in txt and "opencourseware" in txt and len(txt.split()) < 70:
+        return True
+    return False
+
+
 def search_chunks(
     query: str,
     top_k: int = 4,
     min_score: float = 0.0,
+    diverse: bool = False,
 ) -> list[dict[str, Any]]:
     """Lightweight FAISS chunk retrieval (without FLAN-T5 generation), preserving document/page/OCR metadata."""
     if not query.strip():
         return []
     comps = _get_components()
-    hits = comps["db"].search(query=query, top_k=top_k)
-    results: list[dict[str, Any]] = []
+    fetch_k = min(24, max(top_k * 3, 10)) if diverse else top_k
+    hits = comps["db"].search(query=query, top_k=fetch_k)
+    candidates: list[dict[str, Any]] = []
     for h in hits:
         score = float(h.get("similarity_score", 0.0))
         if score < min_score:
             continue
-        results.append(
+        candidates.append(
             {
                 "document_name": h["document_name"],
                 "document_type": h.get("document_type", "document"),
@@ -610,4 +629,53 @@ def search_chunks(
                 "score_type": "dense_bge_cosine",
             }
         )
-    return results
+    if not diverse or len(candidates) <= 1:
+        return candidates[:top_k]
+
+    # Demote bibliography/boilerplate chunks when substantive passages meet min_score
+    substantive = [c for c in candidates if not _is_low_value_text_chunk(c)]
+    low_value = [c for c in candidates if _is_low_value_text_chunk(c)]
+    ordered = substantive + low_value
+
+    selected: list[dict[str, Any]] = []
+    seen_keys: set[tuple[str, str, str]] = set()
+    seen_pages: set[tuple[str, str]] = set()
+    doc_counts: dict[str, int] = {}
+
+    # Pass 1: preserve document diversity (pick top hit per distinct document first)
+    for item in ordered:
+        key = (str(item["document_name"]), str(item["page_number"]), str(item.get("chunk_id") or ""))
+        if key in seen_keys:
+            continue
+        doc = str(item["document_name"])
+        if doc_counts.get(doc, 0) >= 1:
+            continue
+        selected.append(item)
+        seen_keys.add(key)
+        seen_pages.add((doc, str(item["page_number"])))
+        doc_counts[doc] = 1
+        if len(selected) >= top_k:
+            return selected
+
+    # Pass 2: prefer distinct pages across documents before repeating the same page
+    for item in ordered:
+        key = (str(item["document_name"]), str(item["page_number"]), str(item.get("chunk_id") or ""))
+        page_key = (str(item["document_name"]), str(item["page_number"]))
+        if key in seen_keys or page_key in seen_pages:
+            continue
+        selected.append(item)
+        seen_keys.add(key)
+        seen_pages.add(page_key)
+        if len(selected) >= top_k:
+            return selected
+
+    # Pass 3: fill any remaining slots
+    for item in ordered:
+        key = (str(item["document_name"]), str(item["page_number"]), str(item.get("chunk_id") or ""))
+        if key in seen_keys:
+            continue
+        selected.append(item)
+        seen_keys.add(key)
+        if len(selected) >= top_k:
+            break
+    return selected

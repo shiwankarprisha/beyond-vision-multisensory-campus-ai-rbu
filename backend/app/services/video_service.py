@@ -612,13 +612,19 @@ def search_yolo_analyses(
     visual_domain_tokens = {
         "video", "frame", "frames", "image", "visual", "sports", "person", "people",
         "crowd", "occupied", "occupancy", "activity", "skateboard", "football", "ball",
+        "ppe", "helmet", "goggles", "gloves", "coat",
     }
     generic_overlap_stop = {"clip", "analysis", "campus", "lab", "blur", "blurry", "image", "images", "frame", "frames", "video", "detected", "detect", "detections"}
 
     label_synonyms = {
-        "person": {"person", "people", "human", "humans", "pedestrian", "player", "players", "athlete", "athletes"},
+        "person": {"person", "people", "human", "humans", "pedestrian", "player", "players", "athlete", "athletes", "worker", "workers", "student", "students"},
         "sports_ball": {"sports_ball", "ball", "balls", "football", "soccer", "basketball"},
         "skateboard": {"skateboard", "skateboards", "skater", "skating"},
+        "bicycle": {"bicycle", "bike", "bikes", "cycling"},
+        "backpack": {"backpack", "bag", "bags"},
+        "bottle": {"bottle", "bottles", "container"},
+        "chair": {"chair", "chairs", "seat", "seats"},
+        "laptop": {"laptop", "laptops", "computer"},
     }
 
     scored: list[dict[str, Any]] = []
