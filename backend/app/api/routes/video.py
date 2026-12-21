@@ -34,6 +34,7 @@ async def upload_video(file: UploadFile = File(...)):
 def analyze_yolo(req: VideoAnalyzeYoloRequest):
     return video_service.analyze_yolo_media(
         filename=req.filename,
+        model_type=req.model_type,
         conf=req.conf,
         interval_s=req.interval_s,
         max_frames=req.max_frames,
@@ -42,6 +43,7 @@ def analyze_yolo(req: VideoAnalyzeYoloRequest):
         sharpen_strength=req.sharpen_strength,
         deblur_mild=req.deblur_mild,
         blur_threshold=req.blur_threshold,
+        include_osha_guidance=req.include_osha_guidance,
     )
 
 
@@ -49,12 +51,14 @@ def analyze_yolo(req: VideoAnalyzeYoloRequest):
 def analyze_dataset_image(req: VideoAnalyzeDatasetImageRequest):
     return video_service.analyze_dataset_image(
         rel_path=req.rel_path,
+        model_type=req.model_type,
         conf=req.conf,
         enhance_mode=req.enhance_mode,
         clahe=req.clahe,
         sharpen_strength=req.sharpen_strength,
         deblur_mild=req.deblur_mild,
         blur_threshold=req.blur_threshold,
+        include_osha_guidance=req.include_osha_guidance,
     )
 
 

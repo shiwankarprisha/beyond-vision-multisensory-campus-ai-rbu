@@ -1683,6 +1683,225 @@ class BeyondVisionAPITests(unittest.TestCase):
         finally:
             self.client.delete("/api/cross-modal/history")
 
+    def test_15_ppe_model_cache_defaults_and_auth_media(self) -> None:
+        from unittest.mock import MagicMock, patch
+        from app.services import video_service
+
+        # Verify model defaults preserve sports compatibility and apply PPE empirical defaults
+        self.assertEqual(video_service._resolve_model_defaults(None, None, None), ("sports", 0.4, "auto"))
+        self.assertEqual(video_service._resolve_model_defaults("sports", None, None), ("sports", 0.4, "auto"))
+        self.assertEqual(video_service._resolve_model_defaults("ppe", None, None), ("ppe", 0.25, "off"))
+
+        # Verify independent lazy caching for sports vs ppe models
+        orig_cache = dict(video_service._YOLO_CACHE)
+        video_service._YOLO_CACHE.clear()
+        fake_sports = MagicMock(name="SportsModel")
+        fake_ppe = MagicMock(name="PpeModel")
+        try:
+            with (
+                patch("importlib.util.find_spec", return_value=object()),
+                patch("pathlib.Path.exists", return_value=True),
+                patch("ultralytics.YOLO", side_effect=[fake_sports, fake_ppe]) as yolo_ctor,
+            ):
+                m_sports = video_service._get_yolo_model("sports")
+                self.assertIs(m_sports, fake_sports)
+                self.assertEqual(set(video_service._YOLO_CACHE.keys()), {"sports"})
+                m_ppe = video_service._get_yolo_model("ppe")
+                self.assertIs(m_ppe, fake_ppe)
+                self.assertEqual(set(video_service._YOLO_CACHE.keys()), {"sports", "ppe"})
+                # Subsequent calls reuse cache without reloading
+                self.assertIs(video_service._get_yolo_model(), fake_sports)
+                self.assertIs(video_service._get_yolo_model("ppe"), fake_ppe)
+                self.assertEqual(yolo_ctor.call_count, 2)
+        finally:
+            video_service._YOLO_CACHE.clear()
+            video_service._YOLO_CACHE.update(orig_cache)
+
+        # Verify PPE media routes remain gated behind authentication using a fresh unauthenticated client
+        with TestClient(app) as anon:
+            self.assertEqual(
+                anon.get("/media/yolo_plots/ppe_detection/ppe_evaluation_report.json").status_code,
+                401,
+            )
+            self.assertEqual(
+                anon.get("/media/ppe_dataset/data.yaml").status_code,
+                401,
+            )
+        self.assertEqual(self._login_demo().status_code, 200)
+        ov = self.client.get("/api/video/overview")
+        self.assertEqual(ov.status_code, 200)
+        ov_data = ov.json()
+        self.assertIn("ppe_weights_present", ov_data["models"])
+        self.assertIn("ppe_metrics", ov_data)
+        self.assertIn("ppe_dataset", ov_data)
+        if video_service.PPE_EVAL_REPORT_JSON.exists():
+            r_eval = self.client.get("/media/yolo_plots/ppe_detection/ppe_evaluation_report.json")
+            self.assertEqual(r_eval.status_code, 200)
+        if (video_service.PPE_DATASET_DIR / "data.yaml").exists():
+            r_ppe_yaml = self.client.get("/media/ppe_dataset/data.yaml")
+            self.assertEqual(r_ppe_yaml.status_code, 200)
+
+    def test_16_ppe_assessment_conflicts_uncertainty_and_association(self) -> None:
+        from app.services import video_service
+
+        allowed = {"Detected PPE", "Possible PPE Concern", "Uncertain / Insufficient Evidence"}
+
+        # 1) Conflict resolution + footwear/mask wording + missing gloves never infer violations
+        frames_conflict = [
+            {
+                "frame_index": 0,
+                "timestamp": "Image",
+                "detections": [
+                    {"label": "Person", "confidence": 0.92, "bbox": [100.0, 50.0, 400.0, 600.0]},
+                    {"label": "Lab Coat", "confidence": 0.78, "bbox": [140.0, 180.0, 360.0, 460.0]},
+                    {"label": "No Lab Coat", "confidence": 0.69, "bbox": [145.0, 185.0, 355.0, 450.0]},
+                    {"label": "Glasses", "confidence": 0.61, "bbox": [210.0, 75.0, 290.0, 110.0]},
+                    {"label": "No Glasses", "confidence": 0.42, "bbox": [212.0, 76.0, 288.0, 108.0]},
+                    {"label": "Mask", "confidence": 0.88, "bbox": [215.0, 105.0, 285.0, 150.0]},
+                    {"label": "Shoes", "confidence": 0.91, "bbox": [180.0, 540.0, 320.0, 595.0]},
+                ],
+            }
+        ]
+        ass = video_service.assess_ppe_frames(frames_conflict, {"severe_blur_frames": 1, "dark_frames": 1})
+        self.assertIn(ass["overall_status"], allowed)
+        for cat in ass["categories"].values():
+            self.assertIn(cat["status"], allowed)
+        self.assertEqual(ass["categories"]["coat"]["status"], "Uncertain / Insufficient Evidence")
+        self.assertEqual(ass["categories"]["eye"]["status"], "Uncertain / Insufficient Evidence")
+        self.assertEqual(ass["categories"]["hand"]["status"], "Uncertain / Insufficient Evidence")
+        self.assertEqual(ass["categories"]["respiratory"]["status"], "Detected PPE")
+        self.assertIn("respirator", ass["categories"]["respiratory"]["detail"].lower())
+        self.assertEqual(ass["categories"]["footwear"]["status"], "Detected PPE")
+        self.assertFalse(ass["categories"]["footwear"]["protective_suitability_verified"])
+        self.assertIn("unverified", ass["categories"]["footwear"]["detail"].lower())
+        self.assertEqual(len(ass["conflict_resolutions"]), 2)
+        self.assertTrue(any("Severe blur" in w for w in ass["uncertainty_warnings"]))
+        self.assertTrue(any("Low-light" in w for w in ass["uncertainty_warnings"]))
+
+        # 2) Unassociated bench PPE (outside Person) and No Gloves experimental safeguard
+        frames_unassoc = [
+            {
+                "frame_index": 0,
+                "timestamp": "00:02",
+                "detections": [
+                    {"label": "Person", "confidence": 0.90, "bbox": [300.0, 50.0, 550.0, 600.0]},
+                    {"label": "Glasses", "confidence": 0.80, "bbox": [20.0, 300.0, 90.0, 340.0]},
+                    {"label": "No Gloves", "confidence": 0.65, "bbox": [340.0, 320.0, 410.0, 370.0]},
+                ],
+            }
+        ]
+        ass2 = video_service.assess_ppe_frames(frames_unassoc, {"severe_blur_frames": 0})
+        self.assertEqual(ass2["categories"]["eye"]["status"], "Uncertain / Insufficient Evidence")
+        self.assertEqual(ass2["categories"]["hand"]["status"], "Possible PPE Concern")
+        self.assertIn("experimental", ass2["categories"]["hand"]["detail"].lower())
+        self.assertEqual(len(ass2["unassociated_detections"]), 1)
+
+    def test_17_ppe_osha_guidance_grounding_and_empty_handling(self) -> None:
+        from unittest.mock import patch
+        from app.services import text_service, video_service
+
+        mock_assessment = {
+            "categories": {
+                "coat": {"status": "Detected PPE"},
+                "eye": {"status": "Possible PPE Concern"},
+                "respiratory": {"status": "Uncertain / Insufficient Evidence"},
+                "hand": {"status": "Uncertain / Insufficient Evidence"},
+                "footwear": {"status": "Detected PPE"},
+            }
+        }
+        # Only OSHA 3404 chunks above threshold should be retained (non-OSHA filtered out)
+        mixed_hits = [
+            {
+                "document_name": "CDC HEADS UP: Concussion Safety Guide for Youth Sports Coaches",
+                "page_number": 4,
+                "section": "Sports",
+                "chunk_id": "cdc_1",
+                "text": "Unrelated sports document.",
+                "score": 0.91,
+                "score_type": "dense_bge_cosine",
+            },
+            {
+                "document_name": "OSHA 3404 Laboratory Safety Guidance",
+                "page_number": "8",
+                "section": "Eye and Face Protection",
+                "chunk_id": "osha_eye_1",
+                "text": "29 CFR 1910.133 requires eye or face protection when exposed to liquid chemicals.",
+                "score": 0.72,
+                "score_type": "dense_bge_cosine",
+            },
+        ]
+        with patch.object(text_service, "search_chunks", return_value=mixed_hits):
+            osha = video_service.retrieve_osha_guidance_for_ppe(mock_assessment, include_osha_guidance=True)
+            self.assertEqual(osha["status"], "ok")
+            self.assertEqual(len(osha["citations"]), 1)
+            self.assertEqual(osha["citations"][0]["document_name"], "OSHA 3404 Laboratory Safety Guidance")
+            self.assertEqual(osha["citations"][0]["page_number"], "8")
+            self.assertIn("Model Observation", osha["observation_vs_guidance_note"])
+            self.assertIn("Human supervisor verification", osha["disclaimer"])
+            # Footwear should not invent a 1910.136 query
+            self.assertTrue(all(q["category"] != "footwear" for q in osha["queries_used"]))
+
+        # Empty retrieval result must return empty citations cleanly without inventing guidance
+        with patch.object(text_service, "search_chunks", return_value=[]):
+            osha_empty = video_service.retrieve_osha_guidance_for_ppe(mock_assessment, include_osha_guidance=True)
+            self.assertEqual(osha_empty["status"], "no_relevant_guidance_found")
+            self.assertEqual(osha_empty["citations"], [])
+
+    def test_18_ppe_real_checkpoint_and_api_flow(self) -> None:
+        import importlib.util
+        import shutil
+        from app.core.config import YOLO_FRAMES_DIR
+        from app.core.state import VIDEO_ANALYSES_FILE, _write_json, get_video_analyses
+        from app.services import video_service
+
+        test_img_dir = video_service.PPE_DATASET_DIR / "test" / "images"
+        if (
+            importlib.util.find_spec("cv2") is None
+            or importlib.util.find_spec("ultralytics") is None
+            or not video_service.PPE_YOLO_WEIGHTS.exists()
+            or not test_img_dir.exists()
+        ):
+            self.skipTest("Optional cv2 / ultralytics / PPE checkpoint or prepared dataset missing.")
+
+        imgs = sorted(test_img_dir.glob("*.jpg"))
+        if not imgs:
+            self.skipTest("No prepared PPE test images available.")
+
+        self.assertEqual(self._login_demo().status_code, 200)
+        orig_analyses = get_video_analyses()
+        created_id = None
+        try:
+            r = self.client.post(
+                "/api/video/analyze-dataset-image",
+                json={"rel_path": f"test/{imgs[0].name}", "model_type": "ppe", "include_osha_guidance": True},
+            )
+            self.assertEqual(r.status_code, 200)
+            body = r.json()
+            created_id = body["analysis_id"]
+            self.assertEqual(body["model_type"], "ppe")
+            self.assertEqual(body["enhancement_summary"]["enhance_mode"], "off")
+            self.assertEqual(body["enhancement_summary"]["frames_enhanced"], 0)
+            self.assertIn("ppe_assessment", body)
+            self.assertIn(
+                body["ppe_assessment"]["overall_status"],
+                {"Detected PPE", "Possible PPE Concern", "Uncertain / Insufficient Evidence"},
+            )
+            self.assertIn("osha_guidance", body)
+            for cit in body["osha_guidance"].get("citations", []):
+                self.assertEqual(cit["document_name"], "OSHA 3404 Laboratory Safety Guidance")
+
+            r_ask = self.client.post(
+                "/api/video/ask",
+                json={"question": "Summarize the PPE detections and OSHA references.", "analysis_id": created_id},
+            )
+            self.assertEqual(r_ask.status_code, 200)
+            self.assertEqual(r_ask.json()["mode"], "yolo_detections")
+            self.assertIn("Advisory PPE Assessment", r_ask.json()["answer"])
+        finally:
+            _write_json(VIDEO_ANALYSES_FILE, orig_analyses)
+            if created_id:
+                shutil.rmtree(YOLO_FRAMES_DIR / created_id, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -33,6 +33,8 @@ export function VideoPage() {
   // Upload & YOLO state
   const [uploading, setUploading] = useState(false);
   const [selectedUpload, setSelectedUpload] = useState<string>("");
+  const [modelType, setModelType] = useState<"sports" | "ppe">("sports");
+  const [includeOshaGuidance, setIncludeOshaGuidance] = useState(true);
   const [conf, setConf] = useState(0.4);
   const [intervalS, setIntervalS] = useState(2.0);
   const [enhanceMode, setEnhanceMode] = useState<"auto" | "always" | "off">("auto");
@@ -102,6 +104,17 @@ export function VideoPage() {
     }
   };
 
+  const handleSelectModelType = (next: "sports" | "ppe") => {
+    setModelType(next);
+    if (next === "ppe") {
+      setConf(0.25);
+      setEnhanceMode("off");
+    } else {
+      setConf(0.4);
+      setEnhanceMode("auto");
+    }
+  };
+
   const handleRunYoloUpload = async () => {
     if (!selectedUpload) return;
     setAnalyzing(true);
@@ -109,6 +122,7 @@ export function VideoPage() {
     try {
       const res = await apiPost<any>("/api/video/analyze-yolo", {
         filename: selectedUpload,
+        model_type: modelType,
         conf,
         interval_s: intervalS,
         max_frames: 24,
@@ -116,6 +130,7 @@ export function VideoPage() {
         clahe: claheEnabled,
         sharpen_strength: 0.6,
         deblur_mild: deblurMild,
+        include_osha_guidance: modelType === "ppe" ? includeOshaGuidance : false,
       });
       setActiveAnalysis(res);
       await loadOverview();
@@ -126,17 +141,20 @@ export function VideoPage() {
     }
   };
 
-  const handleRunDatasetImage = async (relPath: string) => {
+  const handleRunDatasetImage = async (relPath: string, overrideModelType?: "sports" | "ppe") => {
+    const targetModel = overrideModelType || modelType;
     setAnalyzing(true);
     setErrorMsg(null);
     try {
       const res = await apiPost<any>("/api/video/analyze-dataset-image", {
         rel_path: relPath,
+        model_type: targetModel,
         conf,
         enhance_mode: enhanceMode,
         clahe: claheEnabled,
         sharpen_strength: 0.6,
         deblur_mild: deblurMild,
+        include_osha_guidance: targetModel === "ppe" ? includeOshaGuidance : false,
       });
       setActiveAnalysis(res);
       await loadOverview();
@@ -197,14 +215,17 @@ export function VideoPage() {
   if (loading) return <LoadingPanel label="Loading Video Intelligence module..." />;
   if (!overview) return <GlassCard>Failed to load Video module.</GlassCard>;
 
-  const finalMetrics = overview.yolo_metrics?.final_metrics || {};
+  const activeYoloMetrics = modelType === "ppe" ? overview.ppe_metrics : overview.yolo_metrics;
+  const finalMetrics = activeYoloMetrics?.final_metrics || {};
+  const activeEvalArtifacts =
+    modelType === "ppe" ? overview.ppe_evaluation_artifacts || [] : overview.evaluation_artifacts || [];
   const lectureObj = overview.lectures?.find((l: any) => l.id === selectedLecture);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       <SectionHeader
         title="Video Intelligence"
-        subtitle="YOLOv11n sports object detection (best.pt) + MIT 6.0001 Lecture Video RAG & frame analysis."
+        subtitle="YOLOv11n Sports & Lab PPE detection + MIT 6.0001 Lecture Video RAG & frame analysis."
         right={
           <div className="flex rounded-xl border border-[var(--border-glass)] bg-white/5 p-1">
             <button
@@ -215,7 +236,7 @@ export function VideoPage() {
                   : "text-[var(--text-secondary)]"
               }`}
             >
-              Sports Detection (YOLOv11)
+              Sports &amp; PPE Detection (YOLOv11)
             </button>
             <button
               onClick={() => setActiveTab("lectures")}
@@ -242,16 +263,28 @@ export function VideoPage() {
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="YOLO Dataset Images"
-          value={overview.counts.yolo_dataset_images}
-          sub="Classes: person, skateboard, sports_ball"
+          label={modelType === "ppe" ? "PPE Eval Dataset Images" : "YOLO Dataset Images"}
+          value={
+            modelType === "ppe"
+              ? overview.counts.ppe_eval_images ?? 0
+              : overview.counts.yolo_dataset_images
+          }
+          sub={
+            modelType === "ppe"
+              ? "Sequence-disjoint Valid (019) & Test (001)"
+              : "Classes: person, skateboard, sports_ball"
+          }
           icon={ImageIcon}
           accent="from-blue-500 to-indigo-600"
         />
         <StatCard
-          label="YOLOv11n mAP@50"
+          label={modelType === "ppe" ? "PPE Epoch 15 mAP@50" : "YOLOv11n mAP@50"}
           value={finalMetrics.mAP50 ? `${(finalMetrics.mAP50 * 100).toFixed(1)}%` : "—"}
-          sub={`Precision ${(finalMetrics.precision * 100).toFixed(1)}% · Recall ${(finalMetrics.recall * 100).toFixed(1)}%`}
+          sub={
+            finalMetrics.precision !== undefined
+              ? `Precision ${(finalMetrics.precision * 100).toFixed(1)}% · Recall ${(finalMetrics.recall * 100).toFixed(1)}%`
+              : "Experimental checkpoint"
+          }
           icon={Eye}
           accent="from-cyan-500 to-blue-600"
         />
@@ -281,8 +314,43 @@ export function VideoPage() {
                   Upload Video / Image for YOLOv11
                 </h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Accepts MP4, AVI, MOV, JPG, PNG. Extracts frames every {intervalS}s via OpenCV & detects with best.pt.
+                  Accepts MP4, AVI, MOV, JPG, PNG. Extracts frames every {intervalS}s via OpenCV &amp; detects with{" "}
+                  {modelType === "ppe" ? "PPE Epoch 15 best.pt (raw default)" : "Sports best.pt"}.
                 </p>
+              </div>
+
+              <div className="space-y-1.5 text-xs">
+                <span className="block font-semibold text-[var(--text-secondary)]">Detection Model</span>
+                <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border-glass)] bg-white/5 p-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectModelType("sports")}
+                    className={`rounded-lg px-2.5 py-1.5 font-semibold transition cursor-pointer ${
+                      modelType === "sports"
+                        ? "bg-blue-600 text-white"
+                        : "text-[var(--text-secondary)] hover:bg-white/5"
+                    }`}
+                  >
+                    Sports YOLOv11n
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectModelType("ppe")}
+                    className={`rounded-lg px-2.5 py-1.5 font-semibold transition cursor-pointer ${
+                      modelType === "ppe"
+                        ? "bg-teal-600 text-white"
+                        : "text-[var(--text-secondary)] hover:bg-white/5"
+                    }`}
+                  >
+                    Lab PPE YOLOv11n
+                  </button>
+                </div>
+                {modelType === "ppe" && (
+                  <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-[var(--text-primary)]">
+                    <strong>Experimental Epoch 15 checkpoint:</strong> defaults to raw frames (
+                    <code>enhance=off</code>, <code>conf=0.25</code>). <code>No Gloves</code> has 0 unseen test targets.
+                  </div>
+                )}
               </div>
 
               <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-blue-500/40 bg-blue-500/5 p-5 text-center hover:bg-blue-500/10 transition">
@@ -400,71 +468,154 @@ export function VideoPage() {
                 </div>
               </div>
 
+              {modelType === "ppe" && (
+                <label className="flex items-center gap-2 rounded-lg border border-[var(--border-glass)] bg-white/5 px-3 py-1.5 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeOshaGuidance}
+                    onChange={(e) => setIncludeOshaGuidance(e.target.checked)}
+                  />
+                  <span className="text-[var(--text-primary)]">
+                    Retrieve Referenced OSHA 3404 Guidance (Text RAG)
+                  </span>
+                </label>
+              )}
+
               <button
                 onClick={handleRunYoloUpload}
                 disabled={analyzing || !selectedUpload}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
               >
                 {analyzing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-                Extract Frames & Run YOLOv11
+                Extract Frames &amp; Run {modelType === "ppe" ? "Lab PPE YOLOv11" : "Sports YOLOv11"}
               </button>
             </GlassCard>
 
             {/* Dataset Test/Val Sample Runner */}
             <GlassCard className="lg:col-span-7 flex flex-col">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h3 className="text-base font-bold text-[var(--text-primary)]">
-                    Roboflow Test & Val Sports Dataset Frames
-                  </h3>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Click any existing dataset image to run live YOLOv11n inference (best.pt)
-                  </p>
-                </div>
-                <Badge variant="blue">{overview.yolo_dataset.sample_images.length} images</Badge>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 max-h-[370px] overflow-y-auto pr-1">
-                {overview.yolo_dataset.sample_images.map((img: any) => (
-                  <div
-                    key={img.rel_path}
-                    className="group relative overflow-hidden rounded-xl border border-[var(--border-glass)] bg-black/25"
-                  >
-                    <img
-                      src={img.url}
-                      alt={`${img.split} sample frame ${img.name.split("_mp4")[0]}`}
-                      loading="lazy"
-                      className="h-28 w-full object-cover transition group-hover:scale-105"
-                    />
-                    <div className="p-2 flex items-center justify-between gap-1 text-[10px]">
-                      <span className="truncate text-[var(--text-secondary)]">
-                        {img.split}: {img.name.split("_mp4")[0]}
-                      </span>
-                      <button
-                        onClick={() => handleRunDatasetImage(img.rel_path)}
-                        disabled={analyzing}
-                        className="rounded-md bg-blue-600/80 px-2 py-0.5 text-white hover:bg-blue-500 cursor-pointer shrink-0"
-                      >
-                        Detect
-                      </button>
+              {modelType === "ppe" ? (
+                <>
+                  <div className="flex items-center justify-between mb-3 gap-2">
+                    <div>
+                      <h3 className="text-base font-bold text-[var(--text-primary)]">
+                        Prepared Sequence-Disjoint Lab PPE Frames (Valid 019 &amp; Test 001)
+                      </h3>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Click any unseen-sequence PPE image to run Epoch 15 best.pt + OSHA 3404 reference retrieval
+                      </p>
                     </div>
+                    <Badge variant="emerald">
+                      {(overview.ppe_dataset?.sample_images || []).length} PPE images
+                    </Badge>
                   </div>
-                ))}
-              </div>
+
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3 max-h-[370px] overflow-y-auto pr-1">
+                    {(overview.ppe_dataset?.sample_images || []).map((img: any) => (
+                      <div
+                        key={img.rel_path}
+                        className="group relative min-w-0 overflow-hidden rounded-xl border border-[var(--border-glass)] bg-black/25"
+                      >
+                        <div className="relative">
+                          <img
+                            src={img.url}
+                            alt={`PPE ${img.split} sample frame ${img.name.split("_jpg")[0]}`}
+                            loading="lazy"
+                            className="h-28 w-full object-cover transition group-hover:scale-105"
+                          />
+                          <span
+                            className={`absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+                              img.split === "valid"
+                                ? "bg-violet-600/90 text-white"
+                                : "bg-cyan-700/90 text-white"
+                            }`}
+                          >
+                            {img.split}
+                          </span>
+                        </div>
+                        <div className="p-2 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-1 text-[10px]">
+                          <span
+                            title={`${img.split}: ${img.name.split("_jpg")[0]}`}
+                            className="truncate min-w-0 text-[var(--text-secondary)]"
+                          >
+                            {img.split}: {img.name.split("_jpg")[0]}
+                          </span>
+                          <button
+                            onClick={() => handleRunDatasetImage(img.rel_path, "ppe")}
+                            disabled={analyzing}
+                            className="w-full sm:w-auto rounded-md bg-teal-600/90 px-2 py-1 sm:py-0.5 text-center text-white hover:bg-teal-500 cursor-pointer shrink-0"
+                          >
+                            Detect PPE
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 className="text-base font-bold text-[var(--text-primary)]">
+                        Roboflow Test &amp; Val Sports Dataset Frames
+                      </h3>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Click any existing dataset image to run live YOLOv11n inference (best.pt)
+                      </p>
+                    </div>
+                    <Badge variant="blue">{overview.yolo_dataset.sample_images.length} images</Badge>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3 max-h-[370px] overflow-y-auto pr-1">
+                    {overview.yolo_dataset.sample_images.map((img: any) => (
+                      <div
+                        key={img.rel_path}
+                        className="group relative min-w-0 overflow-hidden rounded-xl border border-[var(--border-glass)] bg-black/25"
+                      >
+                        <img
+                          src={img.url}
+                          alt={`${img.split} sample frame ${img.name.split("_mp4")[0]}`}
+                          loading="lazy"
+                          className="h-28 w-full object-cover transition group-hover:scale-105"
+                        />
+                        <div className="p-2 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-1 text-[10px]">
+                          <span
+                            title={`${img.split}: ${img.name.split("_mp4")[0]}`}
+                            className="truncate min-w-0 text-[var(--text-secondary)]"
+                          >
+                            {img.split}: {img.name.split("_mp4")[0]}
+                          </span>
+                          <button
+                            onClick={() => handleRunDatasetImage(img.rel_path, "sports")}
+                            disabled={analyzing}
+                            className="w-full sm:w-auto rounded-md bg-blue-600/80 px-2 py-1 sm:py-0.5 text-center text-white hover:bg-blue-500 cursor-pointer shrink-0"
+                          >
+                            Detect
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </GlassCard>
           </div>
 
           {/* Active YOLO Detection Results + Extracted Frames Gallery */}
           {activeAnalysis && (
-            <GlassCard glow className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-bold text-[var(--text-primary)]">
+            <GlassCard glow className="space-y-4 overflow-hidden min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
+                <div className="min-w-0 max-w-full">
+                  <h3 className="text-base font-bold text-[var(--text-primary)] break-all">
                     Detection Results — {activeAnalysis.source}
                   </h3>
-                  <p className="text-xs text-[var(--text-secondary)]">{activeAnalysis.summary}</p>
+                  <p className="text-xs text-[var(--text-secondary)] break-words">
+                    {activeAnalysis.summary}
+                  </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={activeAnalysis.model_type === "ppe" ? "emerald" : "blue"}>
+                    Model: {activeAnalysis.model_type === "ppe" ? "Lab PPE YOLOv11n" : "Sports YOLOv11n"}
+                  </Badge>
                   {activeAnalysis.enhancement_summary && (
                     <Badge variant="emerald">
                       Enhanced: {activeAnalysis.enhancement_summary.frames_enhanced}/
@@ -479,6 +630,140 @@ export function VideoPage() {
                   <Badge variant="purple">Total: {activeAnalysis.total_detections}</Badge>
                 </div>
               </div>
+
+              {activeAnalysis.model_type === "ppe" && activeAnalysis.ppe_assessment && (
+                <div className="space-y-4 rounded-2xl border border-[var(--border-glass)] bg-white/5 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-bold text-[var(--text-primary)]">
+                        Model Observation — Advisory PPE Assessment
+                      </h4>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {activeAnalysis.ppe_assessment.summary_disclaimer}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={
+                        activeAnalysis.ppe_assessment.overall_status === "Detected PPE"
+                          ? "emerald"
+                          : activeAnalysis.ppe_assessment.overall_status === "Possible PPE Concern"
+                            ? "rose"
+                            : "amber"
+                      }
+                    >
+                      {activeAnalysis.ppe_assessment.overall_status}
+                    </Badge>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {Object.entries(activeAnalysis.ppe_assessment.categories || {}).map(
+                      ([ckey, cat]: any) => (
+                        <div
+                          key={ckey}
+                          className="rounded-xl border border-[var(--border-glass)] bg-[var(--bg-secondary)]/70 p-3 text-xs space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              {cat.label}
+                            </span>
+                            <Badge
+                              variant={
+                                cat.status === "Detected PPE"
+                                  ? "emerald"
+                                  : cat.status === "Possible PPE Concern"
+                                    ? "rose"
+                                    : "amber"
+                              }
+                            >
+                              {cat.status}
+                            </Badge>
+                          </div>
+                          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                            {cat.detail}
+                          </p>
+                          {cat.benchmark_limitation && (
+                            <p className="text-[10px] text-amber-400">
+                              {cat.benchmark_limitation}
+                            </p>
+                          )}
+                        </div>
+                      )
+                    )}
+                  </div>
+
+                  {activeAnalysis.ppe_assessment.conflict_resolutions?.length > 0 && (
+                    <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs space-y-1">
+                      <div className="font-semibold text-[var(--text-primary)]">
+                        Conflict Resolution Notes
+                      </div>
+                      {activeAnalysis.ppe_assessment.conflict_resolutions.map((c: any, idx: number) => (
+                        <div key={idx} className="text-[11px] text-[var(--text-secondary)]">
+                          Frame {c.frame_index} [{c.timestamp}]: {c.reason} (
+                          {c.positive_class} {(c.positive_max_conf * 100).toFixed(0)}% vs{" "}
+                          {c.negative_class} {(c.negative_max_conf * 100).toFixed(0)}%, IoU {c.max_iou})
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeAnalysis.ppe_assessment.uncertainty_warnings?.length > 0 && (
+                    <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs space-y-1">
+                      <div className="font-semibold text-[var(--text-primary)]">
+                        Uncertainty &amp; Image Quality Warnings
+                      </div>
+                      {activeAnalysis.ppe_assessment.uncertainty_warnings.map((w: string, i: number) => (
+                        <div key={i} className="text-[11px] text-[var(--text-secondary)]">
+                          • {w}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeAnalysis.osha_guidance && (
+                    <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-3.5 text-xs space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-[var(--text-primary)]">
+                          Referenced OSHA Guidance (Text RAG — Informational Only)
+                        </span>
+                        <Badge variant="cyan">
+                          {activeAnalysis.osha_guidance.citations?.length || 0} citation(s)
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        {activeAnalysis.osha_guidance.observation_vs_guidance_note}{" "}
+                        <strong>{activeAnalysis.osha_guidance.disclaimer}</strong>
+                      </p>
+                      {activeAnalysis.osha_guidance.citations?.length > 0 ? (
+                        <div className="space-y-2">
+                          {activeAnalysis.osha_guidance.citations.map((cit: any, idx: number) => (
+                            <div
+                              key={idx}
+                              className="rounded-lg border border-[var(--border-glass)] bg-[var(--bg-secondary)]/80 p-2.5 space-y-1"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <span className="font-semibold text-cyan-400">
+                                  {cit.document_name} · Page {cit.page_number}
+                                </span>
+                                <span className="text-[var(--text-muted)]">
+                                  {cit.section || "Section N/A"} · score {cit.score} (triggered by:{" "}
+                                  {(cit.triggered_by || []).join(", ")})
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                                {cit.excerpt}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {activeAnalysis.osha_guidance.explanation}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {activeAnalysis.frames?.some((f: any) => f.original_url) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-glass)] bg-white/5 px-3 py-2 text-xs">
@@ -518,7 +803,7 @@ export function VideoPage() {
                   <div
                     key={fr.frame_index}
                     onClick={() => setLightboxFrame(fr)}
-                    className="cursor-pointer overflow-hidden rounded-xl border border-[var(--border-glass)] bg-black/30 hover:border-cyan-400/60 transition"
+                    className="cursor-pointer min-w-0 overflow-hidden rounded-xl border border-[var(--border-glass)] bg-black/30 hover:border-cyan-400/60 transition"
                   >
                     <img
                       src={previewUrl}
@@ -526,10 +811,15 @@ export function VideoPage() {
                       loading="lazy"
                       className="h-40 w-full object-cover"
                     />
-                    <div className="p-2.5 text-xs space-y-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-mono text-cyan-400">{fr.timestamp}</span>
-                        <span className="text-[var(--text-muted)]">
+                    <div className="p-2.5 text-xs space-y-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <span
+                          title={fr.timestamp}
+                          className="font-mono text-cyan-400 truncate min-w-0"
+                        >
+                          {fr.timestamp}
+                        </span>
+                        <span className="text-[var(--text-muted)] shrink-0">
                           {fr.detections.length} det(s)
                         </span>
                       </div>
@@ -566,14 +856,18 @@ export function VideoPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <GlassCard className="lg:col-span-6">
               <h3 className="text-base font-bold text-[var(--text-primary)]">
-                YOLOv11n Training Metrics (20 Epochs)
+                {modelType === "ppe"
+                  ? "PPE YOLOv11n Training Metrics (16 Epochs · Best Epoch 15)"
+                  : "YOLOv11n Training Metrics (20 Epochs)"}
               </h3>
               <p className="text-xs text-[var(--text-muted)] mb-3">
-                Parsed directly from runs/detect/BeyondVision/sports_detection/results.csv
+                {modelType === "ppe"
+                  ? "Parsed directly from runs/detect/BeyondVision/ppe_detection/results.csv"
+                  : "Parsed directly from runs/detect/BeyondVision/sports_detection/results.csv"}
               </p>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={overview.yolo_metrics?.history || []}>
+                  <LineChart data={activeYoloMetrics?.history || []}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
                     <XAxis dataKey="epoch" stroke="#94a3b8" fontSize={12} />
                     <YAxis stroke="#94a3b8" fontSize={12} domain={[0, 1]} />
@@ -598,7 +892,7 @@ export function VideoPage() {
                 Saved Validation Plots
               </h3>
               <div className="grid grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-1">
-                {(overview.evaluation_artifacts || []).map((art: any) => (
+                {activeEvalArtifacts.map((art: any) => (
                   <div
                     key={art.url}
                     onClick={() => setLightboxFrame({ annotated_url: art.url, timestamp: art.title, detections: [] })}
@@ -608,7 +902,11 @@ export function VideoPage() {
                       src={art.url}
                       alt={`YOLOv11n validation chart: ${art.title}`}
                       loading="lazy"
-                      className="h-28 w-full object-cover"
+                      className={
+                        art.url?.endsWith(".svg")
+                          ? "h-28 w-full object-contain bg-white/95 p-1"
+                          : "h-28 w-full object-cover"
+                      }
                     />
                     <div className="p-2 text-[11px] font-medium text-[var(--text-secondary)]">
                       {art.title}
@@ -735,11 +1033,17 @@ export function VideoPage() {
 
         <div className="flex flex-wrap gap-2">
           {(activeTab === "sports"
-            ? [
-                "What objects are visible?",
-                "Summarize the video detections.",
-                "What happens across the extracted frames?",
-              ]
+            ? modelType === "ppe"
+              ? [
+                  "Summarize detected PPE and uncertainties.",
+                  "What OSHA guidance was referenced for these detections?",
+                  "Explain any conflicting PPE observations.",
+                ]
+              : [
+                  "What objects are visible?",
+                  "Summarize the video detections.",
+                  "What happens across the extracted frames?",
+                ]
             : [
                 "What is a variable in Python?",
                 "How does bisection search work?",
@@ -797,9 +1101,9 @@ export function VideoPage() {
             className="relative max-w-5xl w-full rounded-2xl border border-[var(--border-glow)] bg-[var(--bg-secondary)] p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold text-[var(--text-primary)]">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="text-sm font-bold text-[var(--text-primary)] break-all">
                   {lightboxFrame.timestamp}
                 </span>
                 {lightboxFrame.quality_before && (
