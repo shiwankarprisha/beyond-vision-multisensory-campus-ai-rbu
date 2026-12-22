@@ -11,12 +11,12 @@ React + TypeScript + Vite + Tailwind CSS + Framer Motion frontend for **Beyond V
 - **Animated Landing Page (`/`)**: Central animated AI core connected to Audio, Video, Text, and Sensor modality nodes
 - **Overview Dashboard (`/dashboard`)**: Unified status, counts, model inventory, and recent activity
 - **Audio Intelligence (`/dashboard/audio`)**: Upload, Whisper transcription, topic summaries, Q&A, and WER evaluation
-- **Video Intelligence (`/dashboard/video`)**: YOLOv11n sports object detection (`best.pt`), frame extraction gallery, and MIT lecture RAG
-- **Text Intelligence (`/dashboard/text`)**: Document upload/indexing, NLP inspection, Map-Reduce summaries, and cross-document RAG
+- **Video Intelligence (`/dashboard/video`)**: Blur/exposure scoring + LAB CLAHE/unsharp image enhancement, **Sports YOLOv11n** detection (`best.pt`), experimental **Lab PPE YOLOv11n** detection (Epoch 15 advisory assessment + OSHA 3404 references), frame comparison gallery, and MIT lecture RAG
+- **Text Intelligence (`/dashboard/text`)**: Document upload, **RapidOCR** printed OCR with editable review before FAISS indexing, NLP inspection, Map-Reduce summaries, and cross-document RAG
 - **Sensor Intelligence (`/dashboard/sensor`)**: Dataset-based UCI room occupancy charts, evaluation metrics, anomalies, and manual predictor
 - **Cross-Modal AI Assistant (`/dashboard/assistant`)**: Unified multi-modality Q&A across Audio, Video, Text, and Sensor sources
 - **Analytics & Reports (`/dashboard/analytics`)**: Cross-module model benchmarks and evaluation reports
-- **Settings (`/dashboard/settings`)**: Dark/Light theme toggle and pipeline defaults
+- **Settings (`/dashboard/settings`)**: Dark/Light theme toggle and locally persisted preference controls (*not wired to active module inference defaults*)
 
 ## Setup & Execution
 

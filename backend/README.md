@@ -79,7 +79,7 @@ backend/
 **Terminal 1 — FastAPI Backend (port 8000):**
 ```powershell
 cd Beyond_Vision\backend
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 - Interactive Swagger UI: `http://127.0.0.1:8000/docs`
 
@@ -103,7 +103,7 @@ npm run dev
 All `/api/*` endpoints except `/api/health` and `/api/auth/*` require an authenticated HttpOnly `bv_session` cookie.
 
 ## 5. Authentication & Demo Recovery (Local Development)
-- **Demo Account:** Email `demo@beyondvision.ai` | Username `beyondvision` | Password `BeyondVision@123` (stored as a `bcrypt` hash, never in frontend code).
+- **Demo Account:** Email `demo@beyondvision.ai` | Username `beyondvision` | Local demo password is supplied separately (verified against a salted `bcrypt` hash, omitted from public documentation, and never embedded in frontend code).
 - **3-Stage Forgot Password (Demo OTP Mode):**
   1. `POST /api/auth/forgot-password`: validates email, enforces 30s resend cooldown & sliding-window rate limits, generates a CSPRNG 6-digit OTP stored as an HMAC-SHA256 hash (`5`-minute expiry, max `5` attempts), and in `DEMO_OTP_MODE=true` returns the dev OTP banner with a notice that no real email was sent.
   2. `POST /api/auth/verify-otp`: validates the 6-digit OTP and issues a single-use `reset_token` (`10`-minute expiry).
@@ -149,7 +149,7 @@ python tests/evaluate_phase3_ocr.py
 1. Start backend API (`127.0.0.1:8000`):
    ```powershell
    cd Beyond_Vision\backend
-   uvicorn app.main:app --host 127.0.0.1 --port 8000
+   python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
    ```
    Wait for `Text Intelligence FAISS + models pre-warmed.` in logs before running browser actions.
 2. Start frontend (`http://localhost:5173`):
@@ -157,13 +157,13 @@ python tests/evaluate_phase3_ocr.py
    cd Beyond_Vision\BeyondVision_Frontend
    npm run dev -- --host 127.0.0.1 --port 5173
    ```
-3. Sign in at `/login` with demo credentials (`demo@beyondvision.ai` / `BeyondVision@123`).
+3. Sign in at `/login` with the local demo account (`demo@beyondvision.ai` or `beyondvision`) and the local demo password supplied separately.
 
 ### 7.3 Recommended Demo Sequence & Prompts
 1. **Overview & Global Search (`/dashboard`):** Confirm all 4 modalities, Sports + Lab PPE (Ep15) status cards, and search `"CO2 room occupancy"` (`Dataset Statistic`), `"OSHA laboratory"` (`Indexed Document`), `"Excel"` (`Transcript`), and `"python"` (`Transcript`).
-2. **Video Intelligence — Lab PPE + OSHA (`/dashboard/video`):** Switch to **Lab PPE YOLOv11n (Epoch 15 Experimental)**, analyze a prepared `valid/` or `test/` frame, and note raw detections, advisory status (`Detected PPE` / `Possible PPE Concern` / `Uncertain / Insufficient Evidence`), `No Gloves` unseen-test caveat, and linked `OSHA 3404 Laboratory Safety Guidance` page citations.
+2. **Video Intelligence — Lab PPE + OSHA (`/dashboard/video`):** Switch to **Lab PPE YOLOv11n (Epoch 15 Experimental)**, analyze a prepared `valid/` or `test/` frame, and note raw detections, advisory status (`Detected PPE` / `Possible PPE Concern` / `Uncertain / Insufficient Evidence`), `No Gloves` unseen-test caveat, and linked `OSHA 3404 Laboratory Safety Guidance` page citations. *(If `backend/runtime/state/video_analyses.json` is empty, running at least one PPE video/image analysis here is required to populate it before running Scenario S1.)*
 3. **Cross-Modal Assistant (`/dashboard/assistant`):**
-   - **S1 — Lab PPE + OSHA** (select `Video + Text`, click `"Lab PPE + OSHA"` chip):
+   - **S1 — Lab PPE + OSHA** (select `Video + Text`, click `"Lab PPE + OSHA"` chip; requires at least one Lab PPE analysis stored in `backend/runtime/state/video_analyses.json`):
      *Prompt:* `"Compare stored Lab PPE YOLO observations (gloves, lab coat, glasses, mask, shoes) with referenced OSHA 3404 laboratory safety guidance."`
      *Expected:* Advisory PPE status separate from `OSHA 3404 Laboratory Safety Guidance` (`p.<N>`) excerpts, explicit `Epoch 15` / `No Gloves` / `Shoes` / `Mask` caveats, and unsynchronized-source disclosure.
    - **S2 — Audio + Text** (select `Audio + Text`):
